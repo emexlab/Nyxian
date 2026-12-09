@@ -2,6 +2,7 @@
  * MIT License
  *
  * Copyright (c) 2026 emexlab
+ * Copyright (c) 2026 GhaintBadhan
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -56,8 +57,7 @@ Boolean CCLinkerJobExecute(CCJobRef job,
     llvm::SmallVector<std::string, 64> argStorage = CCArrayToStringVector(argsArray);
     llvm::SmallVector<const char *, 64> Args = StringVectorToCStrings(argStorage);
     
-    argStorage.push_back("ld64.lld");   /* have to inject */
-    Args.insert(Args.begin(), argStorage.back().c_str());
+    Args.insert(Args.begin(), "ld64.lld");
     
     std::string errBuf;
     int retCode;
