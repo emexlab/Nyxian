@@ -27,13 +27,13 @@
 DEFINE_SYSCALL_HANDLER(task_for_pid)
 {
     /* parse arguments */
-    pid_t pid = (pid_t)args[0];
-    bool name_only = (bool)args[1];
+    pid_t u_pid = (pid_t)args[0];
+    bool u_name_only = (bool)args[1];
     
     /* getting the target process */
     ksurface_proc_t *target;
-    kern_return_t ret = proc_for_pid(pid, &target);
-    if(ret != KERN_SUCCESS)
+    kern_return_t kr = proc_for_pid(u_pid, &target);
+    if(kr != KERN_SUCCESS)
     {
         sys_return_failure_with_errno(ESRCH);
     }
@@ -43,7 +43,7 @@ DEFINE_SYSCALL_HANDLER(task_for_pid)
      * in the first place and if the process allows for it except if the
      * caller is a special process.
      */
-    if(!proc_snapshot_primitive_over_proc_allowed(sys_proc_snapshot_, target, name_only ? kPEEntitlementFlagNone : kPEEntitlementFlagTaskForPid, name_only ? kPEEntitlementFlagNone : kPEEntitlementFlagGetTaskAllowed, err))
+    if(!proc_snapshot_primitive_over_proc_allowed(sys_proc_snapshot_, target, u_name_only ? kPEEntitlementFlagNone : kPEEntitlementFlagTaskForPid, u_name_only ? kPEEntitlementFlagNone : kPEEntitlementFlagGetTaskAllowed, err))
     {
         /*
          * in case it has system task ports primitive
@@ -64,15 +64,15 @@ skip_bsd_primitive_semantic_check:
     {
         /* getting task port of flavour */
         task_t exportTask = MACH_PORT_NULL;
-        task_special_port_t flavour = name_only ? TASK_NAME_PORT : TASK_KERNEL_PORT;
-        kern_return_t kr = proc_task_for_proc(target, &flavour, &exportTask);
+        task_special_port_t flavour = u_name_only ? TASK_NAME_PORT : TASK_KERNEL_PORT;
+        kr = proc_task_for_proc(target, &flavour, &exportTask);
         kvo_release(target);
         if(kr != KERN_SUCCESS)
         {
             sys_return_failure_with_errno(EACCES);
         }
         
-        if(name_only && flavour != TASK_NAME_PORT)
+        if(u_name_only && flavour != TASK_NAME_PORT)
         {
             mach_port_deallocate(mach_task_self(), exportTask);
             sys_return_failure_with_errno(EACCES);
