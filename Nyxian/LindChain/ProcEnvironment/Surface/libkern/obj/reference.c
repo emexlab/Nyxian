@@ -31,13 +31,13 @@ bool kvobject_retain(kvobject_t *kvo)
 {
     assert(kvo != NULL);
     
-    if(!kvo->memoryIsOwned)
+    if(!kvo->memory_is_owned)
     {
         kpanic("object with type %d was attempted to retain while unowned", kvo->base_type);
     }
     
     /* performing retain if valid */
-    while(1)
+    for(;;)
     {
         /* getting current reference count */
         int current = atomic_load(&kvo->refcount);
@@ -99,7 +99,7 @@ void kvobject_release(kvobject_t *kvo)
                 break;
         }
         
-        if(kvo->memoryIsOwned)
+        if(kvo->memory_is_owned)
         {
             free(kvo);
         }

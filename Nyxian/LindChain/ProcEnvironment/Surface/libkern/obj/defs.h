@@ -95,14 +95,14 @@ struct kvevent {
 struct kvobject {
     /* type of object */
     kvobject_base_type_t base_type;
-    bool memoryIsOwned;
+    boolean_t memory_is_owned;
     
     /*
      * reference count of an object if
      * it hits zero it will release
      * automatically.
      */
-    _Atomic int refcount;
+    _Atomic integer_t refcount;
     
     /*
      * the object state value marks a
@@ -119,7 +119,7 @@ struct kvobject {
     
     /* events */
     pthread_rwlock_t event_rwlock;
-    uint64_t event_count;
+    natural_t event_count;
     kvobject_event_t *event;
     
     /*

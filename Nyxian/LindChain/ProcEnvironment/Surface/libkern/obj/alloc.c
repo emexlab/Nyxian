@@ -83,7 +83,7 @@ static inline kvobject_t *__kvobject_alloc(kvobject_main_event_handler_t handler
     }
     
     /* allocated by my runtime ^^ */
-    kvo->memoryIsOwned = true;
+    kvo->memory_is_owned = TRUE;
     
     return kvo;
 }
