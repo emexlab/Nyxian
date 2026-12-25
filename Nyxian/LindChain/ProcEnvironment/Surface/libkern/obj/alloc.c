@@ -122,7 +122,7 @@ kvobject_t *kvobject_copy(kvobject_t *kvo)
     kvobject_t *kvo_dup = __kvobject_alloc(kvo->main_handler, kvObjBaseTypeObject);
     if(kvo_dup == NULL)
     {
-        return NULL;
+        goto out_unlock;
     }
     
     /* checking init handler and executing if nonnull */
