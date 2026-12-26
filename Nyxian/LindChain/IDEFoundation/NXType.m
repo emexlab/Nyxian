@@ -1,24 +1,24 @@
 /*
- SPDX-License-Identifier: LicenseRef-EPSL-1.1
-
- Copyright (C) 2025 - 2026 emexlab
-
- This file is part of Nyxian.
-
- Licensed under the emexLabs Public Source License, version 1.1
- (EPSL 1.1).
-
- Private use and modification are permitted under the license.
- Redistribution of source or binaries, modified or unmodified,
- requires prior written permission from emexLabs.
-
- External deployment is subject to the source-availability
- requirements and other conditions of the license.
-
- Provided "AS IS", without warranty, to the extent permitted by law.
-
- See LICENSE for the full license terms.
-*/
+ * SPDX-License-Identifier: LicenseRef-EPSL-1.2
+ *
+ * Copyright (C) 2025 - 2026 emexlab
+ *
+ * This file is part of Nyxian.
+ *
+ * Licensed under the emexLabs Public Source License, version 1.2
+ * (EPSL 1.2).
+ *
+ * Private use and modification are permitted under the license.
+ * Redistribution of source or binaries, modified or unmodified,
+ * requires prior written permission from emexLabs.
+ *
+ * External deployment is subject to the source-availability
+ * requirements and other conditions of the license.
+ *
+ * Provided "AS IS", without warranty, to the extent permitted by law.
+ *
+ * See LICENSE for the full license terms.
+ */
 
 #import <Foundation/Foundation.h>
 #import <LindChain/IDEFoundation/NXType.h>
@@ -27,12 +27,18 @@ NXProjectFormat NXProjectFormatFromFormatKind(NXProjectFormatKind kind)
 {
     switch(kind)
     {
-        case NXProjectFormatKindKate: return NXProjectFormatKate;
-        case NXProjectFormatKindFalcon: return NXProjectFormatFalcon;
-        case NXProjectFormatKindAvis: return NXProjectFormatAvis;
-        case NXProjectFormatKindAvisR1: return NXProjectFormatAvisR1;
-        case NXProjectFormatKindAvisR2: return NXProjectFormatAvisR2;
-        default: return NXProjectFormatUnknown;
+        case NXProjectFormatKindKate:
+            return NXProjectFormatKate;
+        case NXProjectFormatKindFalcon:
+            return NXProjectFormatFalcon;
+        case NXProjectFormatKindAvis:
+            return NXProjectFormatAvis;
+        case NXProjectFormatKindAvisR1:
+            return NXProjectFormatAvisR1;
+        case NXProjectFormatKindAvisR2:
+            return NXProjectFormatAvisR2;
+        default:
+            return NXProjectFormatUnknown;
     }
 }
 
@@ -65,11 +71,16 @@ NXProjectScheme NXProjectSchemeFromSchemeKind(NXProjectSchemeKind kind)
 {
     switch(kind)
     {
-        case NXProjectSchemeKindApp: return NXProjectSchemeApp;
-        case NXProjectSchemeKindUtility: return NXProjectSchemeUtility;
-        case NXProjectSchemeKindLibrary: return NXProjectSchemeLibrary;
-        case NXProjectSchemeKindFramework: return NXProjectSchemeFramework;
-        case NXProjectSchemeKindKSurfaceKext: return NXProjectSchemeKSurfaceKext;
+        case NXProjectSchemeKindApp:
+            return NXProjectSchemeApp;
+        case NXProjectSchemeKindUtility:
+            return NXProjectSchemeUtility;
+        case NXProjectSchemeKindLibrary:
+            return NXProjectSchemeLibrary;
+        case NXProjectSchemeKindFramework:
+            return NXProjectSchemeFramework;
+        case NXProjectSchemeKindKSurfaceKext:
+            return NXProjectSchemeKSurfaceKext;
         default: return NXProjectSchemeUnknown;
     }
 }
@@ -126,10 +137,14 @@ NXProjectLanguage NXProjectLanguageFromLanguageKind(NXProjectLanguageKind kind)
 {
     switch(kind)
     {
-        case NXProjectLanguageKindObjectiveC: return NXProjectLanguageObjectiveC;
-        case NXProjectLanguageKindC: return NXProjectLanguageC;
-        case NXProjectLanguageKindCXX: return NXProjectLanguageCXX;
-        case NXProjectLanguageKindSwift: return NXProjectLanguageSwift;
+        case NXProjectLanguageKindObjectiveC:
+            return NXProjectLanguageObjectiveC;
+        case NXProjectLanguageKindC:
+            return NXProjectLanguageC;
+        case NXProjectLanguageKindCXX:
+            return NXProjectLanguageCXX;
+        case NXProjectLanguageKindSwift:
+            return NXProjectLanguageSwift;
         default: return NXProjectLanguageUnknown;
     }
 }

@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef CORECOMPILER_CCFILESOURCELOCATION_H
-#define CORECOMPILER_CCFILESOURCELOCATION_H
+#pragma once
 
 #include <CoreCompiler/CCBase.h>
 #include <CoreCompiler/CCSourceLocation.h>
@@ -36,5 +35,3 @@ CC_EXPORT CCFileSourceLocationRef CCFileSourceLocationCreate(CFAllocatorRef allo
 
 CC_EXPORT CFURLRef CCFileSourceLocationGetFileURL(CCFileSourceLocationRef fileSourceLocation);
 CC_EXPORT CCSourceLocation CCFileSourceLocationGetLocation(CCFileSourceLocationRef fileSourceLocation);
-
-#endif /* CORECOMPILER_CCFILESOURCELOCATION_H */

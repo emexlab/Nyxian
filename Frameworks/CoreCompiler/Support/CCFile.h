@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef CORECOMPILER_CCFILE_H
-#define CORECOMPILER_CCFILE_H
+#pragma once
 
 #include <CoreCompiler/CCBase.h>
 
@@ -64,5 +63,3 @@ CC_EXPORT void CCFileSetUnsavedData(CCMutableFileRef mutableFile, CFDataRef data
 CC_EXPORT Boolean CCFileTypeIsClangFile(CCFileType type);
 CC_EXPORT Boolean CCFileTypeIsSwiftFile(CCFileType type);
 CC_EXPORT Boolean CCFileTypeIsObjectFile(CCFileType type);
-
-#endif /* CORECOMPILER_CCFILE_H */

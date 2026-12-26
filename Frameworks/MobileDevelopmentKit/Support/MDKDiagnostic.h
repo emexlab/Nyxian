@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef MOBILEDEVELOPMENTKIT_MDKDIAGNOSTIC_H
-#define MOBILEDEVELOPMENTKIT_MDKDIAGNOSTIC_H
+#pragma once
 
 #import <Foundation/Foundation.h>
 #import <MobileDevelopmentKit/MDKCFType.h>
@@ -56,5 +55,3 @@ typedef NS_ENUM(UInt8, MDKDiagnosticLevel) {
 + (instancetype)diagnosticWithType:(MDKDiagnosticType)type level:(MDKDiagnosticLevel)level mainSource:(NSString*)mainSource fileSourceLocation:(MDKFileSourceLocation *)fileSourceLocation message:(NSString*)message;
 
 @end
-
-#endif /* MOBILEDEVELOPMENTKIT_MDKDIAGNOSTIC_H */

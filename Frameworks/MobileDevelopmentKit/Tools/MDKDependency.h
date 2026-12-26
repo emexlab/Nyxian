@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef MOBILEDEVELOPMENTKIT_MDKDEPENDENCY_H
-#define MOBILEDEVELOPMENTKIT_MDKDEPENDENCY_H
+#pragma once
 
 #import <MobileDevelopmentKit/MDKCFType.h>
 
@@ -35,5 +34,3 @@
 + (instancetype)dependencyWithName:(NSString*)name isFramework:(BOOL)isFramework;
 
 @end
-
-#endif /* MOBILEDEVELOPMENTKIT_MDKDEPENDENCY_H */

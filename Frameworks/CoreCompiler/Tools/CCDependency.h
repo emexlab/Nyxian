@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef CORECOMPILER_CCDEPENDENCY_H
-#define CORECOMPILER_CCDEPENDENCY_H
+#pragma once
 
 #include <CoreCompiler/CCBase.h>
 
@@ -35,5 +34,3 @@ CC_EXPORT CCDependencyRef CCDependencyCreate(CFAllocatorRef allocator, CFStringR
 
 CC_EXPORT CFStringRef CCDependencyGetName(CCDependencyRef dependency);
 CC_EXPORT Boolean CCDependencyIsFramework(CCDependencyRef dependency);
-
-#endif /* CORECOMPILER_CCDEPENDENCY_H */

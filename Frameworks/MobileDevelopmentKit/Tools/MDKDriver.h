@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef MOBILEDEVELOPMENTKIT_MDKDRIVER_H
-#define MOBILEDEVELOPMENTKIT_MDKDRIVER_H
+#pragma once
 
 #import <Foundation/Foundation.h>
 #import <MobileDevelopmentKit/MDKCFType.h>
@@ -57,5 +56,3 @@ typedef NS_ENUM(UInt8, MDKDriverType) {
 - (NSArray<MDKJob*> * _Nullable)generateJobs;
 
 @end
-
-#endif /* MOBILEDEVELOPMENTKIT_MDKDRIVER_H */

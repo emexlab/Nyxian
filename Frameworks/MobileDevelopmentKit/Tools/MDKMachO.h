@@ -22,11 +22,8 @@
  * SOFTWARE.
  */
 
-#ifndef MOBILEDEVELOPMENTKIT_MDKMACHO_H
-#define MOBILEDEVELOPMENTKIT_MDKMACHO_H
+#pragma once
 
 #import <Foundation/Foundation.h>
 
 NSData *MDKMachOObjectFileEmitWithText(const UInt8 *bytes, CFIndex length);
-
-#endif /* MOBILEDEVELOPMENTKIT_MDKMACHO_H */

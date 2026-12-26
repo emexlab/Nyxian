@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef MOBILEDEVELOPMENTKIT_MDKSDK_H
-#define MOBILEDEVELOPMENTKIT_MDKSDK_H
+#pragma once
 
 #import <Foundation/Foundation.h>
 #import <MobileDevelopmentKit/MDKCFType.h>
@@ -38,5 +37,3 @@
 + (instancetype _Nullable)sdkForDirectoryURL:(NSURL * _Nonnull)directoryURL;
 
 @end
-
-#endif /* MOBILEDEVELOPMENTKIT_MDKSDK_H */

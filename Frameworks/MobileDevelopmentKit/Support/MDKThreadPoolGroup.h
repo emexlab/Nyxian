@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef MOBILEDEVELOPMENTKIT_MDKTHREADPOOLGROUP_H
-#define MOBILEDEVELOPMENTKIT_MDKTHREADPOOLGROUP_H
+#pragma once
 
 #import <Foundation/Foundation.h>
 #import <MobileDevelopmentKit/MDKThreadPool.h>
@@ -38,5 +37,3 @@
 - (void)dispatchExecution:(void (^)(void))code withCompletion:(void (^)(void))completion;
 
 @end
-
-#endif /* MOBILEDEVELOPMENTKIT_MDKTHREADPOOLGROUP_H */

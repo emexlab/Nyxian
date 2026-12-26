@@ -23,8 +23,7 @@
  * SOFTWARE.
  */
 
-#ifndef MDKSWIFTCOMPILER_H
-#define MDKSWIFTCOMPILER_H
+#pragma once
 
 #import <Foundation/Foundation.h>
 #import <MobileDevelopmentKit/MDKDiagnostic.h>
@@ -35,5 +34,3 @@
 + (BOOL)executeJob:(MDKJob*)job outDiagnostics:(NSArray<MDKDiagnostic*>**)outDiagnostic outMainSource:(NSString**)outMainSource;
 
 @end
-
-#endif /* MDKSWIFTCOMPILER_H */

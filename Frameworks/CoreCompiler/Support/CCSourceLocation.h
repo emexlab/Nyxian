@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef CORECOMPILER_CCSOURCELOCATION_H
-#define CORECOMPILER_CCSOURCELOCATION_H
+#pragma once
 
 #include <CoreCompiler/CCBase.h>
 
@@ -37,5 +36,3 @@ CC_EXPORT const CCSourceLocation CCSourceLocationZero;
 CC_EXPORT CCSourceLocation CCSourceLocationMake(CFIndex line, CFIndex column);
 CF_EXPORT Boolean CFSourceLocationIsValid(CCSourceLocation location);
 CC_EXPORT Boolean CCSourceLocationEqualToLocation(CCSourceLocation location1, CCSourceLocation location2);
-
-#endif /* CORECOMPILER_CCSOURCELOCATION_H */

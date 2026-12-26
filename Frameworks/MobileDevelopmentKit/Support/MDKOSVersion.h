@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef MOBILEDEVELOPMENTKIT_MDKOSVERSION_H
-#define MOBILEDEVELOPMENTKIT_MDKOSVERSION_H
+#pragma once
 
 #import <Foundation/Foundation.h>
 
@@ -58,5 +57,3 @@ NSString * _Nullable MDKNumericVersionToVersionString(uint32_t numeric);
 + (instancetype _Nonnull)versionForVersion:(MDKOSVersion * _Nonnull)version inVersionRange:(MDKOSVersionRange)range;
 
 @end
-
-#endif /* MOBILEDEVELOPMENTKIT_MDKOSVERSION_H */

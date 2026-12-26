@@ -22,12 +22,9 @@
  * SOFTWARE.
  */
 
-#ifndef MOBILEDEVELOPMENTKIT_MDKCFTYPE_H
-#define MOBILEDEVELOPMENTKIT_MDKCFTYPE_H
+#pragma once
 
 #import <Foundation/Foundation.h>
 
 @interface MDKCFType : NSObject
 @end
-
-#endif /* MOBILEDEVELOPMENTKIT_MDKCFTYPE_H */

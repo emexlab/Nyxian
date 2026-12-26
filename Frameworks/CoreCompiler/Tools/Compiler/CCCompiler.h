@@ -22,13 +22,10 @@
  * SOFTWARE.
  */
 
-#ifndef CORECOMPILER_CCCOMPILER_H
-#define CORECOMPILER_CCCOMPILER_H
+#pragma once
 
 #include <CoreCompiler/CCBase.h>
 #include <CoreCompiler/CCASTUnit.h>
 #include <CoreCompiler/CCJob.h>
 
 CC_EXPORT CCASTUnitRef CCCompilerJobExecute(CCJobRef job);
-
-#endif /* CORECOMPILER_CCCOMPILER_H */

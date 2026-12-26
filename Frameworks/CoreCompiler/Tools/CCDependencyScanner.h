@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef CORECOMPILER_CCDEPENDENCYSCANNER_H
-#define CORECOMPILER_CCDEPENDENCYSCANNER_H
+#pragma once
 
 #include <CoreCompiler/CCBase.h>
 #include <CoreCompiler/CCFile.h>
@@ -37,5 +36,3 @@ CC_EXPORT CCDependencyScannerRef CCDependencyScannerCreate(CFAllocatorRef alloca
 
 CC_EXPORT CFArrayRef CCDependencyScannerCopyDependencyFilesForFile(CCDependencyScannerRef dependencyScanner, CCFileRef file);
 CC_EXPORT void CCDependencyScannerCopyDependenciesForFile(CCDependencyScannerRef dependencyScanner, CCFileRef file, void (^callback)(Boolean success, CFArrayRef headerFilePaths, CFArrayRef dependencies));
-
-#endif /* CORECOMPILER_CCDEPENDENCYSCANNER_H */

@@ -1,15 +1,29 @@
 //
-//  Config.xcconfig
-//  Nyxian
+// SPDX-License-Identifier: LicenseRef-EPSL-1.1
 //
-//  Created by FridaDEV on 09.12.25.
-//  Updated by Kyle-Ye on 25.04.26.
+// Copyright (C) 2025 - 2026 emexlab
+//
+// This file is part of Nyxian.
+//
+// Licensed under the emexLabs Public Source License, version 1.1
+// (EPSL 1.1).
+//
+// Private use and modification are permitted under the license.
+// Redistribution of source or binaries, modified or unmodified,
+// requires prior written permission from emexLabs.
+//
+// External deployment is subject to the source-availability
+// requirements and other conditions of the license.
+//
+// Provided "AS IS", without warranty, to the extent permitted by law.
+//
+// See LICENSE for the full license terms.
 //
 
 // Configuration settings file format documentation can be found at:
 // https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project
 
-VERSION = 0.12.1
+VERSION = 1.0
 BUILD_NUMBER = 20261225.13.DEBUG
 
 NYXIAN_DEVELOPMENT_TEAM = L4A6CKH3TV

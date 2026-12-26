@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef MOBILEDEVELOPMENTKIT_MDKSOURCELOCATION_H
-#define MOBILEDEVELOPMENTKIT_MDKSOURCELOCATION_H
+#pragma once
 
 #import <Foundation/Foundation.h>
 
@@ -37,5 +36,3 @@ extern const MDKSourceLocation MDKSourceLocationZero;
 MDKSourceLocation MDKSourceLocationMake(CFIndex line, CFIndex column);
 BOOL MDKSourceLocationIsValid(MDKSourceLocation location);
 BOOL MDKSourceLocationEqualToLocation(MDKSourceLocation location1, MDKSourceLocation location2);
-
-#endif /* MOBILEDEVELOPMENTKIT_MDKSOURCELOCATION_H */

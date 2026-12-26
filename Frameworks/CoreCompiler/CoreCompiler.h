@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef CORECOMPILER_H
-#define CORECOMPILER_H
+#pragma once
 
 #include <CoreCompiler/CCBase.h>
 #include <CoreCompiler/CCSourceLocation.h>
@@ -41,5 +40,3 @@
 #include <CoreCompiler/CCLinker.h>
 #include <CoreCompiler/CCUtils.h>
 #include <CoreCompiler/CCMachO.h>
-
-#endif /* CORECOMPILER_H */

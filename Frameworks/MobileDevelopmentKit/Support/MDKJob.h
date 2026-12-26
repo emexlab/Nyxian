@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef MOBILEDEVELOPMENTKIT_MDKJOB_H
-#define MOBILEDEVELOPMENTKIT_MDKJOB_H
+#pragma once
 
 #import <MobileDevelopmentKit/MDKCFType.h>
 #import <MobileDevelopmentKit/MDKDiagnostic.h>
@@ -50,5 +49,3 @@ typedef NS_ENUM(UInt8, MDKJobType) {
 - (BOOL)executeJobWithOutDiagnostics:(NSArray<MDKDiagnostic*>**)outDiagnostic withOutMainSource:(NSString**)outMainSource;
 
 @end
-
-#endif /* MOBILEDEVELOPMENTKIT_MDKJOB_H */

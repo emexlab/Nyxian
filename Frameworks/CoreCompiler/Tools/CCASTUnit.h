@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef CORECOMPILER_CCASTUNIT_T
-#define CORECOMPILER_CCASTUNIT_T
+#pragma once
 
 #include <CoreCompiler/CCBase.h>
 #include <CoreCompiler/CCDiagnostic.h>
@@ -55,5 +54,3 @@ CC_EXPORT Boolean CCASTUnitErrorOccured(CCASTUnitRef unit);
 CC_EXPORT CCFileSourceLocationRef CCASTUnitCopyDefinitionAtLocation(CCASTUnitRef unit, CCSourceLocation location);
 
 CC_EXPORT CFArrayRef CCASTUnitCopyDiagnostics(CCASTUnitRef unit);
-
-#endif /* CORECOMPILER_CCASTUNIT_T */

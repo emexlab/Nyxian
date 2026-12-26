@@ -22,13 +22,10 @@
  * SOFTWARE.
  */
 
-#ifndef CORECOMPILER_CCUTILS_H
-#define CORECOMPILER_CCUTILS_H
+#pragma once
 
 #include <CoreCompiler/CCBase.h>
 
 CC_EXPORT CFIndex CCGetMaximumPerformanceCores(void);
 CC_EXPORT void CCInstallLLVMFatalErrorHandler(void);
 CC_EXPORT void CCInitializeSwiftModulesOnce(void);
-
-#endif /* CORECOMPILER_CCUTILS_H */

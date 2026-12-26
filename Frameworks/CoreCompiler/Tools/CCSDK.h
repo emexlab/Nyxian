@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef CORECOMPILER_CCSDK_H
-#define CORECOMPILER_CCSDK_H
+#pragma once
 
 #include <CoreCompiler/CCBase.h>
 
@@ -44,5 +43,3 @@ CC_EXPORT CFStringRef CCSDKCopyVersion(CCSDKRef sdk);
 CC_EXPORT CFURLRef CCSDKGetDirectoryURL(CCSDKRef sdk);
 CC_EXPORT CCSDKOSType CCSDKGetOSType(CCSDKRef sdk);
 CC_EXPORT CFArrayRef CCSDKGetSupportedVersions(CCSDKRef sdk);
-
-#endif /* CORECOMPILER_CCSDK_H */

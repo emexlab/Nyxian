@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef MOBILEDEVELOPMENTKIT_MDKASTUNIT_H
-#define MOBILEDEVELOPMENTKIT_MDKASTUNIT_H
+#pragma once
 
 #import <MobileDevelopmentKit/MDKCFType.h>
 #import <MobileDevelopmentKit/MDKDiagnostic.h>
@@ -55,5 +54,3 @@ typedef NS_ENUM(UInt8, MDKASTUnitType) {
 - (void)setArguments:(NSArray<NSString*>*)arguments;
 
 @end
-
-#endif /* MOBILEDEVELOPMENTKIT_MDKASTUNIT_H */

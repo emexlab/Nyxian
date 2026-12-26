@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef MOBILEDEVELOPMENTKIT_MDKDEPENDENCYSCANNER_H
-#define MOBILEDEVELOPMENTKIT_MDKDEPENDENCYSCANNER_H
+#pragma once
 
 #import <MobileDevelopmentKit/MDKCFType.h>
 #import <MobileDevelopmentKit/MDKFile.h>
@@ -37,5 +36,3 @@
 - (BOOL)dependenciesForFile:(MDKFile*)file withHeaderFilePaths:(NSArray<MDKFile*>**)headerFilePaths withDependencies:(NSArray<MDKDependency*>**)dependencies;
 
 @end
-
-#endif /* MOBILEDEVELOPMENTKIT_MDKDEPENDENCYSCANNER_H */

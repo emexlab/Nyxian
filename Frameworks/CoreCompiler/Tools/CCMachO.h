@@ -22,11 +22,8 @@
  * SOFTWARE.
  */
 
-#ifndef CORECOMPILER_CCMACHO_H
-#define CORECOMPILER_CCMACHO_H
+#pragma once
 
 #include <CoreCompiler/CCBase.h>
 
 CC_EXPORT CFDataRef CCMachOObjectFileEmitWithText(const UInt8 *bytes, CFIndex length);
-
-#endif /* CORECOMPILER_CCMACHO_H */

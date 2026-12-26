@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef MOBILEDEVELOPMENTKIT_MDKFILESOURCELOCATION_H
-#define MOBILEDEVELOPMENTKIT_MDKFILESOURCELOCATION_H
+#pragma once
 
 #import <MobileDevelopmentKit/MDKCFType.h>
 #import <MobileDevelopmentKit/MDKSourceLocation.h>
@@ -36,5 +35,3 @@
 + (instancetype)fileSourceLocationWithFileURL:(NSURL*)fileURL withSourceLocation:(MDKSourceLocation)location;
 
 @end
-
-#endif /* MOBILEDEVELOPMENTKIT_MDKFILESOURCELOCATION_H */

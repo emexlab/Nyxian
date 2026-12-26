@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef CORECOMPILER_CCDIAGNOSTIC_H
-#define CORECOMPILER_CCDIAGNOSTIC_H
+#pragma once
 
 #include <CoreCompiler/CCBase.h>
 #include <CoreCompiler/CCFileSourceLocation.h>
@@ -55,5 +54,3 @@ CC_EXPORT CCDiagnosticLevel CCDiagnosticGetLevel(CCDiagnosticRef diagnostic);
 CC_EXPORT CFStringRef CCDiagnosticGetMainSource(CCDiagnosticRef diagnostic);
 CC_EXPORT CCFileSourceLocationRef CCDiagnosticGetFileSourceLocation(CCDiagnosticRef diagnostic);
 CC_EXPORT CFStringRef CCDiagnosticGetMessage(CCDiagnosticRef diagnostic);
-
-#endif /* CORECOMPILER_CCDIAGNOSTIC_H */

@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef MOBILEDEVELOPMENTKIT_MDKPHASE_H
-#define MOBILEDEVELOPMENTKIT_MDKPHASE_H
+#pragma once
 
 #import <Foundation/Foundation.h>
 #import <MobileDevelopmentKit/MDKJob.h>
@@ -37,5 +36,3 @@
 + (instancetype _Nonnull)phaseWithJobs:(NSArray<MDKJob*> * _Nonnull)jobs withJobType:(MDKJobType)type withMultithreadingSupport:(BOOL)isMultithreadingSupported;
 
 @end
-
-#endif /* MOBILEDEVELOPMENTKIT_MDKPHASE_H */

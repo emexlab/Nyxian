@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef MOBILEDEVELOPMENTKIT_H
-#define MOBILEDEVELOPMENTKIT_H
+#pragma once
 
 #import <Foundation/Foundation.h>
 
@@ -48,5 +47,3 @@
 #import <MobileDevelopmentKit/MDKDriver.h>
 #import <MobileDevelopmentKit/MDKSDK.h>
 #import <MobileDevelopmentKit/MDKMachO.h>
-
-#endif /* MOBILEDEVELOPMENTKIT_H */

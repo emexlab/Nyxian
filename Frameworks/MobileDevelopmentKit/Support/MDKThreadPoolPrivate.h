@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef MOBILEDEVELOPMENTKIT_MDKTHREADPOOLPRIVATE_H
-#define MOBILEDEVELOPMENTKIT_MDKTHREADPOOLPRIVATE_H
+#pragma once
 
 #if __OBJC__
 
@@ -43,5 +42,3 @@ typedef struct {
 } MDKWorkerThread;
 
 #endif /* __OBJC__ */
-
-#endif /* MOBILEDEVELOPMENTKIT_MDKTHREADPOOLPRIVATE_H */

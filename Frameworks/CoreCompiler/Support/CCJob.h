@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef CORECOMPILER_CCJOB_H
-#define CORECOMPILER_CCJOB_H
+#pragma once
 
 #include <CoreCompiler/CCBase.h>
 #include <CoreCompiler/CCDiagnostic.h>
@@ -53,5 +52,3 @@ CC_EXPORT CFArrayRef CCJobCreateArguments(CFAllocatorRef allocator, CCJobRef job
 CC_EXPORT Boolean CCJobExecuteJob(CCJobRef job, CFArrayRef *outDiagnostic, CFStringRef *outMainSource);
 
 CC_EXPORT Boolean CCJobTypeSupportsMultithreading(CCJobType type);
-
-#endif /* CORECOMPILER_CCJOB_H */

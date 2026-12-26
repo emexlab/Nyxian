@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef MOBILEDEVELOPMENTKIT_MDKTHREADPOOL_H
-#define MOBILEDEVELOPMENTKIT_MDKTHREADPOOL_H
+#pragma once
 
 #import <Foundation/Foundation.h>
 #import <CoreCompiler/CCUtils.h>
@@ -43,5 +42,3 @@ void MDKPthreadDispatch(void (^code)(void));
 - (void)dispatchExecution:(void (^)(void))code withCompletion:(void (^)(void))completion;
 
 @end
-
-#endif /* MOBILEDEVELOPMENTKIT_MDKTHREADPOOL_H */

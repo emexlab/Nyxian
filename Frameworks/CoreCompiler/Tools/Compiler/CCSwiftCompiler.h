@@ -23,13 +23,10 @@
  * SOFTWARE.
  */
 
-#ifndef CORECOMPILER_CCSWIFTCOMPILER_H
-#define CORECOMPILER_CCSWIFTCOMPILER_H
+#pragma once
 
 #include <CoreCompiler/CCBase.h>
 #include <CoreCompiler/CCDiagnostic.h>
 #include <CoreCompiler/CCJob.h>
 
 CC_EXPORT Boolean CCSwiftCompilerJobExecute(CCJobRef job, CFArrayRef *outDiagnostics, CFStringRef *outMainSource);
-
-#endif /* CORECOMPILER_CCSWIFTCOMPILER_H */

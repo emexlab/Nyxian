@@ -1,28 +1,27 @@
 /*
- SPDX-License-Identifier: LicenseRef-EPSL-1.1
+ * SPDX-License-Identifier: LicenseRef-EPSL-1.2
+ *
+ * Copyright (C) 2025 - 2026 emexlab
+ * Copyright (C) 2026 semvis123
+ *
+ * This file is part of Nyxian.
+ *
+ * Licensed under the emexLabs Public Source License, version 1.2
+ * (EPSL 1.2).
+ *
+ * Private use and modification are permitted under the license.
+ * Redistribution of source or binaries, modified or unmodified,
+ * requires prior written permission from emexLabs.
+ *
+ * External deployment is subject to the source-availability
+ * requirements and other conditions of the license.
+ *
+ * Provided "AS IS", without warranty, to the extent permitted by law.
+ *
+ * See LICENSE for the full license terms.
+ */
 
- Copyright (C) 2025 - 2026 emexlab
- Copyright (C) 2026 semvis123
-
- This file is part of Nyxian.
-
- Licensed under the emexLabs Public Source License, version 1.1
- (EPSL 1.1).
-
- Private use and modification are permitted under the license.
- Redistribution of source or binaries, modified or unmodified,
- requires prior written permission from emexLabs.
-
- External deployment is subject to the source-availability
- requirements and other conditions of the license.
-
- Provided "AS IS", without warranty, to the extent permitted by law.
-
- See LICENSE for the full license terms.
-*/
-
-#ifndef LIBKERN_SYS_WORKER_H
-#define LIBKERN_SYS_WORKER_H
+#pragma once
 
 #include <LindChain/ProcEnvironment/Surface/libkern/sys/systm.h>
 #include <LindChain/ProcEnvironment/Surface/proc/def.h>
@@ -146,5 +145,3 @@ typedef struct syscall_server syscall_server_t;
 
 void* syscall_worker(void *ctx);
 void syscall_send_reply(mach_msg_header_t *request, int64_t result, mach_port_t *out_ports, uint32_t out_ports_cnt, bool release_req, errno_t err);
-
-#endif /* LIBKERN_SYS_WORKER_H */

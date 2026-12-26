@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef MOBILEDEVELOPMENTKIT_MDKPHASERUNNER_H
-#define MOBILEDEVELOPMENTKIT_MDKPHASERUNNER_H
+#pragma once
 
 #import <Foundation/Foundation.h>
 #import <MobileDevelopmentKit/MDKPhaseEngine.h>
@@ -55,5 +54,3 @@
 - (void)terminateWithCompletion:(void (^ _Nonnull)(void))completion;
 
 @end
-
-#endif /* MOBILEDEVELOPMENTKIT_MDKPHASERUNNER_H */

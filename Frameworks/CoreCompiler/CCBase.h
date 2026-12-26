@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef CORECOMPILER_CCBASE_H
-#define CORECOMPILER_CCBASE_H
+#pragma once
 
 #include <CoreFoundation/CoreFoundation.h>
 #include <CoreCompiler/CFRuntime.h>
@@ -33,6 +32,4 @@
 #define CC_CXX_EXPORT extern __attribute__((visibility("default")))
 #else
 #define CC_EXPORT extern __attribute__((visibility("default")))
-#endif
-
-#endif /* CORECOMPILER_CCBASE_H */
+#endif /* __cplusplus */

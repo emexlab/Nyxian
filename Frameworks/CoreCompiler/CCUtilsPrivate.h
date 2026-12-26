@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef CORECOMPILER_CCUTILSPRIVATE_H
-#define CORECOMPILER_CCUTILSPRIVATE_H
+#pragma once
 
 #if __cplusplus
 
@@ -35,5 +34,3 @@ CC_CXX_EXPORT llvm::SmallVector<std::string, 64> CCArrayToStringVector(CFArrayRe
 CC_CXX_EXPORT llvm::SmallVector<const char *, 64> StringVectorToCStrings(const llvm::SmallVector<std::string, 64> &vec);
 
 #endif /* __cplusplus */
-
-#endif /* CORECOMPILER_CCUTILSPRIVATE_H */

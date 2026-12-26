@@ -1,41 +1,23 @@
 /*
- SPDX-License-Identifier: LicenseRef-EPSL-1.1
-
- Copyright (C) 2025 - 2026 emexlab
-
- This file is part of Nyxian.
-
- Licensed under the emexLabs Public Source License, version 1.1
- (EPSL 1.1).
-
- Private use and modification are permitted under the license.
- Redistribution of source or binaries, modified or unmodified,
- requires prior written permission from emexLabs.
-
- External deployment is subject to the source-availability
- requirements and other conditions of the license.
-
- Provided "AS IS", without warranty, to the extent permitted by law.
-
- See LICENSE for the full license terms.
-*/
-
-/*
- * The recovery's TTY driver, the same model as KSurface's tty/: a terminal
- * is two socket pairs, the userspace ends are handed out (to the TWRP
- * terminal or, as fileports, to a guest calling openpty), the kernel ends
- * are pumped by a thread that applies the line discipline (canonical input,
- * echo, ISIG -> signal to the foreground process group, OPOST/ONLCR).
+ * SPDX-License-Identifier: LicenseRef-EPSL-1.2
  *
- * A socket handed to a guest comes back as a fileport on every ioctl. The
- * TTY is found by the opaque handle of the socket it is connected to
- * (proc_pidfdinfo, un_sockinfo.unsi_conn_so), which every dup of the
- * userspace end shares.
+ * Copyright (C) 2025 - 2026 emexlab
  *
- * Like KSurface the driver holds the slave end itself while the TTY lives,
- * so the slave never reads EOF because the processes using it come and go
- * (a job exiting, the fork emulation moving fds around). When the last copy
- * of the master goes away the session is hung up.
+ * This file is part of Nyxian.
+ *
+ * Licensed under the emexLabs Public Source License, version 1.2
+ * (EPSL 1.2).
+ *
+ * Private use and modification are permitted under the license.
+ * Redistribution of source or binaries, modified or unmodified,
+ * requires prior written permission from emexLabs.
+ *
+ * External deployment is subject to the source-availability
+ * requirements and other conditions of the license.
+ *
+ * Provided "AS IS", without warranty, to the extent permitted by law.
+ *
+ * See LICENSE for the full license terms.
  */
 
 #include "rks.h"

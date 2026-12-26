@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef MOBILEDEVELOPMENTKIT_MDKPHASEENGINE_H
-#define MOBILEDEVELOPMENTKIT_MDKPHASEENGINE_H
+#pragma once
 
 #import <Foundation/Foundation.h>
 #import <MobileDevelopmentKit/MDKPhase.h>
@@ -40,5 +39,3 @@
 - (NSArray * _Nullable)generatePhases;
 
 @end
-
-#endif /* MOBILEDEVELOPMENTKIT_MDKPHASEENGINE_H */

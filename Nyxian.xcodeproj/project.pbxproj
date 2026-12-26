@@ -942,7 +942,6 @@
 				CoreCompiler/CCUtils.h,
 				CoreCompiler/CCUtilsPrivate.h,
 				CoreCompiler/CFRuntime.h,
-				CoreCompiler/CoreCompiler.docc,
 				CoreCompiler/CoreCompiler.h,
 				CoreCompiler/CoreCompilerSupportLibs/lib_CompilerSwiftBasicFormat.dylib,
 				CoreCompiler/CoreCompilerSupportLibs/lib_CompilerSwiftCompilerPluginMessageHandling.dylib,
@@ -1017,7 +1016,6 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				MobileDevelopmentKit/MDKBaseSwift.swift,
-				MobileDevelopmentKit/MobileDevelopmentKit.docc,
 				MobileDevelopmentKit/MobileDevelopmentKit.h,
 				MobileDevelopmentKit/PhaseEngine/MDKPhase.h,
 				MobileDevelopmentKit/PhaseEngine/MDKPhase.m,

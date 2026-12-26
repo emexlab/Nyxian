@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef MOBILEDEVELOPMENTKIT_MDKCOMPILER_H
-#define MOBILEDEVELOPMENTKIT_MDKCOMPILER_H
+#pragma once
 
 #import <Foundation/Foundation.h>
 #import <MobileDevelopmentKit/MDKJob.h>
@@ -36,5 +35,3 @@
 + (BOOL)executeJob:(MDKJob*)job outDiagnostics:(NSArray<MDKDiagnostic*>**)outDiagnostic outMainSource:(NSString**)outMainSource;
 
 @end
-
-#endif /* MOBILEDEVELOPMENTKIT_MDKCOMPILER_H */

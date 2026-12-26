@@ -1,30 +1,27 @@
 /*
- SPDX-License-Identifier: LicenseRef-EPSL-1.1
+ * SPDX-License-Identifier: LicenseRef-EPSL-1.2
+ *
+ * Copyright (C) 2025 - 2026 emexlab
+ *
+ * This file is part of Nyxian.
+ *
+ * Licensed under the emexLabs Public Source License, version 1.2
+ * (EPSL 1.2).
+ *
+ * Private use and modification are permitted under the license.
+ * Redistribution of source or binaries, modified or unmodified,
+ * requires prior written permission from emexLabs.
+ *
+ * External deployment is subject to the source-availability
+ * requirements and other conditions of the license.
+ *
+ * Provided "AS IS", without warranty, to the extent permitted by law.
+ *
+ * See LICENSE for the full license terms.
+ */
 
- Copyright (C) 2025 - 2026 emexlab
-
- This file is part of Nyxian.
-
- Licensed under the emexLabs Public Source License, version 1.1
- (EPSL 1.1).
-
- Private use and modification are permitted under the license.
- Redistribution of source or binaries, modified or unmodified,
- requires prior written permission from emexLabs.
-
- External deployment is subject to the source-availability
- requirements and other conditions of the license.
-
- Provided "AS IS", without warranty, to the extent permitted by law.
-
- See LICENSE for the full license terms.
-*/
-
-#ifndef LIBKERN_KXLD_PSEUDO_H
-#define LIBKERN_KXLD_PSEUDO_H
+#pragma once
 
 #include <LindChain/ProcEnvironment/Surface/libkern/kxld/image.h>
 
 kern_return_t kxopen_pseudo(const char *identifier, uint32_t version, uint64_t flag, kxld_image_info_t **out_image_info);
-
-#endif /* LIBKERN_KXLD_PSEUDO_H */

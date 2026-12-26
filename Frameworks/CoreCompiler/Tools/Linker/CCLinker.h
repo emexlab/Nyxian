@@ -22,13 +22,10 @@
  * SOFTWARE.
  */
 
-#ifndef CORECOMPILER_CCLINKER_H
-#define CORECOMPILER_CCLINKER_H
+#pragma once
 
 #include <CoreCompiler/CCBase.h>
 #include <CoreCompiler/CCDiagnostic.h>
 #include <CoreCompiler/CCJob.h>
 
 CC_EXPORT Boolean CCLinkerJobExecute(CCJobRef job, CFArrayRef *outDiagnostics);
-
-#endif /* CORECOMPILER_CCLINKER_H */

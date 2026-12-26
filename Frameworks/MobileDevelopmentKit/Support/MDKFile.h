@@ -22,8 +22,7 @@
  * SOFTWARE.
  */
 
-#ifndef MOBILEDEVELOPMENTKIT_MDKFILE_H
-#define MOBILEDEVELOPMENTKIT_MDKFILE_H
+#pragma once
 
 #import <Foundation/Foundation.h>
 #import <MobileDevelopmentKit/MDKCFType.h>
@@ -67,5 +66,3 @@ typedef NS_ENUM(UInt8, MDKFileType) {
 + (instancetype)fileWithURL:(NSURL*)fileURL withUnsavedData:(NSData*)unsavedData;
 
 @end
-
-#endif /* MOBILEDEVELOPMENTKIT_MDKFILE_H */

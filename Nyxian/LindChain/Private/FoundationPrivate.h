@@ -1,5 +1,4 @@
-#ifndef FOUNDATION_PRIVATE_H
-#define FOUNDATION_PRIVATE_H
+#pragma once
 
 #include <Foundation/Foundation.h>
 
@@ -60,5 +59,3 @@ CFTypeRef SecTaskCopyValueForEntitlement(void *task, CFStringRef key, CFErrorRef
 @property unsigned int useCount;
 
 @end
-
-#endif /* FOUNDATION_PRIVATE_H */
