@@ -24,7 +24,7 @@
 // https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project
 
 VERSION = 1.0
-BUILD_NUMBER = 20261225.13.DEBUG
+BUILD_NUMBER = 20261226.2.DEBUG
 
 NYXIAN_DEVELOPMENT_TEAM = L4A6CKH3TV
 DEVELOPMENT_TEAM = $(NYXIAN_DEVELOPMENT_TEAM)
