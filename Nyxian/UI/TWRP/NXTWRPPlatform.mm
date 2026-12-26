@@ -843,15 +843,43 @@ void NXTWRPEngine::build() {
                 xml+="<button style=\"main_button\"><placement x=\""+std::string(index%2?"%center_x%":"%indent%")+"\" y=\""+std::string(index<2?"%row2a_y%":"%row8_y%")+"\"/><font resource=\"font_l\" color=\""+std::string(enabled?"%text_button_color%":"#999999")+"\"/><text>"+Escape(model.titles[index])+"</text><action function=\"nyxian\">"+std::to_string(index)+"</action></button>";
             }
             if(model.titles.size()>4)xml+="<nyxianmenu start=\"4\" style=\"advanced_listbox\"><placement x=\"%indent%\" y=\"%row13a_y%\" w=\"%content_width%\" h=\"%listbox_advanced_height%\"/></nyxianmenu>";
-        } else if(model.header=="Reboot" && model.titles.size()==4 && model.titles[2]=="Slot A" && model.titles[3]=="Slot B") {
+        } else if(model.header=="Reboot" && model.titles.size()==5 && model.titles[2]=="Superslot" && model.titles[3]=="Slot A" && model.titles[4]=="Slot B") {
             values["nx_current_slot"]=model.instructions;
-            for(int index=0;index<4;index++) {
-                bool enabled=index<(int)model.enabled.size() && model.enabled[index];
-                std::string placement=index<2?"<placement x=\"%indent%\" y=\""+std::string(index==0?"%row3a_y%":"%row7_y%")+"\"/>":"<placement x=\""+std::string(index==2?"%indent%":"%center_x%")+"\" y=\"%row19_y%\"/>";
-                xml+="<button style=\""+std::string(index<2?"main_button_half_height_full_width":"main_button")+"\">"+placement+"<font resource=\"font_m\" color=\""+std::string(enabled?"%text_color%":"#999999")+"\"/><text>"+Escape(model.titles[index])+"</text><action function=\"nyxian\">"+std::to_string(index)+"</action></button>";
+            for(int index=0; index<2; index++)
+            {
+                bool enabled = index < (int)model.enabled.size() && model.enabled[index];
+                std::string y = index==0 ? "%row3a_y%" : "%row7_y%";
+                xml += "<button style=\"main_button_half_height_full_width\">"
+                       "<placement x=\"%indent%\" y=\"" + y + "\"/>"
+                       "<font resource=\"font_m\" color=\"" + std::string(enabled ? "%text_color%" : "#999999") + "\"/>"
+                       "<text>" + Escape(model.titles[index]) + "</text>"
+                       "<action function=\"nyxian\">" + std::to_string(index) + "</action>"
+                       "</button>";
             }
-            // Match the upstream Reboot page's slot status and two-button placement.
-            xml+="<text style=\"text_m\"><placement x=\"%center_x%\" y=\"%row17_y%\" placement=\"5\"/><text>%nx_current_slot%</text></text>";
+            xml += "<text style=\"text_m\">"
+                   "<placement x=\"%center_x%\" y=\"%row15_y%\" placement=\"5\"/>"
+                   "<text>%nx_current_slot%</text>"
+                   "</text>";
+            {
+                bool enabled = model.enabled.size()>2 && model.enabled[2];
+                xml += "<button style=\"main_button_half_height_full_width\">"
+                       "<placement x=\"%indent%\" y=\"%row16_y%\"/>"
+                       "<font resource=\"font_m\" color=\"" + std::string(enabled ? "%text_color%" : "#999999") + "\"/>"
+                       "<text>Superslot</text>"
+                       "<action function=\"nyxian\">2</action>"
+                       "</button>";
+            }
+            for(int index=3; index<5; index++)
+            {
+                bool enabled = index < (int)model.enabled.size() && model.enabled[index];
+                std::string x = index==3 ? "%indent%" : "%center_x%";
+                xml += "<button style=\"main_button\">"
+                       "<placement x=\"" + x + "\" y=\"%row19_y%\"/>"
+                       "<font resource=\"font_m\" color=\"" + std::string(enabled ? "%text_color%" : "#999999") + "\"/>"
+                       "<text>" + Escape(model.titles[index]) + "</text>"
+                       "<action function=\"nyxian\">" + std::to_string(index) + "</action>"
+                       "</button>";
+            }
         } else if(NXTWRPIsBootArgumentsInput(model)) {
             // Settings > General > Boot Arguments: the field, Cancel / Save, what the standard arguments do, the keyboard
             values["tw_hide_kb"]=model.keyboardHidden?"1":"0";

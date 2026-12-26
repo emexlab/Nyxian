@@ -477,81 +477,6 @@ private func sha256(of url: URL) -> String? {
     return hash.map { String(format: "%02x", $0) }.joined()
 }
 
-private func fetchAndStageInitialROM(progress: @escaping (Double, String) -> Void, completion: @escaping (URL?) -> Void) {
-    guard initialROMSlotsAreEmpty() else { DispatchQueue.main.async { completion(nil) }; return }
-    let nyxian = currentNyxianVersion()
-    var request = URLRequest(url: otaFeedURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
-    request.setValue(bootloaderUserAgent, forHTTPHeaderField: "User-Agent")
-    request.setValue("application/json", forHTTPHeaderField: "Accept")
-    
-    DispatchQueue.main.async { progress(0.0, "Checking for updates…") }
-    
-    URLSession.shared.dataTask(with: request) { data, response, error in
-        guard let data = data, error == nil,
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let entries = json["releases"] as? [[String: Any]] else {
-            DispatchQueue.main.async { completion(nil) }
-            return
-        }
-        
-        var candidates: [OTARelease] = []
-        for entry in entries {
-            guard let version = entry["version"] as? String,
-                  let urlStr = entry["url"] as? String,
-                  let url = URL(string: urlStr),
-                  let sha = entry["sha256"] as? String,
-                  let min = entry["minimumNyxianVersion"] as? String else { continue }
-            if let signed = entry["signed"] as? Bool, !signed {
-                continue
-            }
-            let max = entry["maximumNyxianVersion"] as? String
-            let name = (entry["name"] as? String) ?? "ROM \(version)"
-            let rel = OTARelease(version: version, name: name, downloadURL: url, sha256: sha.lowercased(), minimumNyxianVersion: min, maximumNyxianVersion: max)
-            if isCompatible(rel, with: nyxian) {
-                candidates.append(rel)
-            }
-        }
-        
-        guard let best = candidates.max(by: { compareVersions($0.version, $1.version) == .orderedAscending }) else {
-            DispatchQueue.main.async { completion(nil) }
-            return
-        }
-        
-        guard initialROMSlotsAreEmpty() else { DispatchQueue.main.async { completion(nil) }; return }
-        DispatchQueue.main.async { progress(0.05, "Downloading \(best.name)…") }
-        
-        let dest = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("initial-rom-\(UUID().uuidString).zip")
-        
-        let task = URLSession.shared.downloadTask(with: best.downloadURL) { location, _, err in
-            guard let location = location, err == nil else {
-                DispatchQueue.main.async { completion(nil) }
-                return
-            }
-            do {
-                try FileManager.default.moveItem(at: location, to: dest)
-                DispatchQueue.main.async { progress(0.95, "Verifying…") }
-                if initialROMSlotsAreEmpty(), let hash = sha256(of: dest), hash == best.sha256 {
-                    DispatchQueue.main.async { progress(1.0, "Ready"); completion(dest) }
-                } else {
-                    try? FileManager.default.removeItem(at: dest)
-                    DispatchQueue.main.async { completion(nil) }
-                }
-            } catch {
-                DispatchQueue.main.async { completion(nil) }
-            }
-        }
-        
-        let progressObserver = task.progress.observe(\.fractionCompleted, options: [.new]) { prog, _ in
-            let frac = 0.05 + max(0, min(1, prog.fractionCompleted)) * 0.85
-            DispatchQueue.main.async {
-                progress(frac, "Downloading…")
-            }
-        }
-        task.resume()
-        objc_setAssociatedObject(task, "progressObserver", progressObserver, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
-    }.resume()
-}
-
 private typealias NXSlotMainFn = @convention(c) () -> UnsafeMutableRawPointer?
 private typealias NXSlotDidAppearFn = @convention(c) () -> Void
 private typealias NXSlotCreateWindowFn = @convention(c) (UnsafeMutableRawPointer) -> UnsafeMutableRawPointer?
@@ -919,7 +844,7 @@ private func refreshVnode(atPath path: String) -> Bool {
 // MARK: - Slots
 
 private let activeSlotKey = "org.emexlabs.nyxian.bootloader.active-slot"
-private let slotNames = ["A", "B"]
+private let slotNames = ["A", "B", "Super"]
 
 private func slotURL(_ name: String) -> URL {
     URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Boot/Slot/\(name)")
@@ -930,7 +855,11 @@ private func slotManifest(_ name: String) -> ROMManifest? {
 }
 
 private func slotIsFlashed(_ name: String) -> Bool {
-    FileManager.default.fileExists(atPath: slotURL(name).appendingPathComponent("manifest.plist").path)
+    if name == "Super" {
+        // superslot is the default boot target
+        return true
+    }
+    return FileManager.default.fileExists(atPath: slotURL(name).appendingPathComponent("manifest.plist").path)
 }
 
 private func otherSlotName(_ name: String) -> String {
@@ -2003,10 +1932,6 @@ private func initialROMSlotsAreEmpty() -> Bool {
     !slotIsFlashed("A") && !slotIsFlashed("B")
 }
 
-private func shouldDownloadInitialROM(mode: Int) -> Bool {
-    mode == 0 && NXDeviceHasUniqueID() && initialROMSlotsAreEmpty()
-}
-
 private func initialROMRollbackApproval(_ c: NXRecoveryViewController, initialInstall: Bool) -> ((String) -> Bool)? {
     guard initialInstall, initialROMSlotsAreEmpty() else { return nil }
     return { reason in
@@ -2103,6 +2028,11 @@ private func recoveryShowReboot(recoveryController c: NXRecoveryViewController) 
         NXRecoveryItem(title: "Power Off") { _ in
             UIApplication.shared.perform(Selector("suspend"))
             exit(0)
+        },
+        NXRecoveryItem(title: "Superslot") { controller in
+            guard let controller, !romIsBusy(controller) else { return }
+            setActiveSlot("Super")
+            recoveryShowReboot(recoveryController: controller)
         }
     ] + slotSwitchItems()
     c.enterRecovery(withHeader: "Reboot", instructions: "Current Slot: \(activeSlotName())", footer: nil, items: items, onSelect: nil, onMove: nil)
@@ -2287,10 +2217,6 @@ class BootViewController: UIViewController {
                 DispatchQueue.main.async { self.enterOTA(path: otaPath) }
                 return
             }
-            if shouldDownloadInitialROM(mode: mode) {
-                DispatchQueue.main.async { self.beginInitialROMDownload(verbose: verbose) }
-                return
-            }
             
             let forceSuperSlot = mode == 1
             if !forceSuperSlot,
@@ -2323,6 +2249,11 @@ class BootViewController: UIViewController {
     }
     
     private func bootSlot(forceSuperSlot: Bool, verbose: Bool) {
+        var forceSuperSlot = forceSuperSlot
+        if activeSlotName() == "Super" {
+            forceSuperSlot = true
+        }
+        
         if verbose { bootLog(forceSuperSlot ? "bootloader: forcing SuperSlot.dylib" : "bootloader: loading slot \(activeSlotName())") }
         let slot = loadSlot(loadSuperslotForcefully: forceSuperSlot)
         
@@ -2434,51 +2365,6 @@ class BootViewController: UIViewController {
         bootRecoveryController = recoveryController
         
         return recoveryController
-    }
-    
-    private var initialDownloadActive = false
-    
-    private func beginInitialROMDownload(verbose: Bool) {
-        guard !initialDownloadActive else { return }
-        guard shouldDownloadInitialROM(mode: 0) else {
-            DispatchQueue.global(qos: .utility).async { self.continueNormalBoot(forceSuperSlot: false, verbose: verbose) }
-            return
-        }
-        initialDownloadActive = true
-        let recovery = makeRecoveryController()
-        recoveryShowMenu(recoveryController: recovery)
-        recovery.enterConsole()
-        recovery.setOperationProgress(0, status: "Checking for updates…")
-        self.transition(to: recovery, style: .crossfade)
-        var previousStatus = ""
-        fetchAndStageInitialROM(progress: { fraction, status in
-            guard self.initialDownloadActive else { return }
-            recovery.setOperationProgress(fraction, status: status)
-            if status != previousStatus { recovery.recoveryLog(status); previousStatus = status }
-        }) { stagedURL in
-            guard self.initialDownloadActive else { return }
-            self.initialDownloadActive = false
-            guard initialROMSlotsAreEmpty() else {
-                if let stagedURL { try? FileManager.default.removeItem(at: stagedURL) }
-                recovery.clearOperationProgress()
-                recovery.recoveryLog("Initial download skipped: a ROM is already installed.")
-                recovery.finishConsole(selectAction: { controller in
-                    guard let controller else { return }
-                    controller.exitConsole();recoveryShowMenu(recoveryController: controller)
-                })
-                return
-            }
-            if let stagedURL {
-                applyOTA(recovery, path: stagedURL.path, initialInstall: true)
-            } else {
-                recovery.clearOperationProgress()
-                recovery.recoveryLogError("No compatible ROM could be downloaded. You can install a ROM manually from recovery or retry on the next normal boot.")
-                recovery.finishConsole(selectAction: { controller in
-                    guard let controller else { return }
-                    controller.exitConsole();recoveryShowMenu(recoveryController: controller)
-                })
-            }
-        }
     }
     
     private func enterRecoveryAfterBootFailure(_ message: String) {
