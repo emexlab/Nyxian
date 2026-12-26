@@ -121,7 +121,7 @@
     if([self numberOfSectionsInTableView:self.tableView] == (section + 1))
     {
         NSBundle *bundle = [NSBundle mainBundle];
-        return [NSString stringWithFormat:@"%@ %@ \"Scriptura\" Beta (%@)", [bundle objectForInfoDictionaryKey:@"CFBundleName"]?: @"Nyxian", [bundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"]?: @"Unknown", [bundle objectForInfoDictionaryKey:@"CFBundleVersion"]?: @"Unknown"];
+        return [NSString stringWithFormat:@"%@ %@ \"Orbis\" Beta (%@)", [bundle objectForInfoDictionaryKey:@"CFBundleName"]?: @"Nyxian", [bundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"]?: @"Unknown", [bundle objectForInfoDictionaryKey:@"CFBundleVersion"]?: @"Unknown"];
     }
     return nil;
 }
