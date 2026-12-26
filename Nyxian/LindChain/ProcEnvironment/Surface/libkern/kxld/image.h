@@ -112,7 +112,7 @@ typedef struct kinfo_mod {
 } kinfo_mod_t;
 
 typedef struct {
-    kvobject_t kvo_header;
+    kobject_header_t object_header;
     
     char path[MAXPATHLEN];
     intptr_t slide;

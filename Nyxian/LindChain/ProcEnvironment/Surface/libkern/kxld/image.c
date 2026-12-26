@@ -29,23 +29,23 @@
 DEFINE_KOBJECT_MAIN_EVENT_HANDLER(kxld_image)
 {
     /* handle size request */
-    if(kvarr == NULL)
+    if(koarr == NULL)
     {
         return (int64_t)sizeof(kxld_image_info_t);
     }
     
     /* get our kobj */
-    kxld_image_info_t *image_info = (kxld_image_info_t*)kvarr[0];
+    kxld_image_info_t *image_info = (kxld_image_info_t*)koarr[0];
     
-    switch(type)
+    switch(mask)
     {
-        case kvObjEventCopy:
-        case kvObjEventSnapshot:
+        case KOBJECT_EVENT_COPY:
+        case KOBJECT_EVENT_SNAPSHOT:
             kpanic("attempting to copy or snapshot a kxld image object is illegal");
-        case kvObjEventInit:
+        case KOBJECT_EVENT_INIT:
             image_info->safeToUnmap = true;
             return 0;
-        case kvObjEventDeinit:
+        case KOBJECT_EVENT_DEINIT:
             if(image_info->mod != NULL)
             {
                 if(!(image_info->mod->flags & KMOD_FLAG_PERSISTENT))

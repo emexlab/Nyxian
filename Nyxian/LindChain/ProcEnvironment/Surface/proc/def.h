@@ -92,7 +92,7 @@ typedef struct knyx_proc knyx_proc_t;
 /// Nyxian process structure
 struct ksurface_proc {
     /* header of process */
-    kvobject_t header;
+    kobject_header_t header;
     
     /*
      * task port of a process, the biggest primitive

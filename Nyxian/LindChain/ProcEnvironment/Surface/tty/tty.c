@@ -257,19 +257,19 @@ LIBKERN_DEFINE_PATCHABLE(void *, tty_pump_thread, (void *arg))
 DEFINE_KOBJECT_MAIN_EVENT_HANDLER(tty)
 {
     /* handle size request */
-    if(kvarr == NULL)
+    if(koarr == NULL)
     {
         return (int64_t)sizeof(ksurface_tty_t);
     }
     
-    ksurface_tty_t *tty = (ksurface_tty_t*)kvarr[0];
+    ksurface_tty_t *tty = (ksurface_tty_t*)koarr[0];
     
-    switch(type)
+    switch(mask)
     {
-        case kvObjEventSnapshot:
-        case kvObjEventCopy:
+        case KOBJECT_EVENT_SNAPSHOT:
+        case KOBJECT_EVENT_COPY:
             kpanic("attempted to copy or snapshot tty, which is illegal");
-        case kvObjEventInit:
+        case KOBJECT_EVENT_INIT:
         {
             klog_log("tty:init", "initializing tty @ %p", tty);
             
@@ -353,7 +353,7 @@ DEFINE_KOBJECT_MAIN_EVENT_HANDLER(tty)
             close(tty->kernelfds[SLAVEFD]);
             return -1;
         }
-        case kvObjEventDeinit:
+        case KOBJECT_EVENT_DEINIT:
             klog_log("tty:deinit", "deinitializing tty @ %p", tty);
             
             /* the thread would go on using this tty after it is freed, see tty_signal_queue */

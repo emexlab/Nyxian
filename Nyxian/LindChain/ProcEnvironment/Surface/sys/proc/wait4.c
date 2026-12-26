@@ -65,14 +65,14 @@ void *proc_reap_thread(void *ctx)
     return NULL;
 }
 
-bool wait4_proc_event_handler(uint32_t type,
+bool wait4_proc_event_handler(kobject_event_mask_t mask,
                               uint64_t val,
-                              kvobject_event_t *event)
+                              kobject_event_subscription_t event_subscription)
 {
-    ksurface_proc_t *parent = (ksurface_proc_t*)(event->owner);
-    wait4_payload_t *payload = (wait4_payload_t*)(event->ctx);
+    ksurface_proc_t *parent = (ksurface_proc_t*)(event_subscription->owner);
+    wait4_payload_t *payload = (wait4_payload_t*)(event_subscription->ctx);
     ksurface_proc_t *child = (ksurface_proc_t*)(uintptr_t)val;
-    if(type == kvObjEventUnregister)
+    if(mask == KOBJECT_EVENT_UNREGISTER)
     {
         mach_port_deallocate(mach_task_self(), payload->task);
         free(payload);
@@ -93,7 +93,7 @@ bool wait4_proc_event_handler(uint32_t type,
         return false;
     }
     
-    switch(type)
+    switch(mask)
     {
         case kProcEventTypeWait4:
             if((((payload->options & WSTOPPED) == WSTOPPED) && WIFSTOPPED(child->nyx.p_status)) ||

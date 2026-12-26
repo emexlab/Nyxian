@@ -20,34 +20,35 @@
  * See LICENSE for the full license terms.
  */
 
-#include <LindChain/ProcEnvironment/Surface/libkern/obj/kobject.h>
 #include <stdlib.h>
+#include <stdatomic.h>
 #include <string.h>
 #include <assert.h>
 #include <dlfcn.h>
+#include <LindChain/ProcEnvironment/Surface/libkern/obj/kobject.h>
 
-static inline boolean_t __kobject_init(kvobject_main_event_handler_t handler,
-                                       kvobject_base_type_t base_type,
-                                       kvobject_t *kvo)
+static inline boolean_t __kobject_init(kobject_main_event_handler_t handler,
+                                       kobject_base_type_t base_type,
+                                       kobject_t object)
 {
     /* setting up kvobject for usage */
-    kvo->refcount = 1;                          /* starting as retained for the caller, cuz the caller gets one reference */
-    kvo->base_type = base_type;
-    kvo->state = kvObjStateNormal;
-    kvo->main_handler = handler;
+    object->refcount = 1;                          /* starting as retained for the caller, cuz the caller gets one reference */
+    object->base_type = base_type;
+    object->state = KOBJECT_STATE_NORMAL;
+    object->main_handler = handler;
     
     /* only normal objects get those locks */
-    if(base_type != kvObjBaseTypeObjectSnapshot)
+    if(base_type != KOBJECT_BASE_TYPE_SNAPSHOT)
     {
         /* safely initializing both locks */
-        if(pthread_rwlock_init(&(kvo->rwlock), NULL) != 0)
+        if(pthread_rwlock_init(&(object->rwlock), NULL) != 0)
         {
             return FALSE;
         }
         
-        if(pthread_rwlock_init(&(kvo->event_rwlock), NULL) != 0)
+        if(pthread_rwlock_init(&(object->event_subscription_rwlock), NULL) != 0)
         {
-            pthread_rwlock_destroy(&(kvo->rwlock));
+            pthread_rwlock_destroy(&(object->rwlock));
             return FALSE;
         }
     }
@@ -55,52 +56,60 @@ static inline boolean_t __kobject_init(kvobject_main_event_handler_t handler,
     return TRUE;
 }
 
-static inline kvobject_t *__kobject_allocate(kvobject_main_event_handler_t handler,
-                                             kvobject_base_type_t base_type)
+static inline kobject_t __kobject_allocate(kobject_main_event_handler_t handler,
+                                           kobject_base_type_t base_type)
 {
     /* get object size first */
-    size_t size = (size_t)handler(NULL, kvObjEventInit, 0);
+    size_t size = (size_t)handler(NULL, KOBJECT_EVENT_INIT, 0);
     
     /*
      * first we gotta check if the size
-     * is atleast the size of an kvobject
+     * claimed by the handler is atleast
+     * the size of an kernel object header
+     * as that is mandatory.
      */
-    assert(size >= sizeof(kvobject_t));
-    
-    /* allocating brand new kvobject */
-    kvobject_t *kvo = calloc(1, size);
-    if(kvo == NULL)
+    if(size < sizeof(kobject_header_t))
     {
         return NULL;
     }
     
-    if(!__kobject_init(handler, base_type, kvo))
+    /*
+     * allocating brand new kernel object
+     * mhhhh yummmy >~<
+     */
+    kobject_t object_new = calloc(1, size);
+    if(object_new == NULL)
     {
-        free(kvo);
         return NULL;
     }
     
-    /* allocated by my runtime ^^ */
-    kvo->memory_is_owned = TRUE;
+    if(!__kobject_init(handler, base_type, object_new))
+    {
+        free(object_new);
+        return NULL;
+    }
     
-    return kvo;
+    /* allocated by the kernel object runtime! ^.^ */
+    object_new->memory_is_owned = TRUE;
+    
+    return object_new;
 }
 
-void *kobject_allocate(kvobject_main_event_handler_t handler)
+void *kobject_allocate(kobject_main_event_handler_t handler)
 {
     assert(handler != NULL);
     
-    kvobject_t *object_new = __kobject_allocate(handler, kvObjBaseTypeObject);
+    kobject_t object_new = __kobject_allocate(handler, KOBJECT_BASE_TYPE_OBJECT);
     if(object_new == NULL)
     {
         return NULL;
     }
     
     /* checking init handler and executing if nonnull */
-    if(object_new->main_handler(&object_new, kvObjEventInit, 0) != 0)
+    if(object_new->main_handler(&object_new, KOBJECT_EVENT_INIT, 0) != 0)
     {
         pthread_rwlock_destroy(&(object_new->rwlock));
-        pthread_rwlock_destroy(&(object_new->event_rwlock));
+        pthread_rwlock_destroy(&(object_new->event_subscription_rwlock));
         free(object_new);
         return NULL;
     }
@@ -110,12 +119,12 @@ void *kobject_allocate(kvobject_main_event_handler_t handler)
 }
 
 void *kobject_snapshot_allocate(void *ptr,
-                                kvobject_snapshot_options_t option)
+                                kobject_snapshot_flavour_t flavour)
 {
     /* the boring checks, that tho make sure it runs */
-    kvobject_t *object = ptr;
-    kvobject_t *snapshot_new = NULL;
-    assert(object != NULL && object->base_type == kvObjBaseTypeObject && object->main_handler != NULL);
+    kobject_t object = ptr;
+    kobject_t snapshot_new = NULL;
+    assert(object != NULL && object->base_type == KOBJECT_BASE_TYPE_OBJECT && object->main_handler != NULL);
     
     /*
      * we need to retain the object to snapshot
@@ -134,22 +143,26 @@ void *kobject_snapshot_allocate(void *ptr,
      * the moment we need a new object, yk
      * backing memory for the snapshot object.
      */
-    snapshot_new = __kobject_allocate(object->main_handler, kvObjBaseTypeObjectSnapshot);
+    snapshot_new = __kobject_allocate(object->main_handler, KOBJECT_BASE_TYPE_SNAPSHOT);
     if(snapshot_new == NULL)
     {
         goto out_unlock;
     }
     
     /* set orig pointer in snapshot if applicable */
-    if(option == kvObjSnapReferenced ||
-       option == kvObjSnapConsumeReference)
+    if(flavour == KOBJECT_SNAPSHOT_FLAVOUR_REFERENCED ||
+       flavour == KOBJECT_SNAPSHOT_FLAVOUR_CONSUME_REFERENCED)
     {
         snapshot_new->orig = object;
     }
     
-    /* preparing stack array */
-    kvobject_t *kvoarr[2] = { snapshot_new, object };
-    if(snapshot_new->main_handler(kvoarr, kvObjEventSnapshot, 0) != 0)
+    /*
+     * the main handler of the kernel object is
+     * responsible to handle snapshotting, we don't
+     * know how the object looks like.
+     */
+    kobject_t koarr[2] = { snapshot_new, object };
+    if(snapshot_new->main_handler(koarr, KOBJECT_EVENT_SNAPSHOT, 0) != 0)
     {
         free(snapshot_new);
         snapshot_new = NULL;
@@ -159,8 +172,8 @@ out_unlock:
     kobject_unlock(object);
 out_fail:
     /* release object if applicable */
-    if(option == kvObjSnapStatic ||
-       option == kvObjSnapConsumeReference)
+    if(flavour == KOBJECT_SNAPSHOT_FLAVOUR_STATIC ||
+       flavour == KOBJECT_SNAPSHOT_FLAVOUR_CONSUME_REFERENCED)
     {
         kobject_release(object);
     }
@@ -171,8 +184,8 @@ out_fail:
 void *kobject_copy(void *ptr)
 {
     /* the boring checks, that tho make sure it runs */
-    kvobject_t *object = ptr;
-    assert(object != NULL && object->base_type == kvObjBaseTypeObject && object->main_handler != NULL);
+    kobject_t object = ptr;
+    assert(object != NULL && object->base_type == KOBJECT_BASE_TYPE_OBJECT && object->main_handler != NULL);
     
     /* self explainatory */
     kobject_rdlock(object);
@@ -181,7 +194,7 @@ void *kobject_copy(void *ptr)
      * allocating the empty object to copy into later
      * which is very important.
      */
-    kvobject_t *object_new = __kobject_allocate(object->main_handler, kvObjBaseTypeObject);
+    kobject_t object_new = __kobject_allocate(object->main_handler, KOBJECT_BASE_TYPE_OBJECT);
     if(object_new == NULL)
     {
         goto out_unlock;
@@ -192,11 +205,11 @@ void *kobject_copy(void *ptr)
      * since the runtime doesn't know nor understands
      * the objects contents.
      */
-    kvobject_t *kvoarr[2] = { object_new, object };
-    if(object_new->main_handler(kvoarr, kvObjEventCopy, 0) != 0)
+    kobject_t koarr[2] = { object_new, object };
+    if(object_new->main_handler(koarr, KOBJECT_EVENT_COPY, 0) != 0)
     {
         pthread_rwlock_destroy(&(object_new->rwlock));
-        pthread_rwlock_destroy(&(object_new->event_rwlock));
+        pthread_rwlock_destroy(&(object_new->event_subscription_rwlock));
         free(object_new);
         object_new = NULL;
     }
@@ -208,23 +221,23 @@ out_unlock:
 
 vm_size_t kobject_size(void *ptr)
 {
-    kvobject_t *object = ptr;
-    return (vm_size_t)object->main_handler(NULL, kvObjEventInit, 0);
+    kobject_t object = ptr;
+    return (vm_size_t)object->main_handler(NULL, KOBJECT_EVENT_INIT, 0);
 }
 
-vm_size_t kobject_size_with_main_handler(kvobject_main_event_handler_t handler)
+vm_size_t kobject_size_with_main_handler(kobject_main_event_handler_t handler)
 {
     assert(handler != NULL);
-    return (vm_size_t)handler(NULL, kvObjEventInit, 0);
+    return (vm_size_t)handler(NULL, KOBJECT_EVENT_INIT, 0);
 }
 
 boolean_t kobject_snapshot_allocate_at_ptr(void *dst,
                                            void *ptr,
-                                           kvobject_snapshot_options_t option)
+                                           kobject_snapshot_flavour_t flavour)
 {
     /* the boring checks, that tho make sure it runs */
-    kvobject_t *object = ptr;
-    assert(object != NULL && object->base_type == kvObjBaseTypeObject && object->main_handler != NULL);
+    kobject_t object = ptr;
+    assert(object != NULL && object->base_type == KOBJECT_BASE_TYPE_OBJECT && object->main_handler != NULL);
     
     /* lets go freaks >~< */
     boolean_t did_succeed = FALSE;
@@ -241,30 +254,30 @@ boolean_t kobject_snapshot_allocate_at_ptr(void *dst,
      * and because of the assumption that memory is always nullified.
      * that my friends is the exact reason why we call bzero lol.
      */
-    bzero(dst, (size_t)object->main_handler(NULL, kvObjEventInit, 0));
-    if(!__kobject_init(object->main_handler, kvObjBaseTypeObjectSnapshot, (kvobject_t*)dst))
+    bzero(dst, (size_t)object->main_handler(NULL, KOBJECT_EVENT_INIT, 0));
+    if(!__kobject_init(object->main_handler, KOBJECT_BASE_TYPE_SNAPSHOT, (kobject_t)dst))
     {
         /* didnt initialize :c */
         goto out_unlock;
     }
     
     /* set orig pointer if applicable */
-    if(option == kvObjSnapReferenced ||
-       option == kvObjSnapConsumeReference)
+    if(flavour == KOBJECT_SNAPSHOT_FLAVOUR_REFERENCED ||
+       flavour == KOBJECT_SNAPSHOT_FLAVOUR_CONSUME_REFERENCED)
     {
-        ((kvobject_t*)dst)->orig = object;
+        ((kobject_t)dst)->orig = object;
     }
     
     /* preparing stack array */
-    kvobject_t *kvoarr[2] = { (kvobject_t*)dst, object };
-    did_succeed = ((kvobject_t*)object)->main_handler(kvoarr, kvObjEventSnapshot, 0) == 0;
+    kobject_t koarr[2] = { (kobject_t)dst, object };
+    did_succeed = ((kobject_t)object)->main_handler(koarr, KOBJECT_EVENT_SNAPSHOT, 0) == 0;
     
 out_unlock:
     kobject_unlock(object);
 out_release:
     /* release object if applicable */
-    if(option == kvObjSnapStatic ||
-       option == kvObjSnapConsumeReference)
+    if(flavour == KOBJECT_SNAPSHOT_FLAVOUR_STATIC ||
+       flavour == KOBJECT_SNAPSHOT_FLAVOUR_CONSUME_REFERENCED)
     {
         kobject_release(object);
     }
@@ -275,7 +288,7 @@ out_release:
 boolean_t kobject_retain(void *ptr)
 {
     /* the boring checks, that tho make sure it runs */
-    kvobject_t *object = ptr;
+    kobject_t object = ptr;
     assert(object != NULL);
     
     /*
@@ -298,7 +311,7 @@ boolean_t kobject_retain(void *ptr)
          * checking if this object can be retained.
          */
         int current = atomic_load(&object->refcount);
-        if(current <= 0 || (atomic_load(&object->state) == kvObjStateInvalid))
+        if(current <= 0 || (atomic_load(&object->state) == KOBJECT_STATE_INVALID))
         {
             return FALSE;
         }
@@ -306,7 +319,7 @@ boolean_t kobject_retain(void *ptr)
         /* retaining object */
         if(atomic_compare_exchange_weak(&object->refcount, &current, current + 1))
         {
-            if(atomic_load(&object->state) == kvObjStateInvalid)
+            if(atomic_load(&object->state) == KOBJECT_STATE_INVALID)
             {
                 /*
                  * rollback using release logic since object is
@@ -325,36 +338,36 @@ boolean_t kobject_retain(void *ptr)
 void kobject_invalidate(void *ptr)
 {
     /* the boring checks, that tho make sure it runs */
-    kvobject_t *object = ptr;
+    kobject_t object = ptr;
     assert(object != NULL);
     
     /* notifying everything subscribed */
-    kobject_event_trigger(object, kvObjEventInvalidate, 0);
+    kobject_event_trigger(object, KOBJECT_EVENT_INVALIDATE, 0);
     
     /* now it is useless from now on */
-    atomic_store(&(object->state), kvObjStateInvalid);
+    atomic_store(&(object->state), KOBJECT_STATE_INVALID);
 }
 
 void kobject_release(void *ptr)
 {
     /* the boring checks, that tho make sure it runs */
-    kvobject_t *object = ptr;
+    kobject_t object = ptr;
     assert(object != NULL);
     
     /* releasing and trying to get the old reference count */
     int old_refcount = atomic_fetch_sub(&object->refcount, 1);
     if(old_refcount == 1)
     {
-        kobject_event_trigger(object, kvObjEventDeinit, 0);
+        kobject_event_trigger(object, KOBJECT_EVENT_DEINIT, 0);
         
         /* only a normal object has these locks */
         switch(object->base_type)
         {
-            case kvObjBaseTypeObject:
+            case KOBJECT_BASE_TYPE_OBJECT:
                 pthread_rwlock_destroy(&(object->rwlock));
-                pthread_rwlock_destroy(&(object->event_rwlock));
+                pthread_rwlock_destroy(&(object->event_subscription_rwlock));
                 break;
-            case kvObjBaseTypeObjectSnapshot:
+            case KOBJECT_BASE_TYPE_SNAPSHOT:
                 if(object->orig != NULL)
                 {
                     kobject_release(object->orig);
@@ -379,78 +392,78 @@ void kobject_release(void *ptr)
 }
 
 kern_return_t kobject_event_register(void *ptr,
-                                     kvobject_event_type_t mask,
-                                     kvobject_event_handler_t handler,
+                                     kobject_event_mask_t mask,
+                                     kobject_event_handler_t handler,
                                      void *context,
-                                     kvobject_event_t **event)
+                                     kobject_event_subscription_t *event_subscription)
 {
     /* the boring checks, that tho make sure it runs */
-    kvobject_t *object = ptr;
-    if(object == NULL || handler == NULL || object->base_type == kvObjBaseTypeObjectSnapshot)
+    kobject_t object = ptr;
+    if(object == NULL || handler == NULL || object->base_type == KOBJECT_BASE_TYPE_SNAPSHOT)
     {
         return KERN_INVALID_ARGUMENT;
     }
     
     /* find last event */
-    if(object->event_count >= KVOBJECT_EVENT_MAX)
+    if(object->event_subscription_count >= KOBJECT_EVENT_SUBSCRIPTION_MAX)
     {
-        PTHREAD_RWLOCK_DEBUG_IMP_UNLOCK(&(object->event_rwlock));
+        PTHREAD_RWLOCK_DEBUG_IMP_UNLOCK(&(object->event_subscription_rwlock));
         return KERN_NO_SPACE;
     }
     
-    /* allocating new event */
-    kvobject_event_t *event_new = malloc(sizeof(kvobject_event_t));
-    if(event_new == NULL)
+    /* allocating new event subscription */
+    kobject_event_subscription_t event_subscription_new = malloc(sizeof(struct kobject_event_subscription));
+    if(event_subscription_new == NULL)
     {
-        PTHREAD_RWLOCK_DEBUG_IMP_UNLOCK(&(object->event_rwlock));
+        PTHREAD_RWLOCK_DEBUG_IMP_UNLOCK(&(object->event_subscription_rwlock));
         return KERN_RESOURCE_SHORTAGE;
     }
     
     /* setting mutex */
-    if(pthread_mutex_init(&(event_new->in_use), NULL) != 0)
+    if(pthread_mutex_init(&(event_subscription_new->in_use), NULL) != 0)
     {
-        PTHREAD_RWLOCK_DEBUG_IMP_UNLOCK(&(object->event_rwlock));
-        free(event_new);
+        PTHREAD_RWLOCK_DEBUG_IMP_UNLOCK(&(object->event_subscription_rwlock));
+        free(event_subscription_new);
         return KERN_FAILURE;
     }
     
     /* setting properties */
-    event_new->previous = NULL;
-    event_new->next = object->event;
-    event_new->owner = object;
-    event_new->handler = handler;
-    event_new->ctx = context;
-    event_new->mask = mask;
+    event_subscription_new->previous = NULL;
+    event_subscription_new->next = object->event_subscription;
+    event_subscription_new->owner = object;
+    event_subscription_new->handler = handler;
+    event_subscription_new->ctx = context;
+    event_subscription_new->mask = mask;
     
     /* now insert new event as the first event (faster) */
-    if(object->event != NULL)
+    if(object->event_subscription != NULL)
     {
-        object->event->previous = event_new;
+        object->event_subscription->previous = event_subscription_new;
     }
-    object->event = event_new;
-    object->event_count++;
+    object->event_subscription = event_subscription_new;
+    object->event_subscription_count++;
     
-    PTHREAD_RWLOCK_DEBUG_IMP_UNLOCK(&(object->event_rwlock));
+    PTHREAD_RWLOCK_DEBUG_IMP_UNLOCK(&(object->event_subscription_rwlock));
     
     /* if event back pointer is givven, set it */
-    if(event != NULL)
+    if(event_subscription != NULL)
     {
-        *event = event_new;
+        *event_subscription = event_subscription_new;
     }
     
     return KERN_SUCCESS;
 }
 
 void kobject_event_trigger(void *ptr,
-                           kvobject_event_type_t mask,
+                           kobject_event_mask_t mask,
                            uint64_t value)
 {
     /* the boring checks, that tho make sure it runs */
-    kvobject_t *object = ptr;
-    assert(object != NULL && (mask & (kvObjEventCopy | kvObjEventUnregister)) == 0);
+    kobject_t object = ptr;
+    assert(object != NULL && (mask & (KOBJECT_EVENT_COPY | KOBJECT_EVENT_UNREGISTER)) == 0);
     
     /* sanity checking object type */
-    if(object->base_type != kvObjBaseTypeObject)
+    if(object->base_type != KOBJECT_BASE_TYPE_OBJECT)
     {
         return;
     }
@@ -458,20 +471,20 @@ void kobject_event_trigger(void *ptr,
     /* the main event handler shall always be called */
     object->main_handler(&object, mask, 0);
     
-    PTHREAD_RWLOCK_DEBUG_IMP_WRLOCK(&(object->event_rwlock));
+    PTHREAD_RWLOCK_DEBUG_IMP_WRLOCK(&(object->event_subscription_rwlock));
     
     /*
      * execute all events in the chain and remove
      * events that wanna be removed(return true).
      */
-    kvobject_event_t *last_event = object->event;
-    while(last_event != NULL)
+    kobject_event_subscription_t last = object->event_subscription;
+    while(last != NULL)
     {
         /* pointer to current event */
-        kvobject_event_t *current = last_event;
-        last_event = current->next;
+        kobject_event_subscription_t current = last;
+        last = current->next;
         
-        if((current->mask & kvObjEventDeinit) != kvObjEventDeinit && (current->mask & mask) != mask)
+        if((current->mask & KOBJECT_EVENT_DEINIT) != KOBJECT_EVENT_DEINIT && (current->mask & mask) != mask)
         {
             continue;
         }
@@ -483,10 +496,10 @@ void kobject_event_trigger(void *ptr,
         
         /* unlocking again to allow recurse */
         bool will_remove = current->handler(mask, value, current);
-        if(will_remove || mask == kvObjEventDeinit)
+        if(will_remove || (current->mask & KOBJECT_EVENT_DEINIT) == KOBJECT_EVENT_DEINIT)
         {
             /* triggering unregistration event */
-            current->handler(kvObjEventUnregister, 0, current);
+            current->handler(KOBJECT_EVENT_UNREGISTER, 0, current);
             
             /* relinking previous and next */
             if(current->next != NULL)
@@ -500,11 +513,11 @@ void kobject_event_trigger(void *ptr,
             }
             else
             {
-                current->owner->event = current->next;
+                current->owner->event_subscription = current->next;
             }
             
             /* removing event */
-            object->event_count--;
+            object->event_subscription_count--;
             pthread_mutex_unlock(&(current->in_use));
             pthread_mutex_destroy(&(current->in_use));
             free(current);
@@ -515,5 +528,5 @@ void kobject_event_trigger(void *ptr,
         }
     }
     
-    PTHREAD_RWLOCK_DEBUG_IMP_UNLOCK(&(object->event_rwlock));
+    PTHREAD_RWLOCK_DEBUG_IMP_UNLOCK(&(object->event_subscription_rwlock));
 }

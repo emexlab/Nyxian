@@ -28,20 +28,20 @@ typedef struct waittask_payload {
     recv_buffer_t *buffer;
 } waittask_payload_t;
 
-bool waittask_proc_event_handler(uint32_t type,
+bool waittask_proc_event_handler(kobject_event_mask_t mask,
                                  uint64_t val,
-                                 kvobject_event_t *event)
+                                 kobject_event_subscription_t event_subscription)
 {
-    waittask_payload_t *payload = (waittask_payload_t*)(event->ctx);
+    waittask_payload_t *payload = (waittask_payload_t*)(event_subscription->ctx);
     
-    switch(type)
+    switch(mask)
     {
-        case kvObjEventDeinit:
+        case KOBJECT_EVENT_DEINIT:
         case kProcEventTypeWaitTask:    /* task port available */
             errno = 0;
             syscall_send_reply(&(payload->buffer->header), 0, NULL, 0, true, 0);
             return true;
-        case kvObjEventUnregister:
+        case KOBJECT_EVENT_UNREGISTER:
             mach_port_mod_refs(mach_task_self(), payload->task, MACH_PORT_RIGHT_SEND, -1);
             free(payload);
             return true;

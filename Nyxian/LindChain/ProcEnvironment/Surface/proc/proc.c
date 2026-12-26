@@ -28,17 +28,17 @@
 DEFINE_KOBJECT_MAIN_EVENT_HANDLER(proc)
 {
     /* handle size request */
-    if(kvarr == NULL)
+    if(koarr == NULL)
     {
         return (int64_t)sizeof(ksurface_proc_t);
     }
     
     /* get our kobj */
-    ksurface_proc_t *proc = (ksurface_proc_t*)kvarr[0];
+    ksurface_proc_t *proc = (ksurface_proc_t*)koarr[0];
     
-    switch(type)
+    switch(mask)
     {
-        case kvObjEventInit:
+        case KOBJECT_EVENT_INIT:
         {
             klog_log("ksurface:proc:init", "initializing process @ %p", proc);
             
@@ -56,9 +56,9 @@ DEFINE_KOBJECT_MAIN_EVENT_HANDLER(proc)
             
             goto mutual_init;
         }
-        case kvObjEventCopy:
+        case KOBJECT_EVENT_COPY:
         {
-            ksurface_proc_t *src = (ksurface_proc_t*)kvarr[1];
+            ksurface_proc_t *src = (ksurface_proc_t*)koarr[1];
             
             klog_log("ksurface:proc:copy", "copying process @ %p from process @ %p", proc, src);
             klog_log("ksurface:proc:init", "initializing process @ %p", proc);
@@ -85,9 +85,9 @@ DEFINE_KOBJECT_MAIN_EVENT_HANDLER(proc)
             
             return 0;
         }
-        case kvObjEventSnapshot:
+        case KOBJECT_EVENT_SNAPSHOT:
         {
-            ksurface_proc_t *src = (ksurface_proc_t*)kvarr[1];
+            ksurface_proc_t *src = (ksurface_proc_t*)koarr[1];
             
             /* copy the object into the other object */
             memcpy(&(proc->bsd), &(src->bsd), sizeof(kinfo_proc_t));
@@ -95,8 +95,8 @@ DEFINE_KOBJECT_MAIN_EVENT_HANDLER(proc)
             
             return 0;
         }
-        case kvObjEventDeinit:
-            if(proc->header.base_type != kvObjBaseTypeObjectSnapshot)
+        case KOBJECT_EVENT_DEINIT:
+            if(proc->header.base_type != KOBJECT_BASE_TYPE_SNAPSHOT)
             {
                 klog_log("ksurface:proc:deinit", "deinitializing process @ %p", proc);
                 pthread_mutex_destroy(&(proc->children.mutex));

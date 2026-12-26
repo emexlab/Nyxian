@@ -37,7 +37,7 @@ typedef struct ksurface_tty ksurface_tty_t;
 
 struct ksurface_tty {
     /* object header */
-    kvobject_t header;
+    kobject_header_t header;
     
     /* file descriptors */
     int userspacefd[2];     /* ownable by userspace processes */

@@ -68,7 +68,7 @@ static inline bool syscall_get_caller_proc_snapshot(mach_msg_header_t *msg,
      * kvo_snapshot with that configuration consumes the objects
      * reference on failure aswell.
      */
-    return kobject_snapshot_allocate_at_ptr(owned, proc, kvObjSnapConsumeReference);
+    return kobject_snapshot_allocate_at_ptr(owned, proc, KOBJECT_SNAPSHOT_FLAVOUR_CONSUME_REFERENCED);
 }
 
 /*

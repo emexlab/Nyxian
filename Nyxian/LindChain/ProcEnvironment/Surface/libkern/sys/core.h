@@ -23,9 +23,10 @@
 
 #pragma once
 
-#include <LindChain/ProcEnvironment/Surface/libkern/sys/worker.h>
-#include <os/lock.h>
 #include <stdint.h>
+#include <stdatomic.h>
+#include <os/lock.h>
+#include <LindChain/ProcEnvironment/Surface/libkern/sys/worker.h>
 
 #define SYSCALL_QUEUE_LIMIT     32
 #define SYSCALL_HANDLERS_LIMIT  UINT16_MAX

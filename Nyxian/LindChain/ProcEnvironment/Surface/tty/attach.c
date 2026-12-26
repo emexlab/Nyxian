@@ -22,19 +22,19 @@
 
 #include <LindChain/ProcEnvironment/Surface/tty/attach.h>
 
-bool tty_proc_event_handler(kvobject_event_type_t type,
+bool tty_proc_event_handler(kobject_event_mask_t mask,
                             uint64_t value,
-                            kvobject_event_t *event)
+                            kobject_event_subscription_t event_subscription)
 {
-    switch(type)
+    switch(mask)
     {
-        case kvObjEventDeinit:
+        case KOBJECT_EVENT_DEINIT:
         {
             return true;
         }
-        case kvObjEventUnregister:
+        case KOBJECT_EVENT_UNREGISTER:
         {
-            ksurface_tty_t *tty = (ksurface_tty_t*)(event->ctx);
+            ksurface_tty_t *tty = (ksurface_tty_t*)(event_subscription->ctx);
             kobject_release(tty);
             return true;
         }

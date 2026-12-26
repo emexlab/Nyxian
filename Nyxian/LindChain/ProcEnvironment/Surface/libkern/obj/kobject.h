@@ -22,19 +22,140 @@
 
 #pragma once
 
-#include <LindChain/ProcEnvironment/Surface/libkern/obj/defs.h>
-#include <LindChain/ProcEnvironment/Surface/lock.h>
+#include <stdint.h>
+#include <pthread.h>
 #include <mach/mach.h>
+#include <LindChain/ProcEnvironment/Surface/lock.h>
 
 /*
  * limited, because otherwise a attacker could abuse this
  * to exhaust kernel memory insanely fast!
  */
-#define KVOBJECT_EVENT_MAX 128
+#define KOBJECT_EVENT_SUBSCRIPTION_MAX  128
 
 /* main event handler helpers */
-#define DEFINE_KOBJECT_MAIN_EVENT_HANDLER(name) int64_t kobject_event_handler_##name##_main(kvobject_t **kvarr, kvobject_event_type_t type, uint64_t value)
-#define GET_KOBJECT_MAIN_EVENT_HANDLER(name) kobject_event_handler_##name##_main
+#define DEFINE_KOBJECT_MAIN_EVENT_HANDLER(name) int64_t kobject_main_event_handler_##name(kobject_t *koarr, kobject_event_mask_t mask, uint64_t value)
+#define GET_KOBJECT_MAIN_EVENT_HANDLER(name) kobject_main_event_handler_##name
+
+/* type delcarations */
+typedef natural_t kobject_base_type_t;
+typedef natural_t kobject_state_t;
+typedef natural_t kobject_snapshot_flavour_t;
+typedef uint64_t kobject_event_mask_t;
+
+/* kobject_base_type_t */
+#define KOBJECT_BASE_TYPE_OBJECT                        ((kobject_base_type_t)0x0000)
+#define KOBJECT_BASE_TYPE_SNAPSHOT                      ((kobject_base_type_t)0x0001)
+
+/* kobject_state_t */
+#define KOBJECT_STATE_NORMAL                            ((kobject_state_t)0x0000)
+#define KOBJECT_STATE_INVALID                           ((kobject_state_t)0x0001)
+
+/* kobject_snapshot_flavour_t */
+#define KOBJECT_SNAPSHOT_FLAVOUR_STATIC                 ((kobject_snapshot_flavour_t)0x0000)
+#define KOBJECT_SNAPSHOT_FLAVOUR_REFERENCED             ((kobject_snapshot_flavour_t)0x0001)
+#define KOBJECT_SNAPSHOT_FLAVOUR_CONSUME_REFERENCED     ((kobject_snapshot_flavour_t)0x0002)
+
+/* kobject_event_mask_t */
+#define KOBJECT_EVENT_NONE                              ((kobject_event_mask_t)0x0000)
+#define KOBJECT_EVENT_INIT                              ((kobject_event_mask_t)0x0001)
+#define KOBJECT_EVENT_DEINIT                            ((kobject_event_mask_t)0x0002)
+#define KOBJECT_EVENT_COPY                              ((kobject_event_mask_t)0x0004)
+#define KOBJECT_EVENT_SNAPSHOT                          ((kobject_event_mask_t)0x0008)
+#define KOBJECT_EVENT_INVALIDATE                        ((kobject_event_mask_t)0x0010)
+#define KOBJECT_EVENT_UNREGISTER                        ((kobject_event_mask_t)0x0020)
+
+/* predeclares for the fn types */
+typedef struct kobject_header *kobject_t;
+typedef struct kobject_event_subscription *kobject_event_subscription_t;
+
+/* function types */
+typedef int64_t (*kobject_main_event_handler_t)(struct kobject_header **koarr, kobject_event_mask_t mask, uint64_t value);
+typedef bool (*kobject_event_handler_t)(kobject_event_mask_t mask, uint64_t value, struct kobject_event_subscription *event_subscription);
+
+/*
+ * a kernel object event subscription is a
+ * subscription to the event's triggered by
+ * kobject_event_trigger and created by
+ * kobject_event_register.
+ */
+struct kobject_event_subscription {
+    /* linked list stuff */
+    kobject_event_subscription_t previous;
+    kobject_event_subscription_t next;
+    
+    /* kernel object that this event subscribes to */
+    kobject_t owner;
+    
+    /*
+     * handler of this event subscription gets the
+     * notifications of the kernel objects triggers.
+     */
+    kobject_event_handler_t handler;
+    
+    /*
+     * this is to what this subscription subscribes
+     * to.
+     */
+    kobject_event_mask_t mask;
+    
+    /*
+     * marks when no one else can trigger this event
+     */
+    pthread_mutex_t in_use;
+    
+    /*
+     * pointer to payload.
+     *
+     * TODO: if heap allocated, deallocate it on unregistration
+     */
+    void *ctx;
+};
+
+/*
+ * a kernel object is a kernel managed object
+ * representing kernel resources which have
+ * efficiently handled lifecycles.
+ */
+typedef struct kobject_header {
+    /* type of object */
+    kobject_base_type_t base_type;
+    boolean_t memory_is_owned;
+    
+    /*
+     * reference count of an object if
+     * it hits zero it will release
+     * automatically.
+     */
+    _Atomic integer_t refcount;
+    
+    /*
+     * the object state value marks a
+     * object as effectively useless if its state
+     * is invalid, any new retains will fail cuz it
+     * doesnt matter anymore what a kernel operation
+     * might wanna do with this object as its literally
+     * marked as not useful anymore.
+     */
+    _Atomic kobject_state_t state;
+    
+    /* state handler for each object */
+    kobject_main_event_handler_t main_handler;
+    
+    /* event subscription's */
+    pthread_rwlock_t event_subscription_rwlock;
+    natural_t event_subscription_count;
+    kobject_event_subscription_t event_subscription;    /* first event subscription */
+    
+    /*
+     * main read-write lock of this structure,
+     * mainly used when modifying kcproc.
+     */
+    pthread_rwlock_t rwlock;
+    
+    /* reference back to original (for snapshot) */
+    kobject_t orig;
+} kobject_header_t;
 
 /*
  * allocates a new kernel object using the main handler
@@ -44,7 +165,7 @@
  * lifetime is controlled by calling kobject_retain and
  * kobject_release on it.
  */
-void *kobject_allocate(kvobject_main_event_handler_t handler);
+void *kobject_allocate(kobject_main_event_handler_t handler);
 
 /*
  * allocates a new snapshot from a existing kernel object
@@ -60,7 +181,7 @@ void *kobject_allocate(kvobject_main_event_handler_t handler);
  * some object's may not support being snapshotted. so sometimes
  * this API can return NULL or panic the kernel.
  */
-void *kobject_snapshot_allocate(void *object, kvobject_snapshot_options_t option);
+void *kobject_snapshot_allocate(void *object, kobject_snapshot_flavour_t flavour);
 
 /*
  * copies a existing kernel object into new backing memory
@@ -83,14 +204,14 @@ vm_size_t kobject_size(void *object);
  * returns the size of a kernel object based on
  * a handler.
  */
-vm_size_t kobject_size_with_main_handler(kvobject_main_event_handler_t handler);
+vm_size_t kobject_size_with_main_handler(kobject_main_event_handler_t handler);
 
 /*
  * snapshots a kernel object into memory you own.
  *
  * TODO: use mk_return_t in the future
  */
-boolean_t kobject_snapshot_allocate_at_ptr(void *dst, void *object, kvobject_snapshot_options_t option);
+boolean_t kobject_snapshot_allocate_at_ptr(void *dst, void *object, kobject_snapshot_flavour_t flavour);
 
 /*
  * enters kernel object as reader and locks
@@ -100,7 +221,7 @@ boolean_t kobject_snapshot_allocate_at_ptr(void *dst, void *object, kvobject_sna
  */
 static inline void kobject_rdlock(void *object)
 {
-    PTHREAD_RWLOCK_DEBUG_IMP_RDLOCK(&(((kvobject_t *)object)->rwlock));
+    PTHREAD_RWLOCK_DEBUG_IMP_RDLOCK(&(((kobject_t)object)->rwlock));
 }
 
 /*
@@ -109,7 +230,7 @@ static inline void kobject_rdlock(void *object)
  */
 static inline void kobject_wrlock(void *object)
 {
-    PTHREAD_RWLOCK_DEBUG_IMP_WRLOCK(&(((kvobject_t *)object)->rwlock));
+    PTHREAD_RWLOCK_DEBUG_IMP_WRLOCK(&(((kobject_t)object)->rwlock));
 }
 
 /*
@@ -118,7 +239,7 @@ static inline void kobject_wrlock(void *object)
  */
 static inline void kobject_unlock(void *object)
 {
-    PTHREAD_RWLOCK_DEBUG_IMP_UNLOCK(&(((kvobject_t *)object)->rwlock));
+    PTHREAD_RWLOCK_DEBUG_IMP_UNLOCK(&(((kobject_t)object)->rwlock));
 }
 
 /*
@@ -153,7 +274,7 @@ void kobject_release(void *object);
  *
  * TODO: use mk_return_t in the future
  */
-kern_return_t kobject_event_register(void *object, kvobject_event_type_t mask, kvobject_event_handler_t handler, void *context, kvobject_event_t **event);
+kern_return_t kobject_event_register(void *object, kobject_event_mask_t mask, kobject_event_handler_t handler, void *context, kobject_event_subscription_t *event_subscription);
 
 /*
  * triggers a event on a kernel object, notifies
@@ -161,4 +282,4 @@ kern_return_t kobject_event_register(void *object, kvobject_event_type_t mask, k
  * ofc. they all get the notification and act
  * uppon it.
  */
-void kobject_event_trigger(void *object, kvobject_event_type_t mask, uint64_t value);
+void kobject_event_trigger(void *object, kobject_event_mask_t mask, uint64_t value);
