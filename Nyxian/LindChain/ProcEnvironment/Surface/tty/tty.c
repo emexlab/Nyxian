@@ -254,7 +254,7 @@ LIBKERN_DEFINE_PATCHABLE(void *, tty_pump_thread, (void *arg))
     return NULL;
 }
 
-DEFINE_KVOBJECT_MAIN_EVENT_HANDLER(tty)
+DEFINE_KOBJECT_MAIN_EVENT_HANDLER(tty)
 {
     /* handle size request */
     if(kvarr == NULL)

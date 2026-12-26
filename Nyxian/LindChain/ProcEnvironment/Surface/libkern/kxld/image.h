@@ -128,4 +128,4 @@ typedef struct {
     bool dependenciesResolved;
 } kxld_image_info_t;
 
-DEFINE_KVOBJECT_MAIN_EVENT_HANDLER(kxld_image);
+DEFINE_KOBJECT_MAIN_EVENT_HANDLER(kxld_image);

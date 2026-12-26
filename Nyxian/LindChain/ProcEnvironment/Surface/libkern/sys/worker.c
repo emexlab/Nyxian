@@ -159,7 +159,7 @@ void* syscall_worker(void *ctx)
     /* receive buffer to receive request from guest */
     recv_buffer_t *buffer = NULL;
     
-    ksurface_proc_snapshot_t *proc_snapshot = calloc(1, kobject_size_with_main_handler(GET_KVOBJECT_MAIN_EVENT_HANDLER(proc)));
+    ksurface_proc_snapshot_t *proc_snapshot = calloc(1, kobject_size_with_main_handler(GET_KOBJECT_MAIN_EVENT_HANDLER(proc)));
     if(proc_snapshot == NULL)
     {
         kpanic("syscall server worker thread died, no memory for proc_snapshot owned memory");

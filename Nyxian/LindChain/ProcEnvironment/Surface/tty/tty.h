@@ -28,4 +28,4 @@
 
 void tty_kill(ksurface_tty_t *tty, int sig);
 
-DEFINE_KVOBJECT_MAIN_EVENT_HANDLER(tty);
+DEFINE_KOBJECT_MAIN_EVENT_HANDLER(tty);

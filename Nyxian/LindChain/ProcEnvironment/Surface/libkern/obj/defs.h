@@ -30,11 +30,6 @@
 #include <mach/mach.h>
 #include <os/lock.h>
 
-#define DEFINE_KVOBJECT_MAIN_EVENT_HANDLER(name) int64_t kvobject_event_handler_##name##_main(kvobject_t **kvarr, kvobject_event_type_t type, uint64_t value)
-#define GET_KVOBJECT_MAIN_EVENT_HANDLER(name) kvobject_event_handler_##name##_main
-
-#define KVOBJECT_EVENT_MAX 128
-
 /* enumeration of kernel virt object base types */
 enum kvObjBaseType: uint8_t {
     kvObjBaseTypeObject = 0,                        /* normal allocated object with referencing */

@@ -26,7 +26,7 @@
 #include <LindChain/ProcEnvironment/Surface/libkern/kxld/resolve.h>
 #include <os/lock.h>
 
-DEFINE_KVOBJECT_MAIN_EVENT_HANDLER(kxld_image)
+DEFINE_KOBJECT_MAIN_EVENT_HANDLER(kxld_image)
 {
     /* handle size request */
     if(kvarr == NULL)

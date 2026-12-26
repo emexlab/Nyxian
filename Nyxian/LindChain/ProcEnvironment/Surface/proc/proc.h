@@ -32,4 +32,4 @@
 #include <LindChain/ProcEnvironment/Surface/proc/proctil.h>
 #include <LindChain/ProcEnvironment/Surface/proc/permit.h>
 
-DEFINE_KVOBJECT_MAIN_EVENT_HANDLER(proc);
+DEFINE_KOBJECT_MAIN_EVENT_HANDLER(proc);

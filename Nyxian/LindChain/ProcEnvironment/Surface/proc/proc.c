@@ -25,7 +25,7 @@
 #include <ksurface_config.h>
 #include <mach/mach_time.h>
 
-DEFINE_KVOBJECT_MAIN_EVENT_HANDLER(proc)
+DEFINE_KOBJECT_MAIN_EVENT_HANDLER(proc)
 {
     /* handle size request */
     if(kvarr == NULL)

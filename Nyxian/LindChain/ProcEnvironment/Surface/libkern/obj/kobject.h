@@ -27,6 +27,16 @@
 #include <mach/mach.h>
 
 /*
+ * limited, because otherwise a attacker could abuse this
+ * to exhaust kernel memory insanely fast!
+ */
+#define KVOBJECT_EVENT_MAX 128
+
+/* main event handler helpers */
+#define DEFINE_KOBJECT_MAIN_EVENT_HANDLER(name) int64_t kobject_event_handler_##name##_main(kvobject_t **kvarr, kvobject_event_type_t type, uint64_t value)
+#define GET_KOBJECT_MAIN_EVENT_HANDLER(name) kobject_event_handler_##name##_main
+
+/*
  * allocates a new kernel object using the main handler
  * of said object.
  *
