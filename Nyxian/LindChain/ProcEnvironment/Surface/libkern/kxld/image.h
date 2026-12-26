@@ -22,7 +22,7 @@
 
 #pragma once
 
-#include <LindChain/ProcEnvironment/Surface/libkern/obj/kvobject.h>
+#include <LindChain/ProcEnvironment/Surface/libkern/obj/kobject.h>
 #include <LindChain/ProcEnvironment/LiveContainer/LCMachOUtils.h>
 #include <LindChain/ProcEnvironment/Surface/trust/signing.h>
 #include <stdio.h>

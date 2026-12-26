@@ -62,7 +62,7 @@
      * in theory creating it before the process exists,
      * to have pipes to handoff.
      */
-    ksurface_tty_t *tty = kvo_alloc_fastpath(tty);
+    ksurface_tty_t *tty = kobject_allocate(GET_KVOBJECT_MAIN_EVENT_HANDLER(tty));
     
     if(tty == NULL)
     {

@@ -22,7 +22,7 @@
 
 #pragma once
 
-#include <LindChain/ProcEnvironment/Surface/libkern/obj/kvobject.h>
+#include <LindChain/ProcEnvironment/Surface/libkern/obj/kobject.h>
 #include <LindChain/ProcEnvironment/Surface/proc/def.h>
 #include <limits.h>
 #include <unistd.h>

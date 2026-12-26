@@ -23,7 +23,7 @@
 #pragma once
 
 #import <LindChain/ProcEnvironment/Surface/limits.h>
-#import <LindChain/ProcEnvironment/Surface/libkern/obj/kvobject.h>
+#import <LindChain/ProcEnvironment/Surface/libkern/obj/kobject.h>
 #include <LindChain/ProcEnvironment/Surface/trust/trust.h>
 #include <sys/sysctl.h>
 
