@@ -593,8 +593,7 @@ static BOOL NXRecoveryLinkEntries(NSString *source, NSString *destination, NSStr
     NSString *shell = [self.jbrootPath stringByAppendingPathComponent:@"usr/bin/bash"];
     NSArray<NSString *> *environment = @[
         @"TERM=xterm-256color",
-        /* roothide: guests see vroot paths, "/" is the binpack; CoreFoundation is not behind the vroot */
-        @"HOME=/",
+        @"HOME=/rootfs",
         [@"CFFIXED_USER_HOME=" stringByAppendingString:self.rootPath],
         @"USER=root",
         @"LOGNAME=root",
