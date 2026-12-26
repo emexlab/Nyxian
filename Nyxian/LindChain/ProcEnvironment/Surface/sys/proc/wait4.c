@@ -175,7 +175,7 @@ static void wait4_replay_children(ksurface_proc_t *parent,
     
     for(uint64_t i = 0; i < count; i++)
     {
-        kvo_event_trigger(parent, kProcEventTypeWait4, (uintptr_t)children[i]);
+        kobject_event_trigger(parent, kProcEventTypeWait4, (uintptr_t)children[i]);
         kobject_release(children[i]);
     }
 }
@@ -268,7 +268,7 @@ DEFINE_SYSCALL_HANDLER(wait4)
     payload->waitonpid = u_pid;
     payload->caller_pgid = caller_pgid;
     
-    kr = kvo_event_register(sys_proc_, kProcEventTypeWait4, wait4_proc_event_handler, payload, NULL);
+    kr = kobject_event_register(sys_proc_, kProcEventTypeWait4, wait4_proc_event_handler, payload, NULL);
     if(kr != KERN_SUCCESS)
     {
         mach_port_deallocate(mach_task_self(), sys_task_);

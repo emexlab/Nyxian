@@ -329,7 +329,7 @@ void kobject_invalidate(void *ptr)
     assert(object != NULL);
     
     /* notifying everything subscribed */
-    kvo_event_trigger(object, kvObjEventInvalidate, 0);
+    kobject_event_trigger(object, kvObjEventInvalidate, 0);
     
     /* now it is useless from now on */
     atomic_store(&(object->state), kvObjStateInvalid);
@@ -345,7 +345,7 @@ void kobject_release(void *ptr)
     int old_refcount = atomic_fetch_sub(&object->refcount, 1);
     if(old_refcount == 1)
     {
-        kvobject_event_trigger(object, kvObjEventDeinit, 0);
+        kobject_event_trigger(object, kvObjEventDeinit, 0);
         
         /* only a normal object has these locks */
         switch(object->base_type)
@@ -376,4 +376,144 @@ void kobject_release(void *ptr)
          */
         kpanic("reference underflow on kernel object @ %p with main event handler @ %p (%s)", object, info.dli_fbase, info.dli_fname);
     }
+}
+
+kern_return_t kobject_event_register(void *ptr,
+                                     kvobject_event_type_t mask,
+                                     kvobject_event_handler_t handler,
+                                     void *context,
+                                     kvobject_event_t **event)
+{
+    /* the boring checks, that tho make sure it runs */
+    kvobject_t *object = ptr;
+    if(object == NULL || handler == NULL || object->base_type == kvObjBaseTypeObjectSnapshot)
+    {
+        return KERN_INVALID_ARGUMENT;
+    }
+    
+    /* find last event */
+    if(object->event_count >= KVOBJECT_EVENT_MAX)
+    {
+        PTHREAD_RWLOCK_DEBUG_IMP_UNLOCK(&(object->event_rwlock));
+        return KERN_NO_SPACE;
+    }
+    
+    /* allocating new event */
+    kvobject_event_t *event_new = malloc(sizeof(kvobject_event_t));
+    if(event_new == NULL)
+    {
+        PTHREAD_RWLOCK_DEBUG_IMP_UNLOCK(&(object->event_rwlock));
+        return KERN_RESOURCE_SHORTAGE;
+    }
+    
+    /* setting mutex */
+    if(pthread_mutex_init(&(event_new->in_use), NULL) != 0)
+    {
+        PTHREAD_RWLOCK_DEBUG_IMP_UNLOCK(&(object->event_rwlock));
+        free(event_new);
+        return KERN_FAILURE;
+    }
+    
+    /* setting properties */
+    event_new->previous = NULL;
+    event_new->next = object->event;
+    event_new->owner = object;
+    event_new->handler = handler;
+    event_new->ctx = context;
+    event_new->mask = mask;
+    
+    /* now insert new event as the first event (faster) */
+    if(object->event != NULL)
+    {
+        object->event->previous = event_new;
+    }
+    object->event = event_new;
+    object->event_count++;
+    
+    PTHREAD_RWLOCK_DEBUG_IMP_UNLOCK(&(object->event_rwlock));
+    
+    /* if event back pointer is givven, set it */
+    if(event != NULL)
+    {
+        *event = event_new;
+    }
+    
+    return KERN_SUCCESS;
+}
+
+void kobject_event_trigger(void *ptr,
+                           kvobject_event_type_t mask,
+                           uint64_t value)
+{
+    /* the boring checks, that tho make sure it runs */
+    kvobject_t *object = ptr;
+    assert(object != NULL && (mask & (kvObjEventCopy | kvObjEventUnregister)) == 0);
+    
+    /* sanity checking object type */
+    if(object->base_type != kvObjBaseTypeObject)
+    {
+        return;
+    }
+    
+    /* the main event handler shall always be called */
+    object->main_handler(&object, mask, 0);
+    
+    PTHREAD_RWLOCK_DEBUG_IMP_WRLOCK(&(object->event_rwlock));
+    
+    /*
+     * execute all events in the chain and remove
+     * events that wanna be removed(return true).
+     */
+    kvobject_event_t *last_event = object->event;
+    while(last_event != NULL)
+    {
+        /* pointer to current event */
+        kvobject_event_t *current = last_event;
+        last_event = current->next;
+        
+        if((current->mask & kvObjEventDeinit) != kvObjEventDeinit && (current->mask & mask) != mask)
+        {
+            continue;
+        }
+        
+        if(pthread_mutex_trylock(&(current->in_use)) != 0)
+        {
+            continue;
+        }
+        
+        /* unlocking again to allow recurse */
+        bool will_remove = current->handler(mask, value, current);
+        if(will_remove || mask == kvObjEventDeinit)
+        {
+            /* triggering unregistration event */
+            current->handler(kvObjEventUnregister, 0, current);
+            
+            /* relinking previous and next */
+            if(current->next != NULL)
+            {
+                current->next->previous = current->previous;
+            }
+            
+            if(current->previous != NULL)
+            {
+                current->previous->next = current->next;
+            }
+            else
+            {
+                current->owner->event = current->next;
+            }
+            
+            /* removing event */
+            object->event_count--;
+            pthread_mutex_unlock(&(current->in_use));
+            pthread_mutex_destroy(&(current->in_use));
+            free(current);
+        }
+        else
+        {
+            pthread_mutex_unlock(&(current->in_use));
+        }
+    }
+    
+    PTHREAD_RWLOCK_DEBUG_IMP_UNLOCK(&(object->event_rwlock));
 }

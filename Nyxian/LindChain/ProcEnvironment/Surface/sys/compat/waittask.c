@@ -114,7 +114,7 @@ DEFINE_SYSCALL_HANDLER(waittask)
     payload->buffer = *recv_buffer;
     
     /* register event */
-    kr = kvo_event_register(target, kProcEventTypeWaitTask, waittask_proc_event_handler, payload, NULL);
+    kr = kobject_event_register(target, kProcEventTypeWaitTask, waittask_proc_event_handler, payload, NULL);
     if(kr != KERN_SUCCESS)
     {
         mach_port_deallocate(mach_task_self(), sys_task_);  /* drop the reference, created prior */

@@ -23,7 +23,6 @@
 #pragma once
 
 #include <LindChain/ProcEnvironment/Surface/libkern/obj/defs.h>
-#include <LindChain/ProcEnvironment/Surface/libkern/obj/event.h>
 #include <LindChain/ProcEnvironment/Surface/lock.h>
 #include <mach/mach.h>
 
@@ -136,3 +135,20 @@ void kobject_invalidate(void *object);
  * FAIL. If it does, then mate... you messed up.
  */
 void kobject_release(void *object);
+
+/*
+ * registers a event into a kernel object, which
+ * means a API can subscribe to the events
+ * happening to a kernel object and act uppon them.
+ *
+ * TODO: use mk_return_t in the future
+ */
+kern_return_t kobject_event_register(void *object, kvobject_event_type_t mask, kvobject_event_handler_t handler, void *context, kvobject_event_t **event);
+
+/*
+ * triggers a event on a kernel object, notifies
+ * all subscribed handlers and the main handler
+ * ofc. they all get the notification and act
+ * uppon it.
+ */
+void kobject_event_trigger(void *object, kvobject_event_type_t mask, uint64_t value);

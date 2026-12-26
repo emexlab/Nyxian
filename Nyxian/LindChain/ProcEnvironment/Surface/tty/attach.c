@@ -51,7 +51,7 @@ kern_return_t tty_hold_proc(ksurface_proc_t *proc,
         return KERN_FAILURE;
     }
     
-    kern_return_t kr = kvo_event_register(proc, 0, tty_proc_event_handler, tty, NULL);
+    kern_return_t kr = kobject_event_register(proc, 0, tty_proc_event_handler, tty, NULL);
     kobject_release(proc);
     return kr;
 }

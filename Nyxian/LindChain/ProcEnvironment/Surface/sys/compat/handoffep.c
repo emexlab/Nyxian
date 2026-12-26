@@ -71,7 +71,7 @@ DEFINE_SYSCALL_HANDLER(handoffep)
     sys_proc_->task = returnedTask;
     kobject_unlock(sys_proc_);
     
-    kvo_event_trigger(sys_proc_, kProcEventTypeWaitTask, 0);
+    kobject_event_trigger(sys_proc_, kProcEventTypeWaitTask, 0);
     
     sys_return;
     
