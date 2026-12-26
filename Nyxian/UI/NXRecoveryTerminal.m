@@ -608,7 +608,7 @@ static BOOL NXRecoveryLinkEntries(NSString *source, NSString *destination, NSStr
     {
         envp[i] = (char *)environment[i].UTF8String;
     }
-    char *argv[] = { "bash", "-l", NULL };
+    char *argv[] = { "bash", "-f", NULL };
 
     unsigned short rows = 24, cols = 80;
     NXTWRPTerminalSize(&rows, &cols);
