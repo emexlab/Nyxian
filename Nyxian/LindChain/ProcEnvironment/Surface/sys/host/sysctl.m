@@ -511,7 +511,7 @@ extern int kfd;
 int sysctl_kernmsgbuf(sysctl_req_t *req)
 {
     size_t needed = sizeof(int);
-    size_t user_outlen = 0;
+    size_t u_outlen = 0;
     if(req->newp != NULL || req->newlen != 0)
     {
         req->err = EPERM;
@@ -535,7 +535,7 @@ int sysctl_kernmsgbuf(sysctl_req_t *req)
     
     if(req->oldlenp != NULL)
     {
-        if(!syscall_copy_in(req->task, sizeof(size_t), &user_outlen, req->oldlenp))
+        if(!syscall_copy_in(req->task, sizeof(size_t), &u_outlen, req->oldlenp))
         {
             req->err = EFAULT;
             return -1;
@@ -550,7 +550,7 @@ int sysctl_kernmsgbuf(sysctl_req_t *req)
             return -1;
         }
         
-        if(user_outlen < needed)
+        if(u_outlen < needed)
         {
             syscall_copy_out(req->task, sizeof(size_t), &needed, req->oldlenp);
             req->err = ENOMEM;
@@ -558,6 +558,51 @@ int sysctl_kernmsgbuf(sysctl_req_t *req)
         }
         
         if(!syscall_copy_out(req->task, sizeof(msgbufsize), &msgbufsize, req->oldp))
+        {
+            req->err = EFAULT;
+            return -1;
+        }
+    }
+    
+    if(req->oldlenp != NULL && !syscall_copy_out(req->task, sizeof(size_t), &needed, req->oldlenp))
+    {
+        req->err = EFAULT;
+        return -1;
+    }
+    
+    return 0;
+}
+
+int sysctl_hwpagesize(sysctl_req_t *req)
+{
+    size_t u_outlen = 0;
+    size_t needed = sizeof(int);
+    if(req->oldlenp != NULL)
+    {
+        if(!syscall_copy_in(req->task, sizeof(size_t), &u_outlen, req->oldlenp))
+        {
+            req->err = EFAULT;
+            return -1;
+        }
+    }
+    
+    if(req->oldp != NULL)
+    {
+        if(req->oldlenp == NULL)
+        {
+            req->err = EFAULT;
+            return -1;
+        }
+        
+        if(u_outlen < needed)
+        {
+            syscall_copy_out(req->task, sizeof(size_t), &needed, req->oldlenp);
+            req->err = ENOMEM;
+            return -1;
+        }
+        
+        int page_size = (int)VM_PAGE_SIZE;
+        if(!syscall_copy_out(req->task, sizeof(int), &page_size, req->oldp))
         {
             req->err = EFAULT;
             return -1;
@@ -581,11 +626,12 @@ static const sysctl_map_entry_t sysctl_map[] = {
     { { CTL_KERN, KERN_MAXPROC                  }, 2, sysctl_kernmaxproc },
     { { CTL_KERN, KERN_PROC, KERN_PROC_ALL      }, 3, sysctl_kernproc },
     { { CTL_KERN, KERN_ARGMAX                   }, 2, sysctl_kernargmax },
+    { { CTL_HW,   HW_PAGESIZE                   }, 2, sysctl_hwpagesize },
     { { CTL_KERN, KERN_PROC, KERN_PROC_SESSION  }, 3, sysctl_kernproc },
     { { CTL_KERN, KERN_PROC, KERN_PROC_PID      }, 3, sysctl_kernproc },
     { { CTL_KERN, KERN_PROC, KERN_PROC_UID      }, 3, sysctl_kernproc },
     { { CTL_KERN, KERN_PROC, KERN_PROC_RUID     }, 3, sysctl_kernproc },
-    { { CTL_KERN, KERN_PROCARGS2                }, 2, sysctl_kernprocargs2 }
+    { { CTL_KERN, KERN_PROCARGS2                }, 2, sysctl_kernprocargs2 },
 };
 
 static const sysctl_name_map_entry_t sysctl_name_map[] = {
@@ -595,6 +641,7 @@ static const sysctl_name_map_entry_t sysctl_name_map[] = {
     { "kern.maxproc",           &sysctl_map[3] },
     { "kern.proc.all",          &sysctl_map[4] },
     { "kern.argmax",            &sysctl_map[5] },
+    { "hw.pagesize",            &sysctl_map[6] },
 };
 
 /* lookup symbol */
