@@ -28,9 +28,9 @@ typedef struct waittask_payload {
     recv_buffer_t *buffer;
 } waittask_payload_t;
 
-bool waittask_proc_event_handler(kobject_event_mask_t mask,
-                                 uint64_t val,
-                                 kobject_event_subscription_t event_subscription)
+boolean_t waittask_proc_event_handler(kobject_event_mask_t mask,
+                                      uint64_t val,
+                                      kobject_event_subscription_t event_subscription)
 {
     waittask_payload_t *payload = (waittask_payload_t*)(event_subscription->ctx);
     
@@ -40,16 +40,14 @@ bool waittask_proc_event_handler(kobject_event_mask_t mask,
         case kProcEventTypeWaitTask:    /* task port available */
             errno = 0;
             syscall_send_reply(&(payload->buffer->header), 0, NULL, 0, true, 0);
-            return true;
+            return TRUE;
         case KOBJECT_EVENT_UNREGISTER:
             mach_port_mod_refs(mach_task_self(), payload->task, MACH_PORT_RIGHT_SEND, -1);
             free(payload);
-            return true;
+            return TRUE;
         default:
-            break;
+            return FALSE;
     }
-    
-    return false;
 }
 
 DEFINE_SYSCALL_HANDLER(waittask)

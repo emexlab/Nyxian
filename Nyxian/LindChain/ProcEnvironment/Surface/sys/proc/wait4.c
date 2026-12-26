@@ -65,9 +65,9 @@ void *proc_reap_thread(void *ctx)
     return NULL;
 }
 
-bool wait4_proc_event_handler(kobject_event_mask_t mask,
-                              uint64_t val,
-                              kobject_event_subscription_t event_subscription)
+boolean_t wait4_proc_event_handler(kobject_event_mask_t mask,
+                                   uint64_t val,
+                                   kobject_event_subscription_t event_subscription)
 {
     ksurface_proc_t *parent = (ksurface_proc_t*)(event_subscription->owner);
     wait4_payload_t *payload = (wait4_payload_t*)(event_subscription->ctx);
@@ -76,12 +76,12 @@ bool wait4_proc_event_handler(kobject_event_mask_t mask,
     {
         mach_port_deallocate(mach_task_self(), payload->task);
         free(payload);
-        return true;
+        return TRUE;
     }
     
     if(child == NULL)
     {
-        return true;
+        return TRUE;
     }
     
     pthread_mutex_lock(&(parent->children.mutex));
@@ -90,7 +90,7 @@ bool wait4_proc_event_handler(kobject_event_mask_t mask,
     {
         kobject_unlock(child);
         pthread_mutex_unlock(&(parent->children.mutex));
-        return false;
+        return FALSE;
     }
     
     switch(mask)
@@ -132,7 +132,7 @@ bool wait4_proc_event_handler(kobject_event_mask_t mask,
     
     kobject_unlock(child);
     pthread_mutex_unlock(&(parent->children.mutex));
-    return false;
+    return FALSE;
 
 out_trigger_unregister:
     syscall_copy_out(payload->task, sizeof(int), &(child->nyx.p_status), payload->status_ptr);
@@ -140,7 +140,7 @@ out_trigger_unregister:
     syscall_send_reply(&(payload->buffer->header), proc_getpid(child), NULL, 0, true, 0);
     kobject_unlock(child);
     pthread_mutex_unlock(&(parent->children.mutex));
-    return true;
+    return TRUE;
 }
 
 static void wait4_replay_children(ksurface_proc_t *parent,

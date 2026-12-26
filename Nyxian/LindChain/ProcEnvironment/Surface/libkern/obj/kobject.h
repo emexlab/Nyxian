@@ -71,7 +71,7 @@ typedef struct kobject_event_subscription *kobject_event_subscription_t;
 
 /* function types */
 typedef int64_t (*kobject_main_event_handler_t)(struct kobject_header **koarr, kobject_event_mask_t mask, uint64_t value);
-typedef bool (*kobject_event_handler_t)(kobject_event_mask_t mask, uint64_t value, struct kobject_event_subscription *event_subscription);
+typedef boolean_t (*kobject_event_handler_t)(kobject_event_mask_t mask, uint64_t value, struct kobject_event_subscription *event_subscription);
 
 /*
  * a kernel object event subscription is a
