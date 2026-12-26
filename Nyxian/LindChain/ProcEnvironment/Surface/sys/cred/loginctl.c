@@ -72,9 +72,9 @@ DEFINE_SYSCALL_HANDLER(loginctl)
             {
                 count = sizeof(sys_proc_->nyx.login_name) - offset;
             }
-            kvo_wrlock(sys_proc_);
+            kobject_wrlock(sys_proc_);
             memcpy(sys_proc_->nyx.login_name + offset, &word, count);
-            kvo_unlock(sys_proc_);
+            kobject_unlock(sys_proc_);
             sys_return;
         }
         case kPELoginCTLCommit:
@@ -88,10 +88,10 @@ DEFINE_SYSCALL_HANDLER(loginctl)
             {
                 sys_return_failure_with_errno(EINVAL);
             }
-            kvo_wrlock(sys_proc_);
+            kobject_wrlock(sys_proc_);
             sys_proc_->nyx.login_name[len] = '\0';
             sys_proc_->nyx.login_name_len = (uint16_t)len;
-            kvo_unlock(sys_proc_);
+            kobject_unlock(sys_proc_);
             sys_return;
         }
 
@@ -100,10 +100,10 @@ DEFINE_SYSCALL_HANDLER(loginctl)
             {
                 sys_return_failure_with_errno(EPERM);
             }
-            kvo_wrlock(sys_proc_);
+            kobject_wrlock(sys_proc_);
             memset(sys_proc_->nyx.login_name, 0, sizeof(sys_proc_->nyx.login_name));
             sys_proc_->nyx.login_name_len = 0;
-            kvo_unlock(sys_proc_);
+            kobject_unlock(sys_proc_);
             sys_return;
     }
     

@@ -36,7 +36,7 @@ DEFINE_SYSCALL_HANDLER(openpty)
         sys_return_failure_with_errno(ENOMEM);
     }
     
-    kvo_wrlock(tty);
+    kobject_wrlock(tty);
     memset(&tty->t, 0, sizeof(tty->t));
     memset(&tty->ws, 0, sizeof(tty->ws));
     tty->sid = 0;
@@ -54,7 +54,7 @@ DEFINE_SYSCALL_HANDLER(openpty)
     tty->ws.ws_col = 80;
     tty->ws.ws_row = 24;
     
-    kvo_unlock(tty);
+    kobject_unlock(tty);
     
     fileport_t master_port = MACH_PORT_NULL;
     fileport_t slave_port = MACH_PORT_NULL;

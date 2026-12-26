@@ -70,7 +70,7 @@ bool proc_is_privileged(ksurface_proc_t *proc)
 DEFINE_SYSCALL_HANDLER(setuid)
 {
     /* syscall wrapper */
-    kvo_wrlock(sys_proc_);
+    kobject_wrlock(sys_proc_);
     ksurface_proc_ucred_backup_t ucred_backup = proc_make_ucred_backup(sys_proc_);
     
     /* getting args, nu checks needed the syscall server does them */
@@ -102,19 +102,19 @@ DEFINE_SYSCALL_HANDLER(setuid)
     }
     
     /* setting errno on failure */
-    kvo_unlock(sys_proc_);
+    kobject_unlock(sys_proc_);
     sys_return_failure_with_errno(EPERM);
     
 out_update:
     proc_set_sugid_if_applicable(sys_proc_, ucred_backup);
-    kvo_unlock(sys_proc_);
+    kobject_unlock(sys_proc_);
     sys_return;
 }
 
 DEFINE_SYSCALL_HANDLER(seteuid)
 {
     /* syscall wrapper */
-    kvo_wrlock(sys_proc_);
+    kobject_wrlock(sys_proc_);
     ksurface_proc_ucred_backup_t ucred_backup = proc_make_ucred_backup(sys_proc_);
     
     /* getting args, nu checks needed the syscall server does them */
@@ -144,19 +144,19 @@ DEFINE_SYSCALL_HANDLER(seteuid)
     }
     
     /* setting errno on failure */
-    kvo_unlock(sys_proc_);
+    kobject_unlock(sys_proc_);
     sys_return_failure_with_errno(EPERM);
     
 out_update:
     proc_set_sugid_if_applicable(sys_proc_, ucred_backup);
-    kvo_unlock(sys_proc_);
+    kobject_unlock(sys_proc_);
     sys_return;
 }
 
 DEFINE_SYSCALL_HANDLER(setreuid)
 {
     /* syscall wrapper */
-    kvo_wrlock(sys_proc_);
+    kobject_wrlock(sys_proc_);
     ksurface_proc_ucred_backup_t ucred_backup = proc_make_ucred_backup(sys_proc_);
     
     /* getting args, nu checks needed the syscall server does them */
@@ -172,7 +172,7 @@ DEFINE_SYSCALL_HANDLER(setreuid)
     {
         if(u_ruid != ucred_backup.ruid && u_ruid != ucred_backup.euid)
         {
-            kvo_unlock(sys_proc_);
+            kobject_unlock(sys_proc_);
             sys_return_failure_with_errno(EPERM);
         }
     }
@@ -185,7 +185,7 @@ DEFINE_SYSCALL_HANDLER(setreuid)
            u_euid != ucred_backup.euid &&
            u_euid != ucred_backup.svuid)
         {
-            kvo_unlock(sys_proc_);
+            kobject_unlock(sys_proc_);
             sys_return_failure_with_errno(EPERM);
         }
     }
@@ -207,6 +207,6 @@ DEFINE_SYSCALL_HANDLER(setreuid)
     }
     
     proc_set_sugid_if_applicable(sys_proc_, ucred_backup);
-    kvo_unlock(sys_proc_);
+    kobject_unlock(sys_proc_);
     sys_return;
 }

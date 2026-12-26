@@ -140,9 +140,9 @@ static void PEAttachControllingTTYForSpawn(NSDictionary *items,
     
     if((spawnFlags & POSIX_SPAWN_SETPGROUP) && spawnPgroup > 0)
     {
-        kvo_rdlock(proc);
+        kobject_rdlock(proc);
         pid_t parentSid = proc_getsid(proc);
-        kvo_unlock(proc);
+        kobject_unlock(proc);
         
         if(!proc_pgrp_exists_in_session(spawnPgroup, parentSid))
         {
@@ -151,11 +151,11 @@ static void PEAttachControllingTTYForSpawn(NSDictionary *items,
         }
     }
     
-    kvo_rdlock(proc);
+    kobject_rdlock(proc);
     ksurface_trust_identity_t *identity = trust_identity_create_from_path_with_parent_identity([self.executablePath UTF8String], proc->nyx.identity);
     if(identity == NULL)
     {
-        kvo_unlock(proc);
+        kobject_unlock(proc);
         proctil(kProctilActionUnlock);
         return nil;
     }
@@ -168,7 +168,7 @@ static void PEAttachControllingTTYForSpawn(NSDictionary *items,
         [mutableItems setObject:(__bridge NSArray*)sb_identity->filePermissions forKey:@"PEFilePermissions"];
         items = mutableItems;
     }
-    kvo_unlock(proc);
+    kobject_unlock(proc);
     
     /* assigning potential bundle information */
     self.applicationObject = nil;
@@ -210,21 +210,21 @@ static void PEAttachControllingTTYForSpawn(NSDictionary *items,
     {
         if(spawnFlags & POSIX_SPAWN_SETSID)
         {
-            kvo_wrlock(child);
+            kobject_wrlock(child);
             proc_setsid(child, self.pid);
             proc_setpgid(child, self.pid);
             child->bsd.kp_proc.p_flag &= ~P_CONTROLT;
             child->bsd.kp_eproc.e_tdev = -1;
             child->bsd.kp_eproc.e_tpgid = -1;
-            kvo_unlock(child);
+            kobject_unlock(child);
             PEAttachControllingTTYForSpawn(items, child);
         }
         else if(spawnFlags & POSIX_SPAWN_SETPGROUP)
         {
             pid_t desiredPgroup = spawnPgroup == 0 ? self.pid : spawnPgroup;
-            kvo_wrlock(child);
+            kobject_wrlock(child);
             proc_setpgid(child, desiredPgroup);
-            kvo_unlock(child);
+            kobject_unlock(child);
         }
         
         self.proc = child;
@@ -272,18 +272,18 @@ static void PEAttachControllingTTYForSpawn(NSDictionary *items,
     
     if(signal == SIGSTOP)
     {
-        kvo_wrlock(_proc);
+        kobject_wrlock(_proc);
         _proc->bsd.kp_proc.p_stat = SSTOP;
         
         goto report_signal;
     }
     else if(signal == SIGCONT)
     {
-        kvo_wrlock(_proc);
+        kobject_wrlock(_proc);
         _proc->bsd.kp_proc.p_stat = SRUN;
         
     report_signal:
-        kvo_unlock(_proc);
+        kobject_unlock(_proc);
         proc_state_change(_proc, W_STOPCODE(signal));
     }
 }

@@ -23,9 +23,9 @@
 #pragma once
 
 #include <LindChain/ProcEnvironment/Surface/libkern/obj/defs.h>
-#include <LindChain/ProcEnvironment/Surface/libkern/obj/lock.h>
 #include <LindChain/ProcEnvironment/Surface/libkern/obj/reference.h>
 #include <LindChain/ProcEnvironment/Surface/libkern/obj/event.h>
+#include <LindChain/ProcEnvironment/Surface/lock.h>
 #include <mach/mach.h>
 
 /*
@@ -83,3 +83,32 @@ vm_size_t kobject_size_with_main_handler(kvobject_main_event_handler_t handler);
  * TODO: use mk_return_t in the future
  */
 boolean_t kobject_snapshot_allocate_at_ptr(void *dst, void *object, kvobject_snapshot_options_t option);
+
+/*
+ * enters kernel object as reader and locks
+ * it's read lock, please under no condition
+ * ever write to a kernel object while not
+ * holding a write lock.
+ */
+static inline void kobject_rdlock(void *object)
+{
+    PTHREAD_RWLOCK_DEBUG_IMP_RDLOCK(&(((kvobject_t *)object)->rwlock));
+}
+
+/*
+ * enters kernel object as writer and locks
+ * it's write lock.
+ */
+static inline void kobject_wrlock(void *object)
+{
+    PTHREAD_RWLOCK_DEBUG_IMP_WRLOCK(&(((kvobject_t *)object)->rwlock));
+}
+
+/*
+ * unlocks what ever lock you hold rn, doesn't
+ * matter if it is read or write lock.
+ */
+static inline void kobject_unlock(void *object)
+{
+    PTHREAD_RWLOCK_DEBUG_IMP_UNLOCK(&(((kvobject_t *)object)->rwlock));
+}

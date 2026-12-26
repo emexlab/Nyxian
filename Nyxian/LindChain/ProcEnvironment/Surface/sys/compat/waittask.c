@@ -66,7 +66,7 @@ DEFINE_SYSCALL_HANDLER(waittask)
     }
     
     /* visibility check */
-    kvo_rdlock(target);
+    kobject_rdlock(target);
     proc_visibility_t vis = proc_get_proc_visibility(sys_proc_snapshot_);
     if(!proc_can_see_proc(sys_proc_snapshot_, target, vis))
     {
@@ -82,11 +82,11 @@ DEFINE_SYSCALL_HANDLER(waittask)
     if(proc_getppid(target) != proc_getpid(sys_proc_snapshot_))
     {
     out_nochild:
-        kvo_unlock(target);
+        kobject_unlock(target);
         kvo_release(target);
         sys_return_failure_with_errno(ECHILD);  /* doesnt exist for the caller */
     }
-    kvo_unlock(target);
+    kobject_unlock(target);
     
     /* looking if task is already there (cuz the caller wants to wait till that is the case) */
     if(target->task != MACH_PORT_NULL)

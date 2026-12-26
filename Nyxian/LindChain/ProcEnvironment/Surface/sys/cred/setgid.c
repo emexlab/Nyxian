@@ -30,7 +30,7 @@ DEFINE_SYSCALL_HANDLER(setgid)
     /* getting arguments */
     gid_t u_gid = (gid_t)args[0];
     
-    kvo_wrlock(sys_proc_);
+    kobject_wrlock(sys_proc_);
     ksurface_proc_ucred_backup_t ucred_backup = proc_make_ucred_backup(sys_proc_);
     
     /* checking privelege */
@@ -58,12 +58,12 @@ DEFINE_SYSCALL_HANDLER(setgid)
     }
     
     /* setting errno on failure */
-    kvo_unlock(sys_proc_);
+    kobject_unlock(sys_proc_);
     sys_return_failure_with_errno(EPERM);
     
 out_update:
     proc_set_sugid_if_applicable(sys_proc_, ucred_backup);
-    kvo_unlock(sys_proc_);
+    kobject_unlock(sys_proc_);
     sys_return;
 }
 
@@ -72,7 +72,7 @@ DEFINE_SYSCALL_HANDLER(setegid)
     /* getting arguments */
     gid_t u_egid = (gid_t)args[0];
     
-    kvo_wrlock(sys_proc_);
+    kobject_wrlock(sys_proc_);
     ksurface_proc_ucred_backup_t ucred_backup = proc_make_ucred_backup(sys_proc_);
     
     /* checking privelege */
@@ -99,18 +99,18 @@ DEFINE_SYSCALL_HANDLER(setegid)
     }
     
     /* setting errno on failure */
-    kvo_unlock(sys_proc_);
+    kobject_unlock(sys_proc_);
     sys_return_failure_with_errno(EPERM);
     
 out_update:
     proc_set_sugid_if_applicable(sys_proc_, ucred_backup);
-    kvo_unlock(sys_proc_);
+    kobject_unlock(sys_proc_);
     sys_return;
 }
 
 DEFINE_SYSCALL_HANDLER(setregid)
 {
-    kvo_wrlock(sys_proc_);
+    kobject_wrlock(sys_proc_);
     ksurface_proc_ucred_backup_t ucred_backup = proc_make_ucred_backup(sys_proc_);
     
     /* getting arguments */
@@ -127,7 +127,7 @@ DEFINE_SYSCALL_HANDLER(setregid)
         if(u_rgid != ucred_backup.rgid &&
            u_rgid != ucred_backup.egid)
         {
-            kvo_unlock(sys_proc_);
+            kobject_unlock(sys_proc_);
             sys_return_failure_with_errno(EPERM);
         }
     }
@@ -139,7 +139,7 @@ DEFINE_SYSCALL_HANDLER(setregid)
         if(u_egid != ucred_backup.rgid &&
            u_egid != ucred_backup.egid && u_egid != ucred_backup.svgid)
         {
-            kvo_unlock(sys_proc_);
+            kobject_unlock(sys_proc_);
             sys_return_failure_with_errno(EPERM);
         }
     }
@@ -161,6 +161,6 @@ DEFINE_SYSCALL_HANDLER(setregid)
     }
     
     proc_set_sugid_if_applicable(sys_proc_, ucred_backup);
-    kvo_unlock(sys_proc_);
+    kobject_unlock(sys_proc_);
     sys_return;
 }

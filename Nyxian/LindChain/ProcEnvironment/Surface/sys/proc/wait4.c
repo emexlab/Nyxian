@@ -85,10 +85,10 @@ bool wait4_proc_event_handler(uint32_t type,
     }
     
     pthread_mutex_lock(&(parent->children.mutex));
-    kvo_wrlock(child);
+    kobject_wrlock(child);
     if(!wait4_matches_selector(payload->waitonpid, payload->caller_pgid, child))
     {
-        kvo_unlock(child);
+        kobject_unlock(child);
         pthread_mutex_unlock(&(parent->children.mutex));
         return false;
     }
@@ -130,7 +130,7 @@ bool wait4_proc_event_handler(uint32_t type,
             break;
     }
     
-    kvo_unlock(child);
+    kobject_unlock(child);
     pthread_mutex_unlock(&(parent->children.mutex));
     return false;
 
@@ -138,7 +138,7 @@ out_trigger_unregister:
     syscall_copy_out(payload->task, sizeof(int), &(child->nyx.p_status), payload->status_ptr);
     child->nyx.p_status = 0;
     syscall_send_reply(&(payload->buffer->header), proc_getpid(child), NULL, 0, true, 0);
-    kvo_unlock(child);
+    kobject_unlock(child);
     pthread_mutex_unlock(&(parent->children.mutex));
     return true;
 }
@@ -159,9 +159,9 @@ static void wait4_replay_children(ksurface_proc_t *parent,
             continue;
         }
         
-        kvo_rdlock(child);
+        kobject_rdlock(child);
         bool matches = wait4_matches_selector(selector, caller_pgid, child);
-        kvo_unlock(child);
+        kobject_unlock(child);
         
         if(!matches)
         {
@@ -197,11 +197,11 @@ DEFINE_SYSCALL_HANDLER(wait4)
         }
         
         matched_child = true;
-        kvo_rdlock(proc);
+        kobject_rdlock(proc);
         
         if(!kvo_retain(proc))
         {
-            kvo_unlock(proc);
+            kobject_unlock(proc);
             continue;
         }
         
@@ -225,13 +225,13 @@ DEFINE_SYSCALL_HANDLER(wait4)
             proc->nyx.p_status = 0;
             
             pid_t reported_pid = proc_getpid(proc);
-            kvo_unlock(proc);
+            kobject_unlock(proc);
             kvo_release(proc);
             pthread_mutex_unlock(&(sys_proc_->children.mutex));
             return reported_pid;
         }
         
-        kvo_unlock(proc);
+        kobject_unlock(proc);
         kvo_release(proc);
     }
     

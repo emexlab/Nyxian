@@ -68,17 +68,17 @@ kern_return_t tty_attach_proc(ksurface_proc_t *proc,
     pid_t sid;
     pid_t pgid;
     
-    kvo_wrlock(proc);
+    kobject_wrlock(proc);
     sid = proc_getsid(proc);
     pgid = proc_getpgid(proc);
     proc->bsd.kp_proc.p_flag |= P_CONTROLT;
     proc->bsd.kp_eproc.e_tpgid = pgid;
-    kvo_unlock(proc);
+    kobject_unlock(proc);
     
-    kvo_wrlock(tty);
+    kobject_wrlock(tty);
     tty->sid = sid;
     tty->pgrp = pgid;
-    kvo_unlock(tty);
+    kobject_unlock(tty);
     
     return KERN_SUCCESS;
 }

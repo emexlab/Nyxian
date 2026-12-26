@@ -70,7 +70,7 @@
     }
     
     /* setting tty properties */
-    kvo_wrlock(tty);
+    kobject_wrlock(tty);
     tty->t.c_iflag = ICRNL | ISTRIP | INPCK /*| IXON | BRKINT*/;
     tty->t.c_oflag = OPOST | ONLCR;
     /*tty->t.c_cflag = CS8 | CREAD | CLOCAL;*/
@@ -85,7 +85,7 @@
     tty->t.c_cc[VSTOP]  = 0x13;
     tty->t.c_cc[VMIN]   = 1;
     tty->t.c_cc[VTIME]  = 0;*/
-    kvo_unlock(tty);
+    kobject_unlock(tty);
     
     kvo_retain(tty);
     _tty = tty;
@@ -225,10 +225,10 @@
 - (void)sizeChangedWithSource:(TerminalView * _Nonnull)source newCols:(NSInteger)newCols newRows:(NSInteger)newRows
 {
     /* updating window size */
-    kvo_wrlock(_tty);
+    kobject_wrlock(_tty);
     _tty->ws.ws_col = newCols;
     _tty->ws.ws_row = newRows;
-    kvo_unlock(_tty);
+    kobject_unlock(_tty);
     
     /* notifying child process */
     [self.process sendSignal:SIGWINCH];

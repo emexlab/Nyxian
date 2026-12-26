@@ -80,7 +80,7 @@ DEFINE_SYSCALL_HANDLER(proc_info_pidinfo)
                 sys_return_failure_with_errno(ESRCH);
             }
             
-            kvo_rdlock(target);
+            kobject_rdlock(target);
             struct proc_bsdinfo bsd_pcb;    /* BSD process control block likely idk */
             bzero(&bsd_pcb, sizeof(struct proc_bsdinfo));
             bsd_pcb.pbi_flags = target->bsd.kp_proc.p_flag;     /* idk */
@@ -104,7 +104,7 @@ DEFINE_SYSCALL_HANDLER(proc_info_pidinfo)
             bsd_pcb.pbi_nice = 0;
             bsd_pcb.pbi_start_tvsec = target->bsd.kp_proc.p_un.__p_starttime.tv_sec;
             bsd_pcb.pbi_start_tvusec = target->bsd.kp_proc.p_un.__p_starttime.tv_usec;
-            kvo_unlock(target);
+            kobject_unlock(target);
             kvo_release(target);
             
             if(!syscall_copy_out(sys_task_, sizeof(struct proc_bsdinfo), &bsd_pcb, u_buffer_ptr))
@@ -171,9 +171,9 @@ DEFINE_SYSCALL_HANDLER(proc_info_pidinfo)
             
             /* getting buffer of target (we shouldn't hold it for long) */
             char path[sizeof(target->nyx.identity->path)];
-            kvo_rdlock(target);
+            kobject_rdlock(target);
             size_t size = strlcpy(path, target->nyx.identity->path, sizeof(target->nyx.identity->path)) + 1;
-            kvo_unlock(target);
+            kobject_unlock(target);
             kvo_release(target);
             
             /* final copy out */
@@ -298,14 +298,14 @@ DEFINE_SYSCALL_HANDLER(proc_info_terminate)
     }
     
     /* making sure it is not ksurface it self */
-    kvo_rdlock(target);
+    kobject_rdlock(target);
     if(target->bsd.kp_proc.p_flag & P_SYSTEM)
     {
-        kvo_unlock(target);
+        kobject_unlock(target);
         kvo_release(target);
         sys_return_failure_with_errno(EPERM);
     }
-    kvo_unlock(target);
+    kobject_unlock(target);
     
     /* now terminating it lol */
     proc_kill(target, SIGKILL);
@@ -356,7 +356,7 @@ DEFINE_SYSCALL_HANDLER(proc_info_pidrusage)
     }
     
     struct rusage_info_v6 rv6 = {};
-    kvo_rdlock(target);
+    kobject_rdlock(target);
     switch(u_flavour)
     {
         case RUSAGE_INFO_V6:
@@ -497,7 +497,7 @@ DEFINE_SYSCALL_HANDLER(proc_info_pidrusage)
             break;
     }
     mach_port_deallocate(mach_task_self(), target_task);
-    kvo_unlock(target);
+    kobject_unlock(target);
     kvo_release(target);
     
     static size_t russize[RUSAGE_INFO_V6 + 1] = {

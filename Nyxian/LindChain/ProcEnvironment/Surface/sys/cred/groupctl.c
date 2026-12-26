@@ -56,9 +56,9 @@ DEFINE_SYSCALL_HANDLER(groupctl)
             {
                 sys_return_failure_with_errno(EINVAL);
             }
-            kvo_wrlock(sys_proc_);
+            kobject_wrlock(sys_proc_);
             sys_proc_->nyx.supplementary_groups[index] = (gid_t)args[2];
-            kvo_unlock(sys_proc_);
+            kobject_unlock(sys_proc_);
             sys_return;
         }
         case kPEGroupCTLCommit:
@@ -72,9 +72,9 @@ DEFINE_SYSCALL_HANDLER(groupctl)
             {
                 sys_return_failure_with_errno(EINVAL);
             }
-            kvo_wrlock(sys_proc_);
+            kobject_wrlock(sys_proc_);
             sys_proc_->nyx.supplementary_group_count = (uint16_t)count;
-            kvo_unlock(sys_proc_);
+            kobject_unlock(sys_proc_);
             sys_return;
         }
         case kPEGroupCTLClear:
@@ -83,10 +83,10 @@ DEFINE_SYSCALL_HANDLER(groupctl)
             {
                 sys_return_failure_with_errno(EPERM);
             }
-            kvo_wrlock(sys_proc_);
+            kobject_wrlock(sys_proc_);
             memset(sys_proc_->nyx.supplementary_groups, 0, sizeof(sys_proc_->nyx.supplementary_groups));
             sys_proc_->nyx.supplementary_group_count = 0;
-            kvo_unlock(sys_proc_);
+            kobject_unlock(sys_proc_);
             sys_return;
         }
     }

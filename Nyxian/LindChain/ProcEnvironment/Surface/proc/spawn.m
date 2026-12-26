@@ -174,23 +174,9 @@ LIBKERN_DEFINE_PATCHABLE(kern_return_t, proc_kill, (ksurface_proc_t *child,
     }
     
     /* getting the processes high level structure */
-    kvo_rdlock(child);  /* locking so we can safely read the pid field */
-#if KSURFACE_EMIT_LAUNCHD
-    if(proc_getpid(child) == 1)
-    {
-        kvo_unlock(child);
-        if(sig == SIGKILL ||
-           sig == SIGTERM)
-        {
-            @autoreleasepool {
-                [[PEUserspaceManager shared] rebootUserspace];
-            }
-        }
-        return KERN_SUCCESS;
-    }
-#endif /* KSURFACE_EMIT_LAUNCHD */
+    kobject_rdlock(child);  /* locking so we can safely read the pid field */
     PEProcess *process = [[PEProcessManager shared] processForProcessIdentifier:proc_getpid(child)];
-    kvo_unlock(child);
+    kobject_unlock(child);
     if(!process)
     {
         /*
@@ -372,9 +358,9 @@ kern_return_t proc_zombify(ksurface_proc_t *proc)
     pthread_mutex_unlock(&(proc->children.mutex));
     
     /* mark as zombified */
-    kvo_wrlock(proc);
+    kobject_wrlock(proc);
     proc->bsd.kp_proc.p_stat = SZOMB;
-    kvo_unlock(proc);
+    kobject_unlock(proc);
     
     ksurface_proc_t *parent = NULL;
     kern_return_t kr = proc_parent_for_proc(proc, &parent);

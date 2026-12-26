@@ -127,7 +127,7 @@ void *kobject_snapshot_allocate(void *ptr,
     }
     
     /* self explainatory */
-    kvo_rdlock(object);
+    kobject_rdlock(object);
     
     /*
      * the moment we need a new object, yk
@@ -155,7 +155,7 @@ void *kobject_snapshot_allocate(void *ptr,
     }
     
 out_unlock:
-    kvo_unlock(object);
+    kobject_unlock(object);
 out_fail:
     /* release object if applicable */
     if(option == kvObjSnapStatic ||
@@ -174,7 +174,7 @@ void *kobject_copy(void *ptr)
     assert(object != NULL && object->base_type == kvObjBaseTypeObject && object->main_handler != NULL);
     
     /* self explainatory */
-    kvo_rdlock(object);
+    kobject_rdlock(object);
     
     /*
      * allocating the empty object to copy into later
@@ -201,7 +201,7 @@ void *kobject_copy(void *ptr)
     }
     
 out_unlock:
-    kvo_unlock(object_new);
+    kobject_unlock(object_new);
     return object_new;
 }
 
@@ -233,7 +233,7 @@ boolean_t kobject_snapshot_allocate_at_ptr(void *dst,
     }
     
     /* self explainatory */
-    kvo_rdlock(object);
+    kobject_rdlock(object);
     
     /*
      * zero out buffer (like calloc) to not leave any leftovers
@@ -259,7 +259,7 @@ boolean_t kobject_snapshot_allocate_at_ptr(void *dst,
     did_succeed = ((kvobject_t*)object)->main_handler(kvoarr, kvObjEventSnapshot, 0) == 0;
     
 out_unlock:
-    kvo_unlock(object);
+    kobject_unlock(object);
 out_release:
     /* release object if applicable */
     if(option == kvObjSnapStatic ||

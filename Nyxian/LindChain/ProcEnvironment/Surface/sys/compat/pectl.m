@@ -58,7 +58,7 @@ DEFINE_SYSCALL_HANDLER(pectl_launchservice)
             
             if(!entitlement_got_entitlement(proc_getentitlements(sys_proc_snapshot_), kPEEntitlementFlagLaunchServicesGetEndpoint))
             {
-                kvo_rdlock(sys_proc_);
+                kobject_rdlock(sys_proc_);
                 CFArrayRef allowList = CFDictionaryGetValue(sys_proc_->nyx.identity->entitlements, kNXT2EntitlementLaunchServicesGetEndpointAllowList);
                 if(allowList != nil)
                 {
@@ -68,12 +68,12 @@ DEFINE_SYSCALL_HANDLER(pectl_launchservice)
                         NSString *allowedServiceIdentifier = (__bridge NSString*)CFArrayGetValueAtIndex(allowList, index);
                         if([service_nsname isEqualToString:allowedServiceIdentifier])
                         {
-                            kvo_unlock(sys_proc_);
+                            kobject_unlock(sys_proc_);
                             goto allow_get_fastpath;
                         }
                     }
                 }
-                kvo_unlock(sys_proc_);
+                kobject_unlock(sys_proc_);
                 sys_return_failure_with_errno(EPERM);
             }
             
@@ -124,7 +124,7 @@ DEFINE_SYSCALL_HANDLER(pectl_launchservice)
             
             if(!entitlement_got_entitlement(proc_getentitlements(sys_proc_snapshot_), kPEEntitlementFlagLaunchServicesSetEndpoint))
             {
-                kvo_rdlock(sys_proc_);
+                kobject_rdlock(sys_proc_);
                 CFArrayRef allowList = CFDictionaryGetValue(sys_proc_->nyx.identity->entitlements, kNXT2EntitlementLaunchServicesSetEndpointAllowList);
                 if(allowList != nil)
                 {
@@ -134,12 +134,12 @@ DEFINE_SYSCALL_HANDLER(pectl_launchservice)
                         NSString *allowedServiceIdentifier = (__bridge NSString*)CFArrayGetValueAtIndex(allowList, index);
                         if([service_nsname isEqualToString:allowedServiceIdentifier])
                         {
-                            kvo_unlock(sys_proc_);
+                            kobject_unlock(sys_proc_);
                             goto allow_set_fastpath;
                         }
                     }
                 }
-                kvo_unlock(sys_proc_);
+                kobject_unlock(sys_proc_);
                 sys_return_failure_with_errno(EPERM);
             }
             
@@ -242,21 +242,21 @@ DEFINE_SYSCALL_HANDLER(pectl_codesigning)
             sys_return_failure_with_errno(ENOSYS);
         case kPECTLCodeSigningGetCDHash:
         {
-            kvo_rdlock(sys_proc_);
+            kobject_rdlock(sys_proc_);
             if(sys_proc_->nyx.identity->trustLevel != kPETrustLevelSignature)   /* signature type needs cdhash verification */
             {
-                kvo_unlock(sys_proc_);
+                kobject_unlock(sys_proc_);
                 sys_return_failure_with_errno(ENOENT);
             }
             
             userspace_pointer_t ch_user_ptr = (userspace_pointer_t)args[2];
             if(!syscall_copy_out(sys_task_, sizeof(sys_proc_->nyx.identity->cdhash), sys_proc_->nyx.identity->cdhash, ch_user_ptr))
             {
-                kvo_unlock(sys_proc_);
+                kobject_unlock(sys_proc_);
                 sys_return_failure_with_errno(EFAULT);
             }
             
-            kvo_unlock(sys_proc_);
+            kobject_unlock(sys_proc_);
             sys_return;
         }
         case kPECTLCodeSigningAllEntitlements:
@@ -267,7 +267,7 @@ DEFINE_SYSCALL_HANDLER(pectl_codesigning)
         }
         case kPECTLCodeSigningSetEntitlements:
         {
-            kvo_wrlock(sys_proc_);
+            kobject_wrlock(sys_proc_);
             
             /* MARK: THIS IS USER SUPPLIED */
             PEEntitlementFlags userPassed = (PEEntitlementFlags)args[2];
@@ -278,21 +278,21 @@ DEFINE_SYSCALL_HANDLER(pectl_codesigning)
             /* deny adding entitlements not present in max entitlements */
             if(!entitlement_got_entitlement(proc_getmaxentitlements(sys_proc_), added))
             {
-                kvo_unlock(sys_proc_);
+                kobject_unlock(sys_proc_);
                 sys_return_failure_with_errno(EPERM);
             }
             
             proc_setentitlements(sys_proc_, userPassed);
             
-            kvo_unlock(sys_proc_);
+            kobject_unlock(sys_proc_);
             sys_return;
         }
         case kPECTLCodeSigningDropAllEntitlements:
         {
-            kvo_wrlock(sys_proc_);
+            kobject_wrlock(sys_proc_);
             proc_setmaxentitlements(sys_proc_, kPEEntitlementFlagNone);
             proc_setentitlements(sys_proc_, kPEEntitlementFlagNone);
-            kvo_unlock(sys_proc_);
+            kobject_unlock(sys_proc_);
             sys_return;
         }
         case kPECTLCodeSigningLoadKernelExtension:
@@ -347,13 +347,13 @@ DEFINE_SYSCALL_HANDLER(pectl_userinterface)
         }
         case kPECTLUserInterfaceOpenBundleIdentifier:
         {
-            kvo_rdlock(sys_proc_);
+            kobject_rdlock(sys_proc_);
             if(CFDictionaryGetValue(sys_proc_->nyx.identity->entitlements, kNXT2EntitlementManagementProcEnvironment) != kCFBooleanTrue)
             {
-                kvo_unlock(sys_proc_);
+                kobject_unlock(sys_proc_);
                 sys_return_failure_with_errno(EPERM);
             }
-            kvo_unlock(sys_proc_);
+            kobject_unlock(sys_proc_);
             
             userspace_pointer_t bundleid_str = (userspace_pointer_t)args[2];
             char *bundleid = syscall_copy_str_in(sys_task_, bundleid_str, MAXHOSTNAMELEN);

@@ -34,14 +34,14 @@ DEFINE_SYSCALL_HANDLER(setsid)
         sys_return_failure_with_errno(EPERM);
     }
     
-    kvo_wrlock(sys_proc_);
+    kobject_wrlock(sys_proc_);
     proc_setsid(sys_proc_, pid);
     proc_setpgid(sys_proc_, pid);
     
     sys_proc_->bsd.kp_proc.p_flag &= ~P_CONTROLT;
     sys_proc_->bsd.kp_eproc.e_tdev = -1;
     sys_proc_->bsd.kp_eproc.e_tpgid = -1;
-    kvo_unlock(sys_proc_);
+    kobject_unlock(sys_proc_);
     
     return pid;
 }
@@ -86,11 +86,11 @@ DEFINE_SYSCALL_HANDLER(setpgid)
         }
     }
     
-    kvo_rdlock(target);
+    kobject_rdlock(target);
     pid_t target_pid = proc_getpid(target);
     pid_t target_sid = proc_getsid(target);
     pid_t old_pgid = proc_getpgid(target);
-    kvo_unlock(target);
+    kobject_unlock(target);
     
     if(target_sid != caller_sid)
     {
@@ -125,9 +125,9 @@ DEFINE_SYSCALL_HANDLER(setpgid)
         sys_return_failure_with_errno(EPERM);
     }
     
-    kvo_wrlock(target);
+    kobject_wrlock(target);
     proc_setpgid(target, desired);
-    kvo_unlock(target);
+    kobject_unlock(target);
     
     if(release_target)
     {

@@ -36,9 +36,9 @@ static bool kill_one_target(ksurface_proc_snapshot_t *caller_snapshot,
         return false;
     }
     
-    kvo_rdlock(target);
+    kobject_rdlock(target);
     bool system_process = (target->bsd.kp_proc.p_flag & P_SYSTEM) != 0;
-    kvo_unlock(target);
+    kobject_unlock(target);
     
     if(system_process)
     {

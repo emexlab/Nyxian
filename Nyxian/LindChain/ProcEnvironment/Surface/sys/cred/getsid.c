@@ -62,9 +62,9 @@ DEFINE_SYSCALL_HANDLER(getsid)
         sys_return_failure_with_errno(ESRCH);
     }
     
-    kvo_rdlock(target);
+    kobject_rdlock(target);
     pid_t sid = proc_getsid(target);
-    kvo_unlock(target);
+    kobject_unlock(target);
     kvo_release(target);
     
     return sid;
@@ -90,9 +90,9 @@ DEFINE_SYSCALL_HANDLER(getpgid)
         sys_return_failure_with_errno(ESRCH);
     }
     
-    kvo_rdlock(target);
+    kobject_rdlock(target);
     pid_t pgid = proc_getpgid(target);
-    kvo_unlock(target);
+    kobject_unlock(target);
     kvo_release(target);
     
     return pgid;

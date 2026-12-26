@@ -122,7 +122,7 @@ void proc_list_radix_walker_callback(uint64_t ident,
         return;
     }
     
-    kvo_rdlock(proc);
+    kobject_rdlock(proc);
     
     if(proc_can_see_proc(w->caller, proc, w->vis) &&
        proc_is_flavour_matching(proc, w->flavour, w->dsid))
@@ -132,7 +132,7 @@ void proc_list_radix_walker_callback(uint64_t ident,
         w->len += sizeof(kinfo_proc_t);
     }
     
-    kvo_unlock(proc);
+    kobject_unlock(proc);
     kvo_release(proc);
 }
 
@@ -155,13 +155,13 @@ static void proc_pgrp_lookup_callback(uint64_t ident,
         return;
     }
     
-    kvo_rdlock(proc);
+    kobject_rdlock(proc);
     bool match = proc->bsd.kp_proc.p_stat != SZOMB && proc_getpgid(proc) == lookup->pgid;
     if(match && lookup->check_sid)
     {
         match = proc_getsid(proc) == lookup->sid;
     }
-    kvo_unlock(proc);
+    kobject_unlock(proc);
     
     if(match)
     {
@@ -254,9 +254,9 @@ kern_return_t proc_list(ksurface_proc_snapshot_t *proc_copy,
             *kp = NULL;
             return KERN_SUCCESS;    /* returning success so that sysctl does give a empty buffer */
         }
-        kvo_rdlock(proc);
+        kobject_rdlock(proc);
         memcpy(*kp, &(proc->bsd), sizeof(kinfo_proc_t));
-        kvo_unlock(proc);
+        kobject_unlock(proc);
         
         kvo_release(proc);
         

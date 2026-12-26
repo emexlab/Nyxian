@@ -69,9 +69,9 @@ kern_return_t proc_for_pid_with_pidv(pid_t pid,
     }
     
     /* perform pidv validation */
-    kvo_rdlock(found);
+    kobject_rdlock(found);
     bool valid = (proc_getpidv(found) == pidv);
-    kvo_unlock(found);
+    kobject_unlock(found);
     if(!valid)
     {
         kvo_release(found);
@@ -106,10 +106,10 @@ LIBKERN_DEFINE_PATCHABLE(kern_return_t, proc_task_for_proc, (ksurface_proc_t *pr
     }
     
     /* temporary task port to not leak port value on failure */
-    kvo_rdlock(proc);
+    kobject_rdlock(proc);
     if(proc->task == MACH_PORT_NULL)
     {
-        kvo_unlock(proc);
+        kobject_unlock(proc);
         return KERN_INVALID_TASK;
     }
     
@@ -128,7 +128,7 @@ LIBKERN_DEFINE_PATCHABLE(kern_return_t, proc_task_for_proc, (ksurface_proc_t *pr
          * failed to lookup mach ipc port type
          * cannot validate type.
          */
-        kvo_unlock(proc);
+        kobject_unlock(proc);
         return KERN_INVALID_NAME;
     }
     
@@ -179,7 +179,7 @@ LIBKERN_DEFINE_PATCHABLE(kern_return_t, proc_task_for_proc, (ksurface_proc_t *pr
             kr = KERN_INVALID_RIGHT;
             break;
     }
-    kvo_unlock(proc);
+    kobject_unlock(proc);
     
     /*
      * should have worked, may not work due to some

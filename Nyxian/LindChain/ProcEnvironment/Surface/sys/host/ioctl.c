@@ -62,7 +62,7 @@ DEFINE_SYSCALL_HANDLER(ioctl)
     {
         case TIOCGETA:
         {
-            kvo_rdlock(tty);
+            kobject_rdlock(tty);
             if(!syscall_copy_out(sys_task_, sizeof(struct termios), &(tty->t), u_ptr))
             {
                 goto out_fault;
@@ -73,7 +73,7 @@ DEFINE_SYSCALL_HANDLER(ioctl)
         case TIOCSETAW:
         case TIOCSETAF:
         {
-            kvo_wrlock(tty);
+            kobject_wrlock(tty);
             
             struct termios temp;
             if(!syscall_copy_in(sys_task_, sizeof(struct termios), &temp, u_ptr))
@@ -92,7 +92,7 @@ DEFINE_SYSCALL_HANDLER(ioctl)
         }
         case TIOCSPGRP:
         {
-            kvo_wrlock(tty);
+            kobject_wrlock(tty);
             
             pid_t requested = 0;
             if(!syscall_copy_in(sys_task_, sizeof(requested), &requested, u_ptr))
@@ -116,7 +116,7 @@ DEFINE_SYSCALL_HANDLER(ioctl)
         }
         case TIOCGPGRP:
         {
-            kvo_rdlock(tty);
+            kobject_rdlock(tty);
             
             if(tty->sid != proc_getsid(sys_proc_snapshot_))
             {
@@ -132,7 +132,7 @@ DEFINE_SYSCALL_HANDLER(ioctl)
 
         case TIOCGWINSZ:
         {
-            kvo_rdlock(tty);
+            kobject_rdlock(tty);
             if(!syscall_copy_out(sys_task_, sizeof(struct winsize), &(tty->ws), u_ptr))
             {
                 goto out_fault;
@@ -142,7 +142,7 @@ DEFINE_SYSCALL_HANDLER(ioctl)
 
         case TIOCSWINSZ:
         {
-            kvo_wrlock(tty);
+            kobject_wrlock(tty);
             struct winsize temp;
             
             if(!syscall_copy_in(sys_task_, sizeof(struct winsize), &temp, u_ptr))
@@ -152,7 +152,7 @@ DEFINE_SYSCALL_HANDLER(ioctl)
             
             bool changed = tty->ws.ws_row != temp.ws_row || tty->ws.ws_col != temp.ws_col || tty->ws.ws_xpixel != temp.ws_xpixel || tty->ws.ws_ypixel != temp.ws_ypixel;
             tty->ws = temp;
-            kvo_unlock(tty);
+            kobject_unlock(tty);
             if(changed)
             {
                 tty_kill(tty, SIGWINCH);
@@ -163,7 +163,7 @@ DEFINE_SYSCALL_HANDLER(ioctl)
         }
         case TIOCSCTTY:
         {
-            kvo_wrlock(tty);
+            kobject_wrlock(tty);
             
             pid_t pid = proc_getpid(sys_proc_snapshot_);
             pid_t sid = proc_getsid(sys_proc_snapshot_);
@@ -180,34 +180,34 @@ DEFINE_SYSCALL_HANDLER(ioctl)
             
             tty->sid = sid;
             tty->pgrp = pgid;
-            kvo_unlock(tty);
+            kobject_unlock(tty);
             
-            kvo_wrlock(sys_proc_);
+            kobject_wrlock(sys_proc_);
             sys_proc_->bsd.kp_proc.p_flag |= P_CONTROLT;
             sys_proc_->bsd.kp_eproc.e_tpgid = pgid;
-            kvo_unlock(sys_proc_);
+            kobject_unlock(sys_proc_);
             
             kvo_release(tty);
             sys_return;
         }
     }
     
-    kvo_unlock(tty);
+    kobject_unlock(tty);
     kvo_release(tty);
     sys_return;
     
 out_fault:
-    kvo_unlock(tty);
+    kobject_unlock(tty);
     kvo_release(tty);
     sys_return_failure_with_errno(EFAULT);
     
 out_perm:
-    kvo_unlock(tty);
+    kobject_unlock(tty);
     kvo_release(tty);
     sys_return_failure_with_errno(EPERM);
     
 out_notty:
-    kvo_unlock(tty);
+    kobject_unlock(tty);
     kvo_release(tty);
     sys_return_failure_with_errno(ENOTTY);
 }

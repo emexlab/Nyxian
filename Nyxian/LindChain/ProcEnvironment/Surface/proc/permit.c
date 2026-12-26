@@ -52,7 +52,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, proc_snapshot_primitive_over_proc_allowed, (ksurf
      * it doesnt exist for the caller.
      */
     proc_visibility_t vis = proc_get_proc_visibility(proc);
-    kvo_rdlock(targetProc);
+    kobject_rdlock(targetProc);
     if(!proc_can_see_proc(proc, targetProc, vis))
     {
         *err = ESRCH;
@@ -135,12 +135,12 @@ out_euid_check:
     out_eperm_no:
         *err = EPERM;
     out_no:
-        kvo_unlock(targetProc);
+        kobject_unlock(targetProc);
         return false;
     }
     
 out_yes:
-    kvo_unlock(targetProc);
+    kobject_unlock(targetProc);
     return true;
 }
 
@@ -150,9 +150,9 @@ bool proc_primitive_over_proc_allowed(ksurface_proc_t *proc,
                                       PEEntitlementFlags targetEntitlementsNeeded,
                                       errno_t *err)
 {
-    kvo_rdlock(proc);   /* when rdlocking a non snapshot it shall be like a snapshot */
+    kobject_rdlock(proc);   /* when rdlocking a non snapshot it shall be like a snapshot */
     bool isAllowed = proc_snapshot_primitive_over_proc_allowed((ksurface_proc_snapshot_t*)proc, targetProc, entitlementsNeeded, targetEntitlementsNeeded, err);
-    kvo_unlock(proc);
+    kobject_unlock(proc);
     return isAllowed;
 }
 

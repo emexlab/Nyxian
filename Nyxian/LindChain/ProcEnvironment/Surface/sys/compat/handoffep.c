@@ -33,7 +33,7 @@ DEFINE_SYSCALL_HANDLER(handoffep)
     /* guest hands of a receive right of a exception port */
     sys_need_in_ports(1, MACH_MSG_TYPE_MOVE_RECEIVE);
     
-    kvo_wrlock(sys_proc_);
+    kobject_wrlock(sys_proc_);
     if(sys_proc_->task != MACH_PORT_NULL)
     {
         /* task port's can only be initialized once per process lifecycle */
@@ -69,7 +69,7 @@ DEFINE_SYSCALL_HANDLER(handoffep)
     }
     
     sys_proc_->task = returnedTask;
-    kvo_unlock(sys_proc_);
+    kobject_unlock(sys_proc_);
     
     kvo_event_trigger(sys_proc_, kProcEventTypeWaitTask, 0);
     
@@ -77,7 +77,7 @@ DEFINE_SYSCALL_HANDLER(handoffep)
     
 out_failure_kill:
     /* this cannot fail legitimately */
-    kvo_unlock(sys_proc_);
+    kobject_unlock(sys_proc_);
     proc_kill(sys_proc_, SIGKILL);
     sys_return;
 }
