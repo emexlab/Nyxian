@@ -158,7 +158,7 @@ DEFINE_SYSCALL_HANDLER(ioctl)
                 tty_kill(tty, SIGWINCH);
             }
             
-            kvo_release(tty);
+            kobject_release(tty);
             sys_return;
         }
         case TIOCSCTTY:
@@ -187,27 +187,27 @@ DEFINE_SYSCALL_HANDLER(ioctl)
             sys_proc_->bsd.kp_eproc.e_tpgid = pgid;
             kobject_unlock(sys_proc_);
             
-            kvo_release(tty);
+            kobject_release(tty);
             sys_return;
         }
     }
     
     kobject_unlock(tty);
-    kvo_release(tty);
+    kobject_release(tty);
     sys_return;
     
 out_fault:
     kobject_unlock(tty);
-    kvo_release(tty);
+    kobject_release(tty);
     sys_return_failure_with_errno(EFAULT);
     
 out_perm:
     kobject_unlock(tty);
-    kvo_release(tty);
+    kobject_release(tty);
     sys_return_failure_with_errno(EPERM);
     
 out_notty:
     kobject_unlock(tty);
-    kvo_release(tty);
+    kobject_release(tty);
     sys_return_failure_with_errno(ENOTTY);
 }

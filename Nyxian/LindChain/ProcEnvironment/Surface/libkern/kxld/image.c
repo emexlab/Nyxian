@@ -87,7 +87,7 @@ DEFINE_KVOBJECT_MAIN_EVENT_HANDLER(kxld_image)
                         {
                             kpanic("failed to find previously resolvable dependency that was reference incremented");
                         }
-                        kvo_release(depImageInfo);
+                        kobject_release(depImageInfo);
                     }
                 }
                 

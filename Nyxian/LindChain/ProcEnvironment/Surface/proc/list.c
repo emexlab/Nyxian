@@ -116,7 +116,7 @@ void proc_list_radix_walker_callback(uint64_t ident,
      * first retaining the process item in iteration
      * so it can be safely accessed.
      */
-    if(!kvo_retain(proc))
+    if(!kobject_retain(proc))
     {
         /* continue */
         return;
@@ -133,7 +133,7 @@ void proc_list_radix_walker_callback(uint64_t ident,
     }
     
     kobject_unlock(proc);
-    kvo_release(proc);
+    kobject_release(proc);
 }
 
 typedef struct {
@@ -150,7 +150,7 @@ static void proc_pgrp_lookup_callback(uint64_t ident,
     proc_pgrp_lookup_ctx_t *lookup = ctx;
     ksurface_proc_t *proc = value;
     
-    if(lookup->found || !kvo_retain(proc))
+    if(lookup->found || !kobject_retain(proc))
     {
         return;
     }
@@ -168,7 +168,7 @@ static void proc_pgrp_lookup_callback(uint64_t ident,
         lookup->found = true;
     }
     
-    kvo_release(proc);
+    kobject_release(proc);
 }
 
 static bool proc_pgrp_lookup(pid_t pgid,
@@ -249,7 +249,7 @@ kern_return_t proc_list(ksurface_proc_snapshot_t *proc_copy,
         *kp = malloc(sizeof(kinfo_proc_t));
         if(*kp == NULL)
         {
-            kvo_release(proc);
+            kobject_release(proc);
             *len = 0;
             *kp = NULL;
             return KERN_SUCCESS;    /* returning success so that sysctl does give a empty buffer */
@@ -258,7 +258,7 @@ kern_return_t proc_list(ksurface_proc_snapshot_t *proc_copy,
         memcpy(*kp, &(proc->bsd), sizeof(kinfo_proc_t));
         kobject_unlock(proc);
         
-        kvo_release(proc);
+        kobject_release(proc);
         
         *len = sizeof(kinfo_proc_t);
         return KERN_SUCCESS;

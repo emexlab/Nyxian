@@ -60,7 +60,7 @@ kern_return_t tty_for_port(fileport_t port,
      * attempting to retain it and if it doesnt work
      * returning with an error.
      */
-    bool retained = kvo_retain(found);
+    bool retained = kobject_retain(found);
     tty_table_unlock();
     if(!retained)
     {

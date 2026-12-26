@@ -92,14 +92,14 @@ LIBKERN_DEFINE_PATCHABLE(bool, proc_snapshot_primitive_over_proc_allowed, (ksurf
         {
             if(parent == (ksurface_proc_t*)proc->header.orig)
             {
-                kvo_release(parent);
+                kobject_release(parent);
                 goto out_euid_check;
             }
             
             ksurface_proc_t *oldparent = parent;
             parent = NULL;
             proc_parent_for_proc(oldparent, &parent);
-            kvo_release(oldparent);
+            kobject_release(oldparent);
         }
     }
     
@@ -173,13 +173,13 @@ bool proc_pid_primitive_over_pid_allowed(pid_t pid,
     ksurface_proc_t *targetProc = NULL;
     if(proc_for_pid(targetPid, &targetProc) != KERN_SUCCESS)
     {
-        kvo_release(proc);
+        kobject_release(proc);
         *err = ESRCH;
         return false;
     }
     
     bool isAllowed = proc_primitive_over_proc_allowed(proc, targetProc, entitlementsNeeded, targetEntitlementsNeeded, err);
-    kvo_release(targetProc);
-    kvo_release(proc);
+    kobject_release(targetProc);
+    kobject_release(proc);
     return isAllowed;
 }

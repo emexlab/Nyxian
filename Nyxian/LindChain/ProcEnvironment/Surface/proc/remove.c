@@ -52,8 +52,8 @@ kern_return_t proc_remove_by_pid__nolock(pid_t pid)
      * origin reference that lived in the
      * radix tree.
      */
-    kvo_invalidate(proc);
-    kvo_release(proc);
+    kobject_invalidate(proc);
+    kobject_release(proc);
 
     return KERN_SUCCESS;
 }

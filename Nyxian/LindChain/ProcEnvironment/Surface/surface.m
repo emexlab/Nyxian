@@ -278,7 +278,7 @@ static inline void ksurface_kinit_kproc(void)
     ksurface->proc_info.kern_proc = kproc;
     
     /* releaing our reference to kernel proc, because we return now and kproc is now held by the radix tree */
-    kvo_release(kproc);
+    kobject_release(kproc);
 }
 
 void ksurface_kinit(void)

@@ -60,7 +60,7 @@ LIBKERN_DEFINE_PATCHABLE(void *, ksurface_kext_thread, (void *ii))
     image_info->isStarted = false;  /* because it stopped */
     if(!(image_info->mod->flags & KMOD_FLAG_PERSISTENT))
     {
-        kvo_release(image_info);
+        kobject_release(image_info);
     }
     return NULL;
 }
@@ -120,7 +120,7 @@ LIBKERN_DEFINE_PATCHABLE(kern_return_t, kxopen_with_fd, (int fd,
     if(fcntl(machO->fd, F_GETPATH, image_info->path) != 0)
     {
         LCUnmapMachO(machO);
-        kvo_release(image_info);
+        kobject_release(image_info);
         goto out_failure;
     }
     
@@ -158,7 +158,7 @@ LIBKERN_DEFINE_PATCHABLE(kern_return_t, kxopen_with_fd, (int fd,
             /* so the kext knows on what version this dependency is */
             image_info->mod->dependencies[i].min_version = depImageInfo->mod->version;
             image_info->mod->dependencies[i].max_version = depImageInfo->mod->version;
-            if(!kvo_retain(depImageInfo))
+            if(!kobject_retain(depImageInfo))
             {
                 goto revert;
             }
@@ -175,7 +175,7 @@ LIBKERN_DEFINE_PATCHABLE(kern_return_t, kxopen_with_fd, (int fd,
                 {
                     kpanic("failed to find previously resolvable dependency that was reference incremented.");
                 }
-                kvo_release(depImageInfo);
+                kobject_release(depImageInfo);
             }
             goto out_failure_destroy;
         }
@@ -198,7 +198,7 @@ LIBKERN_DEFINE_PATCHABLE(kern_return_t, kxopen_with_fd, (int fd,
     kern_return_t kr = KXRegisterKext(image_info);
     if(kr != KERN_SUCCESS)
     {
-        kvo_release(image_info);
+        kobject_release(image_info);
         os_unfair_lock_unlock(&g_kxld_lock);
         return kr;
     }
@@ -256,7 +256,7 @@ LIBKERN_DEFINE_PATCHABLE(kern_return_t, kxopen_with_fd, (int fd,
     else if(!(image_info->mod->flags & KMOD_FLAG_PERSISTENT))
     {
         /* did its modifications, but KMOD_FLAG_PERSISTENT is disabled */
-        kvo_release(image_info);
+        kobject_release(image_info);
         os_unfair_lock_unlock(&g_kxld_lock);
         return KERN_SUCCESS;
     }
@@ -271,7 +271,7 @@ LIBKERN_DEFINE_PATCHABLE(kern_return_t, kxopen_with_fd, (int fd,
     return KERN_SUCCESS;
     
 out_failure_destroy:
-    kvo_release(image_info);
+    kobject_release(image_info);
 out_failure:
     os_unfair_lock_unlock(&g_kxld_lock);
     return KERN_FAILURE;
@@ -297,7 +297,7 @@ LIBKERN_DEFINE_PATCHABLE(kern_return_t, kxclose, (kxld_image_info_t *claimed_ima
     
     if(!(image_info->mod->flags & KMOD_FLAG_PERSISTENT))
     {
-        kvo_release(image_info);
+        kobject_release(image_info);
     }
     else
     {

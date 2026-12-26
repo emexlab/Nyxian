@@ -108,7 +108,7 @@ LIBKERN_DEFINE_PATCHABLE(kern_return_t, proc_spawn, (ksurface_proc_t *parent,
         klog_log("ksurface:proc:spawn", "failed to insert process %p into process table", child);
         
         /* releasing child process because of failed insert */
-        kvo_release(child_new);
+        kobject_release(child_new);
         return KERN_FAILURE;
     }
     
@@ -121,7 +121,7 @@ LIBKERN_DEFINE_PATCHABLE(kern_return_t, proc_spawn, (ksurface_proc_t *parent,
      * and the child who their parent is
      * and create a reference contract.
      */
-    if(!kvo_retain(parent))
+    if(!kobject_retain(parent))
     {
         goto out_parent_contract_retain_failed;
     }
@@ -133,10 +133,10 @@ LIBKERN_DEFINE_PATCHABLE(kern_return_t, proc_spawn, (ksurface_proc_t *parent,
      * of child processes per process.
      */
     if(parent->children.children_cnt >= CHILD_PROC_MAX ||
-       !kvo_retain(child_new))
+       !kobject_retain(child_new))
     {
         pthread_mutex_unlock(&(parent->children.mutex));
-        kvo_release(child_new);
+        kobject_release(child_new);
         
     out_parent_contract_retain_failed:
         proc_remove_by_pid(proc_getpid(child_new));
@@ -195,7 +195,7 @@ static inline kern_return_t proc_reap_nolock(ksurface_proc_t *proc)
     assert(proc != NULL && proc != kernel_proc_);
     
     /* retain process that wants to exit */
-    if(!kvo_retain(proc))
+    if(!kobject_retain(proc))
     {
         return KERN_FAILURE;
     }
@@ -211,7 +211,7 @@ static inline kern_return_t proc_reap_nolock(ksurface_proc_t *proc)
         ksurface_proc_t *child = proc->children.children[idx];
         
         /* retaining child */
-        if(!kvo_retain(child))
+        if(!kobject_retain(child))
         {
             /* in case we cannot retain the child, we skip the child */
             continue;
@@ -224,7 +224,7 @@ static inline kern_return_t proc_reap_nolock(ksurface_proc_t *proc)
         proc_reap_nolock(child);
         
         /* releasing reference previously retained */
-        kvo_release(child);
+        kobject_release(child);
         
         /* relocking */
         pthread_mutex_lock(&(proc->children.mutex));
@@ -238,10 +238,10 @@ static inline kern_return_t proc_reap_nolock(ksurface_proc_t *proc)
     if(parent != NULL)
     {
         /* retaining the parent */
-        if(!kvo_retain(parent))
+        if(!kobject_retain(parent))
         {
             /* releasing child */
-            kvo_release(proc);
+            kobject_release(proc);
             return KERN_FAILURE;
         }
         
@@ -275,11 +275,11 @@ static inline kern_return_t proc_reap_nolock(ksurface_proc_t *proc)
         pthread_mutex_unlock(&(parent->children.mutex));
         
         /* release relationship references */
-        kvo_release(proc);
-        kvo_release(parent);
+        kobject_release(proc);
+        kobject_release(parent);
         
         /* release working ref */
-        kvo_release(parent);
+        kobject_release(parent);
     }
     
     pid_t pid = proc_getpid(proc);
@@ -288,7 +288,7 @@ static inline kern_return_t proc_reap_nolock(ksurface_proc_t *proc)
     proc_remove_by_pid__nolock(pid);  /* remove from global table */
     
     /* release our working reference */
-    kvo_release(proc);
+    kobject_release(proc);
     
     /* terminate process */
     PEProcess *process = [[PEProcessManager shared] processForProcessIdentifier:pid];
@@ -314,7 +314,7 @@ kern_return_t proc_zombify(ksurface_proc_t *proc)
     assert(proc != NULL && proc != kernel_proc_);
     
     /* retain process that wants to be zombified */
-    if(!kvo_retain(proc))
+    if(!kobject_retain(proc))
     {
         return KERN_FAILURE;
     }
@@ -329,7 +329,7 @@ kern_return_t proc_zombify(ksurface_proc_t *proc)
         ksurface_proc_t *child = proc->children.children[idx];
         
         /* retaining child */
-        if(!kvo_retain(child))
+        if(!kobject_retain(child))
         {
             /* in case we cannot retain the child, we skip the child */
             continue;
@@ -342,7 +342,7 @@ kern_return_t proc_zombify(ksurface_proc_t *proc)
          */
         pthread_mutex_unlock(&(proc->children.mutex));
         proc_reap(child);
-        kvo_release(child);
+        kobject_release(child);
         pthread_mutex_lock(&(proc->children.mutex));
     }
     
@@ -350,7 +350,7 @@ kern_return_t proc_zombify(ksurface_proc_t *proc)
     if(proc->children.parent == kernel_proc_)
     {
         pthread_mutex_unlock(&(proc->children.mutex));
-        kvo_release(proc);
+        kobject_release(proc);
         proc_reap(proc);
         return KERN_SUCCESS;
     }
@@ -374,10 +374,10 @@ kern_return_t proc_zombify(ksurface_proc_t *proc)
             [process sendSignal:SIGCHLD];
         }
         
-        kvo_release(parent);
+        kobject_release(parent);
     }
     
-    kvo_release(proc);
+    kobject_release(proc);
     
     return KERN_SUCCESS;
 }
@@ -399,7 +399,7 @@ kern_return_t proc_state_change(ksurface_proc_t *proc,
     kvo_event_trigger(parent, kProcEventTypeWait4, (uintptr_t)proc);
     
     PEProcess *process = [[PEProcessManager shared] processForProcessIdentifier:proc_getpid(parent)];
-    kvo_release(parent);
+    kobject_release(parent);
     if(process == nil)
     {
         return KERN_NO_ACCESS;

@@ -76,12 +76,12 @@ DEFINE_SYSCALL_HANDLER(setpgid)
         bool is_child = kr == KERN_SUCCESS && parent == sys_proc_;
         if(parent != NULL)
         {
-            kvo_release(parent);
+            kobject_release(parent);
         }
         
         if(!is_child)
         {
-            kvo_release(target);
+            kobject_release(target);
             sys_return_failure_with_errno(ESRCH);
         }
     }
@@ -96,7 +96,7 @@ DEFINE_SYSCALL_HANDLER(setpgid)
     {
         if(release_target)
         {
-            kvo_release(target);
+            kobject_release(target);
         }
         sys_return_failure_with_errno(EPERM);
     }
@@ -105,7 +105,7 @@ DEFINE_SYSCALL_HANDLER(setpgid)
     {
         if(release_target)
         {
-            kvo_release(target);
+            kobject_release(target);
         }
         sys_return_failure_with_errno(EPERM);
     }
@@ -115,13 +115,19 @@ DEFINE_SYSCALL_HANDLER(setpgid)
     {
         if(!proc_pgrp_exists_in_session(desired, caller_sid))
         {
-            if(release_target) kvo_release(target);
+            if(release_target)
+            {
+                kobject_release(target);
+            }
             sys_return_failure_with_errno(EPERM);
         }
     }
     else if(old_pgid != desired && proc_pgrp_exists(desired))
     {
-        if(release_target) kvo_release(target);
+        if(release_target)
+        {
+            kobject_release(target);
+        }
         sys_return_failure_with_errno(EPERM);
     }
     
@@ -131,7 +137,7 @@ DEFINE_SYSCALL_HANDLER(setpgid)
     
     if(release_target)
     {
-        kvo_release(target);
+        kobject_release(target);
     }
     
     sys_return;

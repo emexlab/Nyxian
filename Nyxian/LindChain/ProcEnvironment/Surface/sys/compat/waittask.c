@@ -83,7 +83,7 @@ DEFINE_SYSCALL_HANDLER(waittask)
     {
     out_nochild:
         kobject_unlock(target);
-        kvo_release(target);
+        kobject_release(target);
         sys_return_failure_with_errno(ECHILD);  /* doesnt exist for the caller */
     }
     kobject_unlock(target);
@@ -91,7 +91,7 @@ DEFINE_SYSCALL_HANDLER(waittask)
     /* looking if task is already there (cuz the caller wants to wait till that is the case) */
     if(target->task != MACH_PORT_NULL)
     {
-        kvo_release(target);
+        kobject_release(target);
         sys_return;
     }
     
@@ -99,7 +99,7 @@ DEFINE_SYSCALL_HANDLER(waittask)
     waittask_payload_t *payload = malloc(sizeof(waittask_payload_t));
     if(payload == NULL)
     {
-        kvo_release(target);
+        kobject_release(target);
         sys_return_failure_with_errno(ENOMEM);
     }
     
@@ -120,12 +120,12 @@ DEFINE_SYSCALL_HANDLER(waittask)
         mach_port_deallocate(mach_task_self(), sys_task_);  /* drop the reference, created prior */
     out_again:
         free(payload);
-        kvo_release(target);
+        kobject_release(target);
         sys_return_failure_with_errno(EAGAIN);
     }
     
     *recv_buffer = NULL;
     
-    kvo_release(target);
+    kobject_release(target);
     sys_return;
 }

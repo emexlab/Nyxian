@@ -78,7 +78,7 @@ static void PEAttachControllingTTYForSpawn(NSDictionary *items,
     
     if(tty_attach_proc(child, tty) != KERN_SUCCESS)
     {
-        kvo_release(tty);
+        kobject_release(tty);
     }
 }
 
@@ -336,7 +336,7 @@ static void PEAttachControllingTTYForSpawn(NSDictionary *items,
         {
             klog_log("PEProcess:processDidExit", "failed to remove pid %d", _pid);
         }
-        kvo_release(proc);
+        kobject_release(proc);
     }
     
     /* notify observers */

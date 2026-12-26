@@ -290,7 +290,7 @@ void* syscall_worker(void *ctx)
             {
                 mach_port_deallocate(mach_task_self(), task);
             }
-            kvo_release(proc_snapshot);
+            kobject_release(proc_snapshot);
         }
         
         /*

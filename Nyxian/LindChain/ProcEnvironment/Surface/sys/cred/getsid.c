@@ -39,7 +39,7 @@ static kern_return_t proc_visible_target_for_pid(ksurface_proc_snapshot_t *calle
     proc_visibility_t vis = proc_get_proc_visibility(caller);
     if(!proc_can_see_proc(caller, *target, vis))
     {
-        kvo_release(*target);
+        kobject_release(*target);
         *target = NULL;
         return KERN_NOT_FOUND;
     }
@@ -65,7 +65,7 @@ DEFINE_SYSCALL_HANDLER(getsid)
     kobject_rdlock(target);
     pid_t sid = proc_getsid(target);
     kobject_unlock(target);
-    kvo_release(target);
+    kobject_release(target);
     
     return sid;
 }
@@ -93,7 +93,7 @@ DEFINE_SYSCALL_HANDLER(getpgid)
     kobject_rdlock(target);
     pid_t pgid = proc_getpgid(target);
     kobject_unlock(target);
-    kvo_release(target);
+    kobject_release(target);
     
     return pgid;
 }

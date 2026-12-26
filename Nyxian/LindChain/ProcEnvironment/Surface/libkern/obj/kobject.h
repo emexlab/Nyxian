@@ -23,7 +23,6 @@
 #pragma once
 
 #include <LindChain/ProcEnvironment/Surface/libkern/obj/defs.h>
-#include <LindChain/ProcEnvironment/Surface/libkern/obj/reference.h>
 #include <LindChain/ProcEnvironment/Surface/libkern/obj/event.h>
 #include <LindChain/ProcEnvironment/Surface/lock.h>
 #include <mach/mach.h>
@@ -112,3 +111,28 @@ static inline void kobject_unlock(void *object)
 {
     PTHREAD_RWLOCK_DEBUG_IMP_UNLOCK(&(((kvobject_t *)object)->rwlock));
 }
+
+/*
+ * retains a existing kernel object and returns
+ * TRUE on succession.
+ *
+ * TODO: use mk_return_t in the future
+ */
+boolean_t kobject_retain(void *object);
+
+/*
+ * invalidates a existing kernel object, invalidated
+ * kernel objects cannot be retained, only released
+ * this API exists since invalidated kernel objects
+ * are kernel objects that are not needed anymore
+ * for the current state the kernel is in.
+ */
+void kobject_invalidate(void *object);
+
+/*
+ * releases a existing kernel object. on failure it
+ * panics the kernel since releasing can in kernel
+ * logical thinking never fail. AND IT SHALL NEVER
+ * FAIL. If it does, then mate... you messed up.
+ */
+void kobject_release(void *object);

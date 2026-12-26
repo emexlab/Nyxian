@@ -41,7 +41,7 @@ kern_return_t kxopen_pseudo(const char *identifier,
     kinfo_mod_t *pseudo_mod = calloc(1, sizeof(kinfo_mod_t));
     if(pseudo_mod == NULL)
     {
-        kvo_release(image_info);
+        kobject_release(image_info);
         return KERN_RESOURCE_SHORTAGE;
     }
     image_info->mod = pseudo_mod;

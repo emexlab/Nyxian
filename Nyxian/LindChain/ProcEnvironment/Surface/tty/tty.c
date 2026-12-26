@@ -62,7 +62,7 @@ void tty_kill(ksurface_tty_t *tty,
                 if(kr == KERN_SUCCESS)
                 {
                     proc_kill(session_proc, sig);
-                    kvo_release(session_proc);
+                    kobject_release(session_proc);
                 }
             }
             free(kp);

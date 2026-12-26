@@ -76,7 +76,7 @@ DEFINE_SYSCALL_HANDLER(proc_info_pidinfo)
             proc_visibility_t vis = proc_get_proc_visibility(sys_proc_snapshot_);
             if(!proc_can_see_proc(sys_proc_snapshot_, target, vis))
             {
-                kvo_release(target);
+                kobject_release(target);
                 sys_return_failure_with_errno(ESRCH);
             }
             
@@ -105,7 +105,7 @@ DEFINE_SYSCALL_HANDLER(proc_info_pidinfo)
             bsd_pcb.pbi_start_tvsec = target->bsd.kp_proc.p_un.__p_starttime.tv_sec;
             bsd_pcb.pbi_start_tvusec = target->bsd.kp_proc.p_un.__p_starttime.tv_usec;
             kobject_unlock(target);
-            kvo_release(target);
+            kobject_release(target);
             
             if(!syscall_copy_out(sys_task_, sizeof(struct proc_bsdinfo), &bsd_pcb, u_buffer_ptr))
             {
@@ -165,7 +165,7 @@ DEFINE_SYSCALL_HANDLER(proc_info_pidinfo)
             proc_visibility_t vis = proc_get_proc_visibility(sys_proc_snapshot_);
             if(!proc_can_see_proc(sys_proc_snapshot_, target, vis))
             {
-                kvo_release(target);
+                kobject_release(target);
                 sys_return_failure_with_errno(ESRCH);
             }
             
@@ -174,7 +174,7 @@ DEFINE_SYSCALL_HANDLER(proc_info_pidinfo)
             kobject_rdlock(target);
             size_t size = strlcpy(path, target->nyx.identity->path, sizeof(target->nyx.identity->path)) + 1;
             kobject_unlock(target);
-            kvo_release(target);
+            kobject_release(target);
             
             /* final copy out */
             if(!syscall_copy_out(sys_task_, size, path, u_buffer_ptr))
@@ -293,7 +293,7 @@ DEFINE_SYSCALL_HANDLER(proc_info_terminate)
     
     if(!proc_snapshot_primitive_over_proc_allowed(sys_proc_snapshot_, target, kPEEntitlementFlagProcessKill, kPEEntitlementFlagNone, err))
     {
-        kvo_release(target);
+        kobject_release(target);
         sys_return_failure();
     }
     
@@ -302,14 +302,14 @@ DEFINE_SYSCALL_HANDLER(proc_info_terminate)
     if(target->bsd.kp_proc.p_flag & P_SYSTEM)
     {
         kobject_unlock(target);
-        kvo_release(target);
+        kobject_release(target);
         sys_return_failure_with_errno(EPERM);
     }
     kobject_unlock(target);
     
     /* now terminating it lol */
     proc_kill(target, SIGKILL);
-    kvo_release(target);
+    kobject_release(target);
     sys_return;
 }
 
@@ -342,7 +342,7 @@ DEFINE_SYSCALL_HANDLER(proc_info_pidrusage)
     proc_visibility_t vis = proc_get_proc_visibility(sys_proc_snapshot_);
     if(!proc_can_see_proc(sys_proc_snapshot_, target, vis))
     {
-        kvo_release(target);
+        kobject_release(target);
         sys_return_failure_with_errno(ESRCH);
     }
     
@@ -351,7 +351,7 @@ DEFINE_SYSCALL_HANDLER(proc_info_pidrusage)
     kern_return_t kr = proc_task_for_proc(target, &flavour, &target_task);
     if(kr != KERN_SUCCESS)
     {
-        kvo_release(target);
+        kobject_release(target);
         sys_return_failure_with_errno(ESRCH);
     }
     
@@ -498,7 +498,7 @@ DEFINE_SYSCALL_HANDLER(proc_info_pidrusage)
     }
     mach_port_deallocate(mach_task_self(), target_task);
     kobject_unlock(target);
-    kvo_release(target);
+    kobject_release(target);
     
     static size_t russize[RUSAGE_INFO_V6 + 1] = {
         sizeof(struct rusage_info_v0),

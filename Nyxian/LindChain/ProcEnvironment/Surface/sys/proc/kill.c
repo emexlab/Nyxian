@@ -73,7 +73,7 @@ DEFINE_SYSCALL_HANDLER(kill)
         }
         
         bool ok = kill_one_target(sys_proc_snapshot_, target, u_signal, err);
-        kvo_release(target);
+        kobject_release(target);
         if(!ok)
         {
             sys_return_failure_with_errno(errno ? errno : EPERM);
@@ -124,7 +124,7 @@ DEFINE_SYSCALL_HANDLER(kill)
             any = true;
         }
         
-        kvo_release(target);
+        kobject_release(target);
     }
     
     free(kp);

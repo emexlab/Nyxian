@@ -157,7 +157,7 @@
     /* null pointer check */
     if(_proc != NULL)
     {
-        kvo_release(_proc);
+        kobject_release(_proc);
     }
 }
 

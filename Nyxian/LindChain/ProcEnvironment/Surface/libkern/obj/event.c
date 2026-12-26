@@ -20,8 +20,7 @@
  * See LICENSE for the full license terms.
  */
 
-#import <LindChain/ProcEnvironment/Surface/libkern/obj/event.h>
-#import <LindChain/ProcEnvironment/Surface/libkern/obj/reference.h>
+#import <LindChain/ProcEnvironment/Surface/libkern/obj/kobject.h>
 #import <LindChain/ProcEnvironment/Surface/lock.h>
 #import <stdlib.h>
 #import <assert.h>

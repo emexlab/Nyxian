@@ -87,13 +87,13 @@
     tty->t.c_cc[VTIME]  = 0;*/
     kobject_unlock(tty);
     
-    kvo_retain(tty);
+    kobject_retain(tty);
     _tty = tty;
     
     PEFileTable *fileTable = [PEFileTable emptyTable];
     if(fileTable == nil)
     {
-        kvo_release(tty);
+        kobject_release(tty);
         return NO;
     }
     
@@ -104,7 +104,7 @@
     NSString *homePath = [[LDEApplicationWorkspace shared] utilityHomePath];
     if(homePath == nil)
     {
-        kvo_release(tty);
+        kobject_release(tty);
         return NO;
     }
     
@@ -123,7 +123,7 @@
     
     if(process == nil)
     {
-        kvo_release(tty);
+        kobject_release(tty);
         return NO;
     }
     
@@ -134,7 +134,7 @@
     if(kr != KERN_SUCCESS)
     {
         [process forceTerminate];
-        kvo_release(tty);
+        kobject_release(tty);
         return NO;
     }
     
@@ -144,7 +144,7 @@
     if(_terminal == nil)
     {
         [process forceTerminate];
-        kvo_release(tty);
+        kobject_release(tty);
         return NO;
     }
     
@@ -259,7 +259,7 @@
 {
     if(_tty != NULL)
     {
-        kvo_release(_tty);
+        kobject_release(_tty);
     }
 
 #if DEBUG

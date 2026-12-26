@@ -61,7 +61,7 @@ static bool wait4_matches_selector(pid_t selector,
 void *proc_reap_thread(void *ctx)
 {
     proc_reap((ksurface_proc_t*)ctx);
-    kvo_release(ctx);
+    kobject_release(ctx);
     return NULL;
 }
 
@@ -103,7 +103,7 @@ bool wait4_proc_event_handler(uint32_t type,
             }
             else if(child->bsd.kp_proc.p_stat == SZOMB)
             {
-                if(!kvo_retain(child))
+                if(!kobject_retain(child))
                 {
                     kpanic("failed to retain exited child process");
                 }
@@ -154,7 +154,7 @@ static void wait4_replay_children(ksurface_proc_t *parent,
     for(uint64_t i = 0; i < parent->children.children_cnt && count < CHILD_PROC_MAX; i++)
     {
         ksurface_proc_t *child = parent->children.children[i];
-        if(!kvo_retain(child))
+        if(!kobject_retain(child))
         {
             continue;
         }
@@ -165,7 +165,7 @@ static void wait4_replay_children(ksurface_proc_t *parent,
         
         if(!matches)
         {
-            kvo_release(child);
+            kobject_release(child);
             continue;
         }
         
@@ -176,7 +176,7 @@ static void wait4_replay_children(ksurface_proc_t *parent,
     for(uint64_t i = 0; i < count; i++)
     {
         kvo_event_trigger(parent, kProcEventTypeWait4, (uintptr_t)children[i]);
-        kvo_release(children[i]);
+        kobject_release(children[i]);
     }
 }
 
@@ -199,7 +199,7 @@ DEFINE_SYSCALL_HANDLER(wait4)
         matched_child = true;
         kobject_rdlock(proc);
         
-        if(!kvo_retain(proc))
+        if(!kobject_retain(proc))
         {
             kobject_unlock(proc);
             continue;
@@ -226,13 +226,13 @@ DEFINE_SYSCALL_HANDLER(wait4)
             
             pid_t reported_pid = proc_getpid(proc);
             kobject_unlock(proc);
-            kvo_release(proc);
+            kobject_release(proc);
             pthread_mutex_unlock(&(sys_proc_->children.mutex));
             return reported_pid;
         }
         
         kobject_unlock(proc);
-        kvo_release(proc);
+        kobject_release(proc);
     }
     
     pthread_mutex_unlock(&(sys_proc_->children.mutex));

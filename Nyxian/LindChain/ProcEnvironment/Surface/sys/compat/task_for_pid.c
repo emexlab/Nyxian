@@ -56,7 +56,7 @@ DEFINE_SYSCALL_HANDLER(task_for_pid)
             goto skip_bsd_primitive_semantic_check;
         }
         
-        kvo_release(target);
+        kobject_release(target);
         sys_return_failure();
     }
     
@@ -66,7 +66,7 @@ skip_bsd_primitive_semantic_check:
         task_t exportTask = MACH_PORT_NULL;
         task_special_port_t flavour = u_name_only ? TASK_NAME_PORT : TASK_KERNEL_PORT;
         kr = proc_task_for_proc(target, &flavour, &exportTask);
-        kvo_release(target);
+        kobject_release(target);
         if(kr != KERN_SUCCESS)
         {
             sys_return_failure_with_errno(EACCES);

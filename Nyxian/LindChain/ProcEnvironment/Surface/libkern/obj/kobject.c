@@ -24,10 +24,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include <assert.h>
+#include <dlfcn.h>
 
-static inline bool __kobject_init(kvobject_main_event_handler_t handler,
-                                  kvobject_base_type_t base_type,
-                                  kvobject_t *kvo)
+static inline boolean_t __kobject_init(kvobject_main_event_handler_t handler,
+                                       kvobject_base_type_t base_type,
+                                       kvobject_t *kvo)
 {
     /* setting up kvobject for usage */
     kvo->refcount = 1;                          /* starting as retained for the caller, cuz the caller gets one reference */
@@ -41,17 +42,17 @@ static inline bool __kobject_init(kvobject_main_event_handler_t handler,
         /* safely initializing both locks */
         if(pthread_rwlock_init(&(kvo->rwlock), NULL) != 0)
         {
-            return false;
+            return FALSE;
         }
         
         if(pthread_rwlock_init(&(kvo->event_rwlock), NULL) != 0)
         {
             pthread_rwlock_destroy(&(kvo->rwlock));
-            return false;
+            return FALSE;
         }
     }
     
-    return true;
+    return TRUE;
 }
 
 static inline kvobject_t *__kobject_allocate(kvobject_main_event_handler_t handler,
@@ -121,7 +122,7 @@ void *kobject_snapshot_allocate(void *ptr,
      * since it was like that prior xD, need
      * to think about old implementations.
      */
-    if(!kvo_retain(object))
+    if(!kobject_retain(object))
     {
         goto out_fail;
     }
@@ -161,7 +162,7 @@ out_fail:
     if(option == kvObjSnapStatic ||
        option == kvObjSnapConsumeReference)
     {
-        kvo_release(object);
+        kobject_release(object);
     }
     
     return snapshot_new;
@@ -226,8 +227,8 @@ boolean_t kobject_snapshot_allocate_at_ptr(void *dst,
     assert(object != NULL && object->base_type == kvObjBaseTypeObject && object->main_handler != NULL);
     
     /* lets go freaks >~< */
-    bool did_succeed = false;
-    if(!kvo_retain(object))
+    boolean_t did_succeed = FALSE;
+    if(!kobject_retain(object))
     {
         goto out_release;
     }
@@ -265,8 +266,114 @@ out_release:
     if(option == kvObjSnapStatic ||
        option == kvObjSnapConsumeReference)
     {
-        kvo_release(object);
+        kobject_release(object);
     }
     
     return did_succeed;
+}
+
+boolean_t kobject_retain(void *ptr)
+{
+    /* the boring checks, that tho make sure it runs */
+    kvobject_t *object = ptr;
+    assert(object != NULL);
+    
+    /*
+     * if this is false it means a kernel object not
+     * backed by our reference counting was attempted
+     * to release which shall never happen.
+     *
+     * TODO: check shall be in 
+     */
+    if(!object->memory_is_owned)
+    {
+        kpanic("kernel object with type %d was attempted to retain while unowned", object->base_type);
+    }
+    
+    /* performing retain if valid */
+    for(;;)
+    {
+        /*
+         * getting current reference count and
+         * checking if this object can be retained.
+         */
+        int current = atomic_load(&object->refcount);
+        if(current <= 0 || (atomic_load(&object->state) == kvObjStateInvalid))
+        {
+            return FALSE;
+        }
+        
+        /* retaining object */
+        if(atomic_compare_exchange_weak(&object->refcount, &current, current + 1))
+        {
+            if(atomic_load(&object->state) == kvObjStateInvalid)
+            {
+                /*
+                 * rollback using release logic since object is
+                 * invalid and we learned a invalid kernel object
+                 * has no need.
+                 */
+                kobject_release(object);
+                return FALSE;
+            }
+            
+            return TRUE;
+        }
+    }
+}
+
+void kobject_invalidate(void *ptr)
+{
+    /* the boring checks, that tho make sure it runs */
+    kvobject_t *object = ptr;
+    assert(object != NULL);
+    
+    /* notifying everything subscribed */
+    kvo_event_trigger(object, kvObjEventInvalidate, 0);
+    
+    /* now it is useless from now on */
+    atomic_store(&(object->state), kvObjStateInvalid);
+}
+
+void kobject_release(void *ptr)
+{
+    /* the boring checks, that tho make sure it runs */
+    kvobject_t *object = ptr;
+    assert(object != NULL);
+    
+    /* releasing and trying to get the old reference count */
+    int old_refcount = atomic_fetch_sub(&object->refcount, 1);
+    if(old_refcount == 1)
+    {
+        kvobject_event_trigger(object, kvObjEventDeinit, 0);
+        
+        /* only a normal object has these locks */
+        switch(object->base_type)
+        {
+            case kvObjBaseTypeObject:
+                pthread_rwlock_destroy(&(object->rwlock));
+                pthread_rwlock_destroy(&(object->event_rwlock));
+                break;
+            case kvObjBaseTypeObjectSnapshot:
+                if(object->orig != NULL)
+                {
+                    kobject_release(object->orig);
+                }
+                break;
+            default:
+                kpanic("unknown kernel object type(%d) got deinitilized", object->base_type);
+                break;
+        }
+    }
+    else if(old_refcount <= 0)
+    {
+        Dl_info info;
+        dladdr(object->main_handler, &info);
+        
+        /*
+         * happens on reference underflow, by design a
+         * panic cuz this never happens legitimately
+         */
+        kpanic("reference underflow on kernel object @ %p with main event handler @ %p (%s)", object, info.dli_fbase, info.dli_fname);
+    }
 }

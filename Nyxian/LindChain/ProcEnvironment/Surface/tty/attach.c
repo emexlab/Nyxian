@@ -35,7 +35,7 @@ bool tty_proc_event_handler(kvobject_event_type_t type,
         case kvObjEventUnregister:
         {
             ksurface_tty_t *tty = (ksurface_tty_t*)(event->ctx);
-            kvo_release(tty);
+            kobject_release(tty);
             return true;
         }
         default:
@@ -46,13 +46,13 @@ bool tty_proc_event_handler(kvobject_event_type_t type,
 kern_return_t tty_hold_proc(ksurface_proc_t *proc,
                             ksurface_tty_t *tty)
 {
-    if(!kvo_retain(proc))
+    if(!kobject_retain(proc))
     {
         return KERN_FAILURE;
     }
     
     kern_return_t kr = kvo_event_register(proc, 0, tty_proc_event_handler, tty, NULL);
-    kvo_release(proc);
+    kobject_release(proc);
     return kr;
 }
 

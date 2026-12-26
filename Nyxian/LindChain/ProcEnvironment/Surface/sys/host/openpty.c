@@ -60,14 +60,14 @@ DEFINE_SYSCALL_HANDLER(openpty)
     fileport_t slave_port = MACH_PORT_NULL;
     if(fileport_makeport(tty->userspacefd[MASTERFD], &master_port) != 0)
     {
-        kvo_release(tty);
+        kobject_release(tty);
         sys_return_failure_with_errno(EBADF);
     }
     
     if(fileport_makeport(tty->userspacefd[SLAVEFD], &slave_port) != 0)
     {
         mach_port_deallocate(mach_task_self(), master_port);
-        kvo_release(tty);
+        kobject_release(tty);
         sys_return_failure_with_errno(EBADF);
     }
     
@@ -76,7 +76,7 @@ DEFINE_SYSCALL_HANDLER(openpty)
     {
         mach_port_deallocate(mach_task_self(), master_port);
         mach_port_deallocate(mach_task_self(),slave_port);
-        kvo_release(tty);
+        kobject_release(tty);
         sys_return_failure_with_errno(EIO);
     }
     

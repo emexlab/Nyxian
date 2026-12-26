@@ -62,7 +62,7 @@ kern_return_t proc_insert(ksurface_proc_t *proc)
      * that the kvobject is safe for it's entire
      * lifetime in the radix tree.
      */
-    if(!kvo_retain(proc))
+    if(!kobject_retain(proc))
     {
         proc_table_unlock();
         return KERN_FAILURE;
@@ -71,7 +71,7 @@ kern_return_t proc_insert(ksurface_proc_t *proc)
     /* inserting process into radix tree */
     if(radix_insert(&(ksurface->proc_info.tree), proc_getpid(proc), proc) != 0)
     {
-        kvo_release(proc);
+        kobject_release(proc);
         proc_table_unlock();
         return KERN_FAILURE;
     }
