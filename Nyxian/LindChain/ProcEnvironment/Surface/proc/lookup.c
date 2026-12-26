@@ -45,9 +45,9 @@ kern_return_t proc_for_pid(pid_t pid,
      * attempting to retain it and if it doesnt work
      * returning with an error.
      */
-    bool retained = kobject_retain(found);
+    mk_return_t mkr = kobject_retain(found);
     proc_table_unlock();
-    if(!retained)
+    if(mkr != MK_SUCCESS)
     {
         return KERN_FAILURE;
     }
@@ -235,7 +235,7 @@ kern_return_t proc_parent_for_proc(ksurface_proc_t *child,
      */
     pthread_mutex_lock(&(child->children.mutex));
     ksurface_proc_t *strong_parent = child->children.parent;
-    bool success = !(strong_parent == NULL || !kobject_retain(strong_parent));
+    bool success = !(strong_parent == NULL || kobject_retain(strong_parent) != MK_SUCCESS);
     pthread_mutex_unlock(&(child->children.mutex));
     if(success)
     {

@@ -38,8 +38,8 @@
  * as asking processes for their pid is extremely stupid.
  * so we ensure nothing can be tempered.
  */
-static inline bool syscall_get_caller_proc_snapshot(mach_msg_header_t *msg,
-                                                    ksurface_proc_snapshot_t *owned)
+static inline boolean_t __syscall_get_caller_proc_snapshot(mach_msg_header_t *msg,
+                                                           ksurface_proc_snapshot_t *owned)
 {
     /*
      * The XNU kernel gurantees a trailer if asked
@@ -60,7 +60,7 @@ static inline bool syscall_get_caller_proc_snapshot(mach_msg_header_t *msg,
     kern_return_t ret = proc_for_pid_with_pidv(xnu_pid, xnu_pidv, &proc);
     if(ret != KERN_SUCCESS)
     {
-        return NULL;
+        return FALSE;
     }
     
     /*
@@ -68,7 +68,7 @@ static inline bool syscall_get_caller_proc_snapshot(mach_msg_header_t *msg,
      * kvo_snapshot with that configuration consumes the objects
      * reference on failure aswell.
      */
-    return kobject_snapshot_allocate_at_ptr(owned, proc, KOBJECT_SNAPSHOT_FLAVOUR_CONSUME_REFERENCED);
+    return kobject_snapshot_allocate_at_ptr(owned, proc, KOBJECT_SNAPSHOT_FLAVOUR_CONSUME_REFERENCED) == MK_SUCCESS;
 }
 
 /*
@@ -159,7 +159,7 @@ void* syscall_worker(void *ctx)
     /* receive buffer to receive request from guest */
     recv_buffer_t *buffer = NULL;
     
-    ksurface_proc_snapshot_t *proc_snapshot = calloc(1, kobject_size_with_main_handler(GET_KOBJECT_MAIN_EVENT_HANDLER(proc)));
+    ksurface_proc_snapshot_t *proc_snapshot = calloc(1, sizeof(ksurface_proc_t));
     if(proc_snapshot == NULL)
     {
         kpanic("syscall server worker thread died, no memory for proc_snapshot owned memory");
@@ -234,7 +234,7 @@ void* syscall_worker(void *ctx)
          * by just letting it send some pid, that would be
          * fragile and unsecure.
          */
-        if(!syscall_get_caller_proc_snapshot(&(buffer->header), proc_snapshot))
+        if(!__syscall_get_caller_proc_snapshot(&(buffer->header), proc_snapshot))
         {
             /* checking if proc copy is null */
             err = EAGAIN;

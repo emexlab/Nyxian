@@ -46,7 +46,7 @@ boolean_t tty_proc_event_handler(kobject_event_mask_t mask,
 kern_return_t tty_hold_proc(ksurface_proc_t *proc,
                             ksurface_tty_t *tty)
 {
-    if(!kobject_retain(proc))
+    if(kobject_retain(proc) != MK_SUCCESS)
     {
         return KERN_FAILURE;
     }

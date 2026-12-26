@@ -199,20 +199,20 @@ mk_return_t kobject_snapshot_allocate(void *object_ptr, void *object, kobject_sn
 mk_return_t kobject_copy(void *object_ptr, void *object);
 
 /* returns the size of a existing kernel object */
-vm_size_t kobject_size(void *object);
+mk_return_t kobject_size(vm_size_t *size, void *object);
 
 /*
  * returns the size of a kernel object based on
  * a handler.
  */
-vm_size_t kobject_size_with_main_handler(kobject_main_event_handler_t handler);
+mk_return_t kobject_size_with_main_handler(vm_size_t *size, kobject_main_event_handler_t handler);
 
 /*
  * snapshots a kernel object into memory you own.
  *
  * TODO: use mk_return_t in the future
  */
-boolean_t kobject_snapshot_allocate_at_ptr(void *dst, void *object, kobject_snapshot_flavour_t flavour);
+mk_return_t kobject_snapshot_allocate_at_ptr(void *dst, void *object, kobject_snapshot_flavour_t flavour);
 
 /*
  * enters kernel object as reader and locks
@@ -249,7 +249,7 @@ static inline void kobject_unlock(void *object)
  *
  * TODO: use mk_return_t in the future
  */
-boolean_t kobject_retain(void *object);
+mk_return_t kobject_retain(void *object);
 
 /*
  * invalidates a existing kernel object, invalidated
@@ -275,7 +275,7 @@ void kobject_release(void *object);
  *
  * TODO: use mk_return_t in the future
  */
-kern_return_t kobject_event_register(void *object, kobject_event_mask_t mask, kobject_event_handler_t handler, void *context, kobject_event_subscription_t *event_subscription);
+mk_return_t kobject_event_register(void *object, kobject_event_mask_t mask, kobject_event_handler_t handler, void *context, kobject_event_subscription_t *event_subscription);
 
 /*
  * triggers a event on a kernel object, notifies
@@ -283,4 +283,4 @@ kern_return_t kobject_event_register(void *object, kobject_event_mask_t mask, ko
  * ofc. they all get the notification and act
  * uppon it.
  */
-void kobject_event_trigger(void *object, kobject_event_mask_t mask, uint64_t value);
+mk_return_t kobject_event_trigger(void *object, kobject_event_mask_t mask, uint64_t value);

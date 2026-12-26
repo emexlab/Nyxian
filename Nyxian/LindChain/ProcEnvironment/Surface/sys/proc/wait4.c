@@ -103,7 +103,7 @@ boolean_t wait4_proc_event_handler(kobject_event_mask_t mask,
             }
             else if(child->bsd.kp_proc.p_stat == SZOMB)
             {
-                if(!kobject_retain(child))
+                if(kobject_retain(child) != MK_SUCCESS)
                 {
                     kpanic("failed to retain exited child process");
                 }
@@ -154,7 +154,7 @@ static void wait4_replay_children(ksurface_proc_t *parent,
     for(uint64_t i = 0; i < parent->children.children_cnt && count < CHILD_PROC_MAX; i++)
     {
         ksurface_proc_t *child = parent->children.children[i];
-        if(!kobject_retain(child))
+        if(kobject_retain(child) != MK_SUCCESS)
         {
             continue;
         }
@@ -199,7 +199,7 @@ DEFINE_SYSCALL_HANDLER(wait4)
         matched_child = true;
         kobject_rdlock(proc);
         
-        if(!kobject_retain(proc))
+        if(kobject_retain(proc) != MK_SUCCESS)
         {
             kobject_unlock(proc);
             continue;

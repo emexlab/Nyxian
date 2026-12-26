@@ -116,7 +116,7 @@ void proc_list_radix_walker_callback(uint64_t ident,
      * first retaining the process item in iteration
      * so it can be safely accessed.
      */
-    if(!kobject_retain(proc))
+    if(kobject_retain(proc) != MK_SUCCESS)
     {
         /* continue */
         return;
@@ -150,7 +150,7 @@ static void proc_pgrp_lookup_callback(uint64_t ident,
     proc_pgrp_lookup_ctx_t *lookup = ctx;
     ksurface_proc_t *proc = value;
     
-    if(lookup->found || !kobject_retain(proc))
+    if(lookup->found || kobject_retain(proc) != MK_SUCCESS)
     {
         return;
     }

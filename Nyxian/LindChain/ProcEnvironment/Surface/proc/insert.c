@@ -62,7 +62,7 @@ kern_return_t proc_insert(ksurface_proc_t *proc)
      * that the kvobject is safe for it's entire
      * lifetime in the radix tree.
      */
-    if(!kobject_retain(proc))
+    if(kobject_retain(proc) != MK_SUCCESS)
     {
         proc_table_unlock();
         return KERN_FAILURE;

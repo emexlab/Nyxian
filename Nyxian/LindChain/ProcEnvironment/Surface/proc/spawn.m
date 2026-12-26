@@ -121,7 +121,7 @@ LIBKERN_DEFINE_PATCHABLE(kern_return_t, proc_spawn, (ksurface_proc_t *parent,
      * and the child who their parent is
      * and create a reference contract.
      */
-    if(!kobject_retain(parent))
+    if(kobject_retain(parent) != MK_SUCCESS)
     {
         goto out_parent_contract_retain_failed;
     }
@@ -133,7 +133,7 @@ LIBKERN_DEFINE_PATCHABLE(kern_return_t, proc_spawn, (ksurface_proc_t *parent,
      * of child processes per process.
      */
     if(parent->children.children_cnt >= CHILD_PROC_MAX ||
-       !kobject_retain(child_new))
+       kobject_retain(child_new) != MK_SUCCESS)
     {
         pthread_mutex_unlock(&(parent->children.mutex));
         kobject_release(child_new);
@@ -195,7 +195,7 @@ static inline kern_return_t proc_reap_nolock(ksurface_proc_t *proc)
     assert(proc != NULL && proc != kernel_proc_);
     
     /* retain process that wants to exit */
-    if(!kobject_retain(proc))
+    if(kobject_retain(proc) != MK_SUCCESS)
     {
         return KERN_FAILURE;
     }
@@ -211,7 +211,7 @@ static inline kern_return_t proc_reap_nolock(ksurface_proc_t *proc)
         ksurface_proc_t *child = proc->children.children[idx];
         
         /* retaining child */
-        if(!kobject_retain(child))
+        if(kobject_retain(child) != MK_SUCCESS)
         {
             /* in case we cannot retain the child, we skip the child */
             continue;
@@ -238,7 +238,7 @@ static inline kern_return_t proc_reap_nolock(ksurface_proc_t *proc)
     if(parent != NULL)
     {
         /* retaining the parent */
-        if(!kobject_retain(parent))
+        if(kobject_retain(parent) != MK_SUCCESS)
         {
             /* releasing child */
             kobject_release(proc);
@@ -314,7 +314,7 @@ kern_return_t proc_zombify(ksurface_proc_t *proc)
     assert(proc != NULL && proc != kernel_proc_);
     
     /* retain process that wants to be zombified */
-    if(!kobject_retain(proc))
+    if(kobject_retain(proc) != MK_SUCCESS)
     {
         return KERN_FAILURE;
     }
@@ -329,7 +329,7 @@ kern_return_t proc_zombify(ksurface_proc_t *proc)
         ksurface_proc_t *child = proc->children.children[idx];
         
         /* retaining child */
-        if(!kobject_retain(child))
+        if(kobject_retain(child) != MK_SUCCESS)
         {
             /* in case we cannot retain the child, we skip the child */
             continue;

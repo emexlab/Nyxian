@@ -60,9 +60,9 @@ kern_return_t tty_for_port(fileport_t port,
      * attempting to retain it and if it doesnt work
      * returning with an error.
      */
-    bool retained = kobject_retain(found);
+    mk_return_t mkr = kobject_retain(found);
     tty_table_unlock();
-    if(!retained)
+    if(mkr != MK_SUCCESS)
     {
         return KERN_FAILURE;
     }

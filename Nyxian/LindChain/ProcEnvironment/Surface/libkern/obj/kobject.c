@@ -142,7 +142,7 @@ mk_return_t kobject_snapshot_allocate(void *object_ptr,
      * to think about old implementations.
      */
     mk_return_t mkr;
-    if(!kobject_retain(object))
+    if(kobject_retain(object) != MK_SUCCESS)
     {
         mkr = MK_FAILURE;
         goto out_fail;
@@ -242,30 +242,43 @@ mk_return_t kobject_copy(void *object_ptr,
     return MK_SUCCESS;
 }
 
-vm_size_t kobject_size(void *ptr)
+mk_return_t kobject_size(vm_size_t *size,
+                         void *ptr)
 {
     kobject_t object = ptr;
-    return (vm_size_t)object->main_handler(NULL, KOBJECT_EVENT_INIT, 0);
+    if(size == NULL || object == NULL)
+    {
+        return MK_INVALID_ARGUMENT;
+    }
+    *size = (vm_size_t)object->main_handler(NULL, KOBJECT_EVENT_INIT, 0);
+    return MK_SUCCESS;
 }
 
-vm_size_t kobject_size_with_main_handler(kobject_main_event_handler_t handler)
+mk_return_t kobject_size_with_main_handler(vm_size_t *size,
+                                           kobject_main_event_handler_t handler)
 {
-    assert(handler != NULL);
-    return (vm_size_t)handler(NULL, KOBJECT_EVENT_INIT, 0);
+    if(size == NULL || handler == NULL)
+    {
+        return MK_INVALID_ARGUMENT;
+    }
+
+    *size = (vm_size_t)handler(NULL, KOBJECT_EVENT_INIT, 0);
+    return MK_SUCCESS;
 }
 
-boolean_t kobject_snapshot_allocate_at_ptr(void *dst,
-                                           void *ptr,
-                                           kobject_snapshot_flavour_t flavour)
+mk_return_t kobject_snapshot_allocate_at_ptr(void *dst,
+                                             void *ptr,
+                                             kobject_snapshot_flavour_t flavour)
 {
     /* the boring checks, that tho make sure it runs */
     kobject_t object = ptr;
     assert(object != NULL && object->base_type == KOBJECT_BASE_TYPE_OBJECT && object->main_handler != NULL);
     
     /* lets go freaks >~< */
-    boolean_t did_succeed = FALSE;
-    if(!kobject_retain(object))
+    mk_return_t mkr;
+    if(kobject_retain(object) != MK_SUCCESS)
     {
+        mkr = MK_FAILURE;
         goto out_release;
     }
     
@@ -280,7 +293,8 @@ boolean_t kobject_snapshot_allocate_at_ptr(void *dst,
     bzero(dst, (size_t)object->main_handler(NULL, KOBJECT_EVENT_INIT, 0));
     if(!__kobject_init(object->main_handler, KOBJECT_BASE_TYPE_SNAPSHOT, (kobject_t)dst))
     {
-        /* didnt initialize :c */
+        /* didn't initialize :c */
+        mkr = MK_FAILURE;
         goto out_unlock;
     }
     
@@ -293,7 +307,14 @@ boolean_t kobject_snapshot_allocate_at_ptr(void *dst,
     
     /* preparing stack array */
     kobject_t koarr[2] = { (kobject_t)dst, object };
-    did_succeed = ((kobject_t)object)->main_handler(koarr, KOBJECT_EVENT_SNAPSHOT, 0) == 0;
+    if(((kobject_t)object)->main_handler(koarr, KOBJECT_EVENT_SNAPSHOT, 0) != 0)
+    {
+        mkr = MK_FAILURE;
+        goto out_unlock;
+    }
+    
+    /* yay =3 */
+    mkr = MK_SUCCESS;
     
 out_unlock:
     kobject_unlock(object);
@@ -305,14 +326,17 @@ out_release:
         kobject_release(object);
     }
     
-    return did_succeed;
+    return mkr;
 }
 
-boolean_t kobject_retain(void *ptr)
+mk_return_t kobject_retain(void *ptr)
 {
     /* the boring checks, that tho make sure it runs */
     kobject_t object = ptr;
-    assert(object != NULL);
+    if(object == NULL)
+    {
+        return MK_INVALID_ARGUMENT;
+    }
     
     /*
      * if this is false it means a kernel object not
@@ -336,7 +360,7 @@ boolean_t kobject_retain(void *ptr)
         int current = atomic_load(&object->refcount);
         if(current <= 0 || (atomic_load(&object->state) == KOBJECT_STATE_INVALID))
         {
-            return FALSE;
+            return MK_NO_ACCESS;
         }
         
         /* retaining object */
@@ -350,10 +374,10 @@ boolean_t kobject_retain(void *ptr)
                  * has no need.
                  */
                 kobject_release(object);
-                return FALSE;
+                return MK_NO_ACCESS;
             }
             
-            return TRUE;
+            return MK_SUCCESS;
         }
     }
 }
@@ -414,24 +438,24 @@ void kobject_release(void *ptr)
     }
 }
 
-kern_return_t kobject_event_register(void *ptr,
-                                     kobject_event_mask_t mask,
-                                     kobject_event_handler_t handler,
-                                     void *context,
-                                     kobject_event_subscription_t *event_subscription)
+mk_return_t kobject_event_register(void *ptr,
+                                   kobject_event_mask_t mask,
+                                   kobject_event_handler_t handler,
+                                   void *context,
+                                   kobject_event_subscription_t *event_subscription)
 {
     /* the boring checks, that tho make sure it runs */
     kobject_t object = ptr;
     if(object == NULL || handler == NULL || object->base_type == KOBJECT_BASE_TYPE_SNAPSHOT)
     {
-        return KERN_INVALID_ARGUMENT;
+        return MK_INVALID_ARGUMENT;
     }
     
     /* find last event */
     if(object->event_subscription_count >= KOBJECT_EVENT_SUBSCRIPTION_MAX)
     {
         PTHREAD_RWLOCK_DEBUG_IMP_UNLOCK(&(object->event_subscription_rwlock));
-        return KERN_NO_SPACE;
+        return MK_NO_SPACE;
     }
     
     /* allocating new event subscription */
@@ -439,7 +463,7 @@ kern_return_t kobject_event_register(void *ptr,
     if(event_subscription_new == NULL)
     {
         PTHREAD_RWLOCK_DEBUG_IMP_UNLOCK(&(object->event_subscription_rwlock));
-        return KERN_RESOURCE_SHORTAGE;
+        return MK_RESOURCE_SHORTAGE;
     }
     
     /* setting mutex */
@@ -447,7 +471,7 @@ kern_return_t kobject_event_register(void *ptr,
     {
         PTHREAD_RWLOCK_DEBUG_IMP_UNLOCK(&(object->event_subscription_rwlock));
         free(event_subscription_new);
-        return KERN_FAILURE;
+        return MK_FAILURE;
     }
     
     /* setting properties */
@@ -474,21 +498,18 @@ kern_return_t kobject_event_register(void *ptr,
         *event_subscription = event_subscription_new;
     }
     
-    return KERN_SUCCESS;
+    return MK_SUCCESS;
 }
 
-void kobject_event_trigger(void *ptr,
-                           kobject_event_mask_t mask,
-                           uint64_t value)
+mk_return_t kobject_event_trigger(void *ptr,
+                                  kobject_event_mask_t mask,
+                                  uint64_t value)
 {
     /* the boring checks, that tho make sure it runs */
     kobject_t object = ptr;
-    assert(object != NULL && (mask & (KOBJECT_EVENT_COPY | KOBJECT_EVENT_UNREGISTER)) == 0);
-    
-    /* sanity checking object type */
-    if(object->base_type != KOBJECT_BASE_TYPE_OBJECT)
+    if(object == NULL || (mask & (KOBJECT_EVENT_COPY | KOBJECT_EVENT_UNREGISTER)) != 0 || object->base_type != KOBJECT_BASE_TYPE_OBJECT)
     {
-        return;
+        return MK_INVALID_ARGUMENT;
     }
     
     /* the main event handler shall always be called */
@@ -552,4 +573,6 @@ void kobject_event_trigger(void *ptr,
     }
     
     PTHREAD_RWLOCK_DEBUG_IMP_UNLOCK(&(object->event_subscription_rwlock));
+    
+    return MK_SUCCESS;
 }
