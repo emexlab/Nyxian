@@ -867,8 +867,8 @@ private func otherSlotName(_ name: String) -> String {
 }
 
 private func activeSlotName() -> String {
-    let stored = UserDefaults.standard.string(forKey: activeSlotKey) ?? "A"
-    let name = slotNames.contains(stored) ? stored : "A"
+    let stored = UserDefaults.standard.string(forKey: activeSlotKey) ?? "Super"
+    let name = slotNames.contains(stored) ? stored : "Super"
     if UserDefaults.standard.string(forKey: activeSlotKey) == nil,
        !slotIsFlashed(name) && slotIsFlashed(otherSlotName(name)) {
         return otherSlotName(name)
