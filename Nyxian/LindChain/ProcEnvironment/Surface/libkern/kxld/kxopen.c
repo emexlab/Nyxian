@@ -110,8 +110,8 @@ LIBKERN_DEFINE_PATCHABLE(kern_return_t, kxopen_with_fd, (int fd,
         goto out_failure;
     }
     
-    kxld_image_info_t *image_info = kobject_allocate(GET_KOBJECT_MAIN_EVENT_HANDLER(kxld_image));
-    if(image_info == NULL)
+    kxld_image_info_t *image_info = NULL;
+    if(kobject_allocate(&image_info, GET_KOBJECT_MAIN_EVENT_HANDLER(kxld_image)) != MK_SUCCESS)
     {
         LCUnmapMachO(machO);
         goto out_failure;

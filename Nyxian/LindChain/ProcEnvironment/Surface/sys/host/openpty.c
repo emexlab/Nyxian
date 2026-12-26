@@ -30,8 +30,8 @@
 
 DEFINE_SYSCALL_HANDLER(openpty)
 {
-    ksurface_tty_t *tty = kobject_allocate(GET_KOBJECT_MAIN_EVENT_HANDLER(tty));
-    if(tty == NULL)
+    ksurface_tty_t *tty = NULL;
+    if(kobject_allocate(&tty, GET_KOBJECT_MAIN_EVENT_HANDLER(tty)) != MK_SUCCESS)
     {
         sys_return_failure_with_errno(ENOMEM);
     }

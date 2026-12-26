@@ -40,8 +40,8 @@ LIBKERN_DEFINE_PATCHABLE(kern_return_t, proc_spawn, (ksurface_proc_t *parent,
 {
     assert(parent != NULL && child != NULL && identity != NULL);
     
-    ksurface_proc_t *child_new = kobject_copy(parent);
-    if(child_new == NULL)
+    ksurface_proc_t *child_new = NULL;
+    if(kobject_copy(&child_new, parent) != MK_SUCCESS)
     {
         return KERN_FAILURE;
     }

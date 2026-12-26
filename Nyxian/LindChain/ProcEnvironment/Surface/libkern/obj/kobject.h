@@ -26,6 +26,7 @@
 #include <pthread.h>
 #include <mach/mach.h>
 #include <LindChain/ProcEnvironment/Surface/lock.h>
+#include <LindChain/ProcEnvironment/Surface/libkern/mk_return.h>
 
 /*
  * limited, because otherwise a attacker could abuse this
@@ -165,7 +166,7 @@ typedef struct kobject_header {
  * lifetime is controlled by calling kobject_retain and
  * kobject_release on it.
  */
-void *kobject_allocate(kobject_main_event_handler_t handler);
+mk_return_t kobject_allocate(void *object_ptr, kobject_main_event_handler_t handler);
 
 /*
  * allocates a new snapshot from a existing kernel object
@@ -181,7 +182,7 @@ void *kobject_allocate(kobject_main_event_handler_t handler);
  * some object's may not support being snapshotted. so sometimes
  * this API can return NULL or panic the kernel.
  */
-void *kobject_snapshot_allocate(void *object, kobject_snapshot_flavour_t flavour);
+mk_return_t kobject_snapshot_allocate(void *object_ptr, void *object, kobject_snapshot_flavour_t flavour);
 
 /*
  * copies a existing kernel object into new backing memory
@@ -195,7 +196,7 @@ void *kobject_snapshot_allocate(void *object, kobject_snapshot_flavour_t flavour
  * some object's may not support being copied. so sometimes
  * this API can return NULL or panic the kernel.
  */
-void *kobject_copy(void *object);
+mk_return_t kobject_copy(void *object_ptr, void *object);
 
 /* returns the size of a existing kernel object */
 vm_size_t kobject_size(void *object);

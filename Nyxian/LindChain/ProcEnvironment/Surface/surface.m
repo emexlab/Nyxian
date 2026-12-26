@@ -220,8 +220,8 @@ static inline void ksurface_kinit_kproc(void)
      * exists and can aquire for example
      * a task name right to Nyxian.
      */
-    ksurface_proc_t *kproc = kobject_allocate(GET_KOBJECT_MAIN_EVENT_HANDLER(proc));
-    if(kproc == NULL)
+    ksurface_proc_t *kproc = NULL;
+    if(kobject_allocate(&kproc, GET_KOBJECT_MAIN_EVENT_HANDLER(proc)) != MK_SUCCESS)
     {
         /* shall never happen */
         kpanic("got NULL kernel process");

@@ -32,8 +32,8 @@ kern_return_t kxopen_pseudo(const char *identifier,
         return KERN_INVALID_ARGUMENT;
     }
     
-    kxld_image_info_t *image_info = kobject_allocate(GET_KOBJECT_MAIN_EVENT_HANDLER(kxld_image));
-    if(image_info == NULL)
+    kxld_image_info_t *image_info = NULL;
+    if(kobject_allocate(&image_info, GET_KOBJECT_MAIN_EVENT_HANDLER(kxld_image)) != MK_SUCCESS)
     {
         return KERN_RESOURCE_SHORTAGE;
     }

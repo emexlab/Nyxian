@@ -95,14 +95,18 @@ static inline kobject_t __kobject_allocate(kobject_main_event_handler_t handler,
     return object_new;
 }
 
-void *kobject_allocate(kobject_main_event_handler_t handler)
+mk_return_t kobject_allocate(void *object_ptr,
+                             kobject_main_event_handler_t handler)
 {
-    assert(handler != NULL);
+    if(handler == NULL || object_ptr == NULL)
+    {
+        return MK_INVALID_ARGUMENT;
+    }
     
     kobject_t object_new = __kobject_allocate(handler, KOBJECT_BASE_TYPE_OBJECT);
     if(object_new == NULL)
     {
-        return NULL;
+        return MK_NO_SPACE;
     }
     
     /* checking init handler and executing if nonnull */
@@ -111,28 +115,36 @@ void *kobject_allocate(kobject_main_event_handler_t handler)
         pthread_rwlock_destroy(&(object_new->rwlock));
         pthread_rwlock_destroy(&(object_new->event_subscription_rwlock));
         free(object_new);
-        return NULL;
+        return MK_FAILURE;
     }
     
-    /* returning da object */
-    return object_new;
+    /* exporting the object >.< */
+    *((kobject_t*)object_ptr) = object_new;
+    
+    return MK_SUCCESS;
 }
 
-void *kobject_snapshot_allocate(void *ptr,
-                                kobject_snapshot_flavour_t flavour)
+mk_return_t kobject_snapshot_allocate(void *object_ptr,
+                                      void *ptr,
+                                      kobject_snapshot_flavour_t flavour)
 {
     /* the boring checks, that tho make sure it runs */
     kobject_t object = ptr;
     kobject_t snapshot_new = NULL;
-    assert(object != NULL && object->base_type == KOBJECT_BASE_TYPE_OBJECT && object->main_handler != NULL);
+    if(object == NULL || object->base_type != KOBJECT_BASE_TYPE_OBJECT || object->main_handler == NULL)
+    {
+        return MK_INVALID_ARGUMENT;
+    }
     
     /*
      * we need to retain the object to snapshot
      * since it was like that prior xD, need
      * to think about old implementations.
      */
+    mk_return_t mkr;
     if(!kobject_retain(object))
     {
+        mkr = MK_FAILURE;
         goto out_fail;
     }
     
@@ -146,6 +158,7 @@ void *kobject_snapshot_allocate(void *ptr,
     snapshot_new = __kobject_allocate(object->main_handler, KOBJECT_BASE_TYPE_SNAPSHOT);
     if(snapshot_new == NULL)
     {
+        mkr = MK_RESOURCE_SHORTAGE;
         goto out_unlock;
     }
     
@@ -168,6 +181,10 @@ void *kobject_snapshot_allocate(void *ptr,
         snapshot_new = NULL;
     }
     
+    /* exporting the object */
+    *((kobject_t*)object_ptr) = snapshot_new;
+    mkr = MK_SUCCESS;
+    
 out_unlock:
     kobject_unlock(object);
 out_fail:
@@ -178,14 +195,18 @@ out_fail:
         kobject_release(object);
     }
     
-    return snapshot_new;
+    return mkr;
 }
 
-void *kobject_copy(void *ptr)
+mk_return_t kobject_copy(void *object_ptr,
+                         void *ptr)
 {
     /* the boring checks, that tho make sure it runs */
     kobject_t object = ptr;
-    assert(object != NULL && object->base_type == KOBJECT_BASE_TYPE_OBJECT && object->main_handler != NULL);
+    if(object == NULL || object->base_type != KOBJECT_BASE_TYPE_OBJECT || object->main_handler == NULL)
+    {
+        return MK_INVALID_ARGUMENT;
+    }
     
     /* self explainatory */
     kobject_rdlock(object);
@@ -197,7 +218,8 @@ void *kobject_copy(void *ptr)
     kobject_t object_new = __kobject_allocate(object->main_handler, KOBJECT_BASE_TYPE_OBJECT);
     if(object_new == NULL)
     {
-        goto out_unlock;
+        kobject_unlock(object);
+        return MK_RESOURCE_SHORTAGE;
     }
     
     /*
@@ -208,15 +230,16 @@ void *kobject_copy(void *ptr)
     kobject_t koarr[2] = { object_new, object };
     if(object_new->main_handler(koarr, KOBJECT_EVENT_COPY, 0) != 0)
     {
+        kobject_unlock(object);
         pthread_rwlock_destroy(&(object_new->rwlock));
         pthread_rwlock_destroy(&(object_new->event_subscription_rwlock));
         free(object_new);
-        object_new = NULL;
+        return MK_FAILURE;
     }
     
-out_unlock:
-    kobject_unlock(object_new);
-    return object_new;
+    kobject_unlock(object);
+    *((kobject_t*)object_ptr) = object_new;
+    return MK_SUCCESS;
 }
 
 vm_size_t kobject_size(void *ptr)
