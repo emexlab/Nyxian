@@ -283,6 +283,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		8FEA12EA30E10C350096A03C /* CopyFiles */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "include/$(PRODUCT_NAME)";
+			dstSubfolderSpec = 16;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		8FF32DEB3036F59E00C46FE4 /* CopyFiles */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -349,6 +358,7 @@
 		8F75DDAE306343D6004D9A49 /* SuperSlot.dylib */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = SuperSlot.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
 		8FB3C1EA3031450500DB3ABC /* ksurface_config.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ksurface_config.h; sourceTree = "<group>"; };
 		8FDD845C305C4E9200949118 /* libBroadpatch.dylib */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libBroadpatch.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
+		8FEA12EC30E10C350096A03C /* libemex64aarch64mixer.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libemex64aarch64mixer.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		8FF32DED3036F59E00C46FE4 /* libHWHook.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libHWHook.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		8FF346DD3039AA7000C46FE4 /* ksurface_abi.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ksurface_abi.h; sourceTree = "<group>"; };
 		8FF647C63054E61900E1E610 /* bootstrapd.dylib */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = bootstrapd.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -1096,6 +1106,15 @@
 			);
 			target = 8FDD845B305C4E9200949118 /* Broadpatch */;
 		};
+		8FEA12FB30E10C380096A03C /* Exceptions for "Frameworks" folder in "emex64aarch64mixer" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				emex64aarch64mixer/core.c,
+				emex64aarch64mixer/ncall.S,
+				emex64aarch64mixer/opcode.c,
+			);
+			target = 8FEA12EB30E10C350096A03C /* emex64aarch64mixer */;
+		};
 		8FF32E1A3036F5F500C46FE4 /* Exceptions for "Frameworks" folder in "HWHook" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -1204,6 +1223,7 @@
 				8F253171309A29E10058F953 /* Exceptions for "Frameworks" folder in "SuperSlot" target */,
 				8F2525413096F2430058F953 /* Exceptions for "Frameworks" folder in "librecoveryksurface" target */,
 				8F252B003096F5200058F953 /* Exceptions for "Frameworks" folder in "librecoveryrtpatch" target */,
+				8FEA12FB30E10C380096A03C /* Exceptions for "Frameworks" folder in "emex64aarch64mixer" target */,
 			);
 			path = Frameworks;
 			sourceTree = "<group>";
@@ -1325,6 +1345,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		8FEA12E930E10C350096A03C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		8FF32DEA3036F59E00C46FE4 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -1404,6 +1431,7 @@
 				8F2525373096F2100058F953 /* librecoveryksurface.dylib */,
 				8F2525703096F3F40058F953 /* librecoveryrtpatch.dylib */,
 				8F2530D3309A15BE0058F953 /* LiveProcessLegacy.framework */,
+				8FEA12EC30E10C350096A03C /* libemex64aarch64mixer.a */,
 			);
 			sourceTree = "<group>";
 		};
@@ -1631,6 +1659,25 @@
 			productReference = 8FDD845C305C4E9200949118 /* libBroadpatch.dylib */;
 			productType = "com.apple.product-type.library.static";
 		};
+		8FEA12EB30E10C350096A03C /* emex64aarch64mixer */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8FEA12F530E10C350096A03C /* Build configuration list for PBXNativeTarget "emex64aarch64mixer" */;
+			buildPhases = (
+				8FEA12E830E10C350096A03C /* Sources */,
+				8FEA12E930E10C350096A03C /* Frameworks */,
+				8FEA12EA30E10C350096A03C /* CopyFiles */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = emex64aarch64mixer;
+			packageProductDependencies = (
+			);
+			productName = emex64aarch64mixer;
+			productReference = 8FEA12EC30E10C350096A03C /* libemex64aarch64mixer.a */;
+			productType = "com.apple.product-type.library.static";
+		};
 		8FF32DEC3036F59E00C46FE4 /* HWHook */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 8FF32DF43036F59E00C46FE4 /* Build configuration list for PBXNativeTarget "HWHook" */;
@@ -1769,6 +1816,9 @@
 					8FDD845B305C4E9200949118 = {
 						CreatedOnToolsVersion = 27.0;
 					};
+					8FEA12EB30E10C350096A03C = {
+						CreatedOnToolsVersion = 27.0;
+					};
 					8FF32DEC3036F59E00C46FE4 = {
 						CreatedOnToolsVersion = 27.0;
 					};
@@ -1816,6 +1866,7 @@
 				8FF647BF3054E61900E1E610 /* bootstrapd */,
 				8FF648073056786A00E1E610 /* MobileDevelopmentService */,
 				79AA11BB2F7FFE24002FEAF2 /* nxtool */,
+				8FEA12EB30E10C350096A03C /* emex64aarch64mixer */,
 			);
 		};
 /* End PBXProject section */
@@ -1939,6 +1990,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		8FDD8458305C4E9200949118 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8FEA12E830E10C350096A03C /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -2823,6 +2881,32 @@
 			};
 			name = Release;
 		};
+		8FEA12F230E10C350096A03C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = L4A6CKH3TV;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				OTHER_LDFLAGS = "-ObjC";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		8FEA12F330E10C350096A03C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = L4A6CKH3TV;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				OTHER_LDFLAGS = "-ObjC";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		8FF32DF53036F59E00C46FE4 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -3444,6 +3528,15 @@
 			buildConfigurations = (
 				8FDD8464305C4E9200949118 /* Debug */,
 				8FDD8465305C4E9200949118 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		8FEA12F530E10C350096A03C /* Build configuration list for PBXNativeTarget "emex64aarch64mixer" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8FEA12F230E10C350096A03C /* Debug */,
+				8FEA12F330E10C350096A03C /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
