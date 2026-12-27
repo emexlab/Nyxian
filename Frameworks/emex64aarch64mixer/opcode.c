@@ -232,60 +232,73 @@ void e64pop(e64core_t core)
     }
 }
 
+static inline uint64_t __e64_load_unsigned(uintptr_t addr,
+                                           size_t n)
+{
+    /*
+     * from the address we need to strip
+     * away aarch64 tag's.
+     */
+    addr &= E64_ADDRESS_MASK;
+    
+    /* the load it self */
+    uint64_t value;
+    memcpy(&value, (const void *)addr, n);
+    return value;
+}
+
 void e64ldb(e64core_t core)
 {
-    uint64_t **param = core->op.param;
-    uint8_t value;
-    memcpy(&value, (const void *)(uintptr_t)*param[1], sizeof(value));
-    *param[0] = value;
+    *core->op.param[0] = __e64_load_unsigned(*core->op.param[1], sizeof(uint8_t));
 }
 
 void e64ldw(e64core_t core)
 {
-    uint64_t **param = core->op.param;
-    uint16_t value;
-    memcpy(&value, (const void *)(uintptr_t)*param[1], sizeof(value));
-    *param[0] = value;
+    *core->op.param[0] = __e64_load_unsigned(*core->op.param[1], sizeof(uint16_t));
 }
 
 void e64ldd(e64core_t core)
 {
-    uint64_t **param = core->op.param;
-    uint32_t value;
-    memcpy(&value, (const void *)(uintptr_t)*param[1], sizeof(value));
-    *param[0] = value;
+    *core->op.param[0] = __e64_load_unsigned(*core->op.param[1], sizeof(uint32_t));
 }
 
 void e64ldq(e64core_t core)
 {
-    uint64_t **param = core->op.param;
-    uint64_t value;
-    memcpy(&value, (const void *)(uintptr_t)*param[1], sizeof(value));
-    *param[0] = value;
+    *core->op.param[0] = __e64_load_unsigned(*core->op.param[1], sizeof(uint64_t));
+}
+
+static inline void __e64_store_unsigned(uintptr_t addr,
+                                        uint64_t value,
+                                        size_t n)
+{
+    /*
+     * from the address we need to strip
+     * away aarch64 tag's.
+     */
+    addr &= E64_ADDRESS_MASK;
+    
+    /* the store it self */
+    memcpy((void*)addr, (void*)&value, n);
 }
 
 void e64stb(e64core_t core)
 {
-    uint64_t **param = core->op.param;
-    memcpy((void *)(uintptr_t)*param[0], param[1], sizeof(uint8_t));
+    __e64_store_unsigned(*core->op.param[0], *core->op.param[1], sizeof(uint8_t));
 }
 
 void e64stw(e64core_t core)
 {
-    uint64_t **param = core->op.param;
-    memcpy((void *)(uintptr_t)*param[0], param[1], sizeof(uint16_t));
+    __e64_store_unsigned(*core->op.param[0], *core->op.param[1], sizeof(uint16_t));
 }
 
 void e64std(e64core_t core)
 {
-    uint64_t **param = core->op.param;
-    memcpy((void *)(uintptr_t)*param[0], param[1], sizeof(uint32_t));
+    __e64_store_unsigned(*core->op.param[0], *core->op.param[1], sizeof(uint32_t));
 }
 
 void e64stq(e64core_t core)
 {
-    uint64_t **param = core->op.param;
-    memcpy((void *)(uintptr_t)*param[0], param[1], sizeof(uint64_t));
+    __e64_store_unsigned(*core->op.param[0], *core->op.param[1], sizeof(uint64_t));
 }
 
 void e64clr(e64core_t core)
