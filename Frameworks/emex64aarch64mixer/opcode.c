@@ -181,8 +181,7 @@ void e64nop(e64core_t core)
 
 void e64brk(e64core_t core)
 {
-    fprintf(stderr, "libe64aarch64mixer: breakpoint instruction is only available on a true emex64 emulator.");
-    exit(0);
+    __builtin_trap();
 }
 
 void e64mov(e64core_t core)
@@ -329,16 +328,28 @@ void e64cswp(e64core_t core)
 
 void e64xchg(e64core_t core)
 {
-    /* TODO: need atomics for the future */
-    fprintf(stderr, "libe64aarch64mixer: atomic instructions are only available on a true emex64 emulator.");
-    exit(0);
+    uint64_t **p = core->op.param;
+    uint64_t value = *p[1];
+    __asm__ volatile(
+        "swpal %x0, %x0, [%x1]"
+        : "+&r"(value)
+        : "r"(*p[0])
+        : "memory"
+    );
+    *p[1] = value;
 }
 
 void e64cas(e64core_t core)
 {
-    /* TODO: need atomics for the future */
-    fprintf(stderr, "libe64aarch64mixer: atomic instructions are only available on a true emex64 emulator.");
-    exit(0);
+    uint64_t **p = core->op.param;
+    uint64_t expected = *p[1];
+    __asm__ volatile(
+        "casal %x0, %x1, [%x2]"
+        : "+&r"(expected)
+        : "r"(*p[2]), "r"(*p[0])
+        : "memory"
+    );
+    *p[1] = expected;
 }
 
 void e64clar(e64core_t core)
@@ -442,72 +453,140 @@ void e64ldsd(e64core_t core)
 
 void e64ldadd(e64core_t core)
 {
-    /* TODO: need atomics for the future */
-    fprintf(stderr, "libe64aarch64mixer: atomic instructions are only available on a true emex64 emulator.");
-    exit(0);
+    uint64_t **p = core->op.param;
+    uint64_t old;
+    __asm__ volatile(
+        "ldaddal %x1, %x0, [%x2]"
+        : "=&r"(old)
+        : "r"(*p[2]), "r"(*p[1])
+        : "memory"
+    );
+    *p[0] = old;
 }
 
 void e64ldand(e64core_t core)
 {
-    /* TODO: need atomics for the future */
-    fprintf(stderr, "libe64aarch64mixer: atomic instructions are only available on a true emex64 emulator.");
-    exit(0);
+    uint64_t **p = core->op.param;
+    uint64_t old;
+    __asm__ volatile(
+        "ldclral %x1, %x0, [%x2]"
+        : "=&r"(old)
+        : "r"(~*p[2]), "r"(*p[1])
+        : "memory"
+    );
+    *p[0] = old;
 }
 
 void e64ldor(e64core_t core)
 {
-    /* TODO: need atomics for the future */
-    fprintf(stderr, "libe64aarch64mixer: atomic instructions are only available on a true emex64 emulator.");
-    exit(0);
+    uint64_t **p = core->op.param;
+    uint64_t old;
+    __asm__ volatile(
+        "ldsetal %x1, %x0, [%x2]"
+        : "=&r"(old)
+        : "r"(*p[2]), "r"(*p[1])
+        : "memory"
+    );
+    *p[0] = old;
 }
 
 void e64ldxor(e64core_t core)
 {
-    /* TODO: need atomics for the future */
-    fprintf(stderr, "libe64aarch64mixer: atomic instructions are only available on a true emex64 emulator.");
-    exit(0);
+    uint64_t **p = core->op.param;
+    uint64_t old;
+    __asm__ volatile(
+        "ldeoral %x1, %x0, [%x2]"
+        : "=&r"(old)
+        : "r"(*p[2]), "r"(*p[1])
+        : "memory"
+    );
+    *p[0] = old;
 }
 
 void e64ldswpadd(e64core_t core)
 {
-    /* TODO: need atomics for the future */
-    fprintf(stderr, "libe64aarch64mixer: atomic instructions are only available on a true emex64 emulator.");
-    exit(0);
+    uint64_t **p = core->op.param;
+    uint64_t value = *p[1];
+    __asm__ volatile(
+        "ldaddal %x0, %x0, [%x1]"
+        : "+&r"(value)
+        : "r"(*p[0])
+        : "memory"
+    );
+    *p[1] = value;
 }
 
 void e64ldaddd(e64core_t core)
 {
-    /* TODO: need atomics for the future */
-    fprintf(stderr, "libe64aarch64mixer: atomic instructions are only available on a true emex64 emulator.");
-    exit(0);
+    uint64_t **p = core->op.param;
+    uint32_t old;
+
+    __asm__ volatile(
+        "ldaddal %w1, %w0, [%x2]"
+        : "=&r"(old)
+        : "r"((uint32_t)*p[2]), "r"(*p[1])
+        : "memory"
+    );
+
+    *p[0] = old;
 }
 
 void e64ldandd(e64core_t core)
 {
-    /* TODO: need atomics for the future */
-    fprintf(stderr, "libe64aarch64mixer: atomic instructions are only available on a true emex64 emulator.");
-    exit(0);
+    uint64_t **p = core->op.param;
+    uint32_t old;
+
+    __asm__ volatile(
+        "ldclral %w1, %w0, [%x2]"
+        : "=&r"(old)
+        : "r"(~(uint32_t)*p[2]), "r"(*p[1])
+        : "memory"
+    );
+
+    *p[0] = old;
 }
 
 void e64ldord(e64core_t core)
 {
-    /* TODO: need atomics for the future */
-    fprintf(stderr, "libe64aarch64mixer: atomic instructions are only available on a true emex64 emulator.");
-    exit(0);
+    uint64_t **p = core->op.param;
+    uint32_t old;
+
+    __asm__ volatile(
+        "ldsetal %w1, %w0, [%x2]"
+        : "=&r"(old)
+        : "r"((uint32_t)*p[2]), "r"(*p[1])
+        : "memory"
+    );
+
+    *p[0] = old;
 }
 
 void e64ldxord(e64core_t core)
 {
-    /* TODO: need atomics for the future */
-    fprintf(stderr, "libe64aarch64mixer: atomic instructions are only available on a true emex64 emulator.");
-    exit(0);
+    uint64_t **p = core->op.param;
+    uint32_t old;
+
+    __asm__ volatile(
+        "ldeoral %w1, %w0, [%x2]"
+        : "=&r"(old)
+        : "r"((uint32_t)*p[2]), "r"(*p[1])
+        : "memory"
+    );
+
+    *p[0] = old;
 }
 
 void e64ldswpaddd(e64core_t core)
 {
-    /* TODO: need atomics for the future */
-    fprintf(stderr, "libe64aarch64mixer: atomic instructions are only available on a true emex64 emulator.");
-    exit(0);
+    uint64_t **p = core->op.param;
+    uint32_t value = (uint32_t)*p[1];
+    __asm__ volatile(
+        "ldaddal %w0, %w0, [%x1]"
+        : "+&r"(value)
+        : "r"(*p[0])
+        : "memory"
+    );
+    *p[1] = value;
 }
 
 void e64add(e64core_t core)
