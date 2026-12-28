@@ -15,10 +15,6 @@
 #include "bitbolt.h"
 #include "ncall.h"
 
-#define E64_NATIVE_MASK         UINT64_C(0xFFFF000000000000)
-#define E64_NATIVE_ARM64        UINT64_C(0xAA64000000000000)
-#define E64_ADDRESS_MASK        UINT64_C(0x0000FFFFFFFFFFFF)
-
 const emex64_opfunc_entry_t kE64OpfuncTable[] = {
     /* core operations */
     [kE64OpcodeHLT] = { .func = e64hlt, .minargs = 0, .maxargs = 0, .argmask = 0b00000000000000000000000000000000, .isa = 15 },
@@ -414,18 +410,86 @@ static inline void __e64core_execute_instruction_at_pc(e64core_t core)
     __e64core_dexecute(core, pc);
 }
 
-e64core_t e64core_create(void)
+static e64core_t __e64core_create(void)
 {
     return calloc(1, sizeof(struct e64core));
 }
 
-void e64core_run(e64core_t core)
+static uintptr_t __e64_stack_create(size_t size,
+                                    uintptr_t *stack_allocation_ptr)
 {
+    if(stack_allocation_ptr == NULL)
+    {
+        return 0x0;
+    }
+
+    void *stack = NULL;
+    if(posix_memalign(&stack, EMEX64_PAGE_SIZE, size) != 0)
+    {
+        return 0x0;
+    }
+
+    *stack_allocation_ptr = (uintptr_t)stack;
+    return (uintptr_t)(((uintptr_t)stack + (uintptr_t)size) - 8);
+}
+
+static void __e64_stack_destroy(uintptr_t stack_allocation_ptr)
+{
+    if(stack_allocation_ptr == 0x0)
+    {
+        return;
+    }
+    free((void*)stack_allocation_ptr);
+}
+
+#include <stdio.h>
+
+uint64_t e64_fn_call(uintptr_t fn,
+                     uint64_t args[8])
+{
+    /* creating core */
+    e64core_t core = __e64core_create();
+    if(core == NULL)
+    {
+        return (uint64_t)(int)-1;
+    }
+    
+    /* bootstrapping core */
+    uintptr_t sp_alloc_ptr = 0x0;
+    core->rl[kE64RegisterSP] = __e64_stack_create(EMEX64_PAGE_SIZE * 4, &sp_alloc_ptr);
+    core->rl[kE64RegisterFP] = E64_NATIVE_ARM64;    /* marker */
+    
+    if(sp_alloc_ptr == 0x0)
+    {
+        free(core);
+        return 0x0;
+    }
+    
 #if defined(__APPLE__)
+    /* for safety */
     pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
 #endif /* __APPLE__ */
-    for(;;)
+    
+    /* emulated call to the function */
+    __e64push(core, core->rl[kE64RegisterPC] + core->op.ilen);
+    __e64push(core, core->rl[kE64RegisterFP]);
+    core->rl[kE64RegisterFP] = core->rl[kE64RegisterSP];
+    core->op.ilen = 0;
+    core->rl[kE64RegisterPC] = fn;
+    
+    /* executing function */
+    while(core->rl[kE64RegisterFP] != E64_NATIVE_ARM64)
     {
         __e64core_execute_instruction_at_pc(core);
     }
+
+    uint64_t ret = core->rl[kE64RegisterRR];
+    
+    /* unstrapping core */
+    __e64_stack_destroy(sp_alloc_ptr);
+    
+    /* destroy core */
+    free(core);
+    
+    return (int)ret;
 }

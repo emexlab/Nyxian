@@ -170,7 +170,7 @@ void e64##name(e64core_t core)                                              \
 
 void e64hlt(e64core_t core)
 {
-    fprintf(stderr, "libe64aarch64mixer: halt instruction is only available on a true emex64 emulator.");
+    fprintf(stderr, "libemex64aarch64blender: halt instruction is only available on a true emex64 emulator.");
     exit(0);
 }
 
@@ -200,19 +200,6 @@ void e64movz(e64core_t core)
 {
     *(core->op.param[0]) = *(core->op.param[1]);
     *(core->op.param[1]) = 0;
-}
-
-static inline void __e64push(e64core_t core,
-                             uint64_t value)
-{
-    *(uint64_t*)(core->rl[kE64RegisterSP]) = value;
-    core->rl[kE64RegisterSP] -= 8;
-}
-
-static inline uint64_t __e64pop(e64core_t core)
-{
-    core->rl[kE64RegisterSP] += 8;
-    return *(uint64_t*)(core->rl[kE64RegisterSP]);
 }
 
 void e64push(e64core_t core)
@@ -310,19 +297,19 @@ void e64clr(e64core_t core)
 
 void e64cmov(e64core_t core)
 {
-    fprintf(stderr, "libe64aarch64mixer: control register move instruction is only available on a true emex64 emulator.");
+    fprintf(stderr, "libemex64aarch64blender: control register move instruction is only available on a true emex64 emulator.");
     exit(0);
 }
 
 void e64cmovb(e64core_t core)
 {
-    fprintf(stderr, "libe64aarch64mixer: control register move back instruction is only available on a true emex64 emulator.");
+    fprintf(stderr, "libemex64aarch64blender: control register move back instruction is only available on a true emex64 emulator.");
     exit(0);
 }
 
 void e64cswp(e64core_t core)
 {
-    fprintf(stderr, "libe64aarch64mixer: control register swap instruction is only available on a true emex64 emulator.");
+    fprintf(stderr, "libemex64aarch64blender: control register swap instruction is only available on a true emex64 emulator.");
     exit(0);
 }
 
@@ -1215,70 +1202,70 @@ void e64pause(e64core_t core)
 void e64tlbi(e64core_t core)
 {
     /* there is no emulated MMU */
-    fprintf(stderr, "libe64aarch64mixer: MMU instructions are only available on a true emex64 emulator.");
+    fprintf(stderr, "libemex64aarch64blender: MMU instructions are only available on a true emex64 emulator.");
     exit(0);
 }
 
 void e64pacia(e64core_t core)
 {
     /* there is no emulated PAC */
-    fprintf(stderr, "libe64aarch64mixer: PAC instructions are only available on a true emex64 emulator.");
+    fprintf(stderr, "libemex64aarch64blender: PAC instructions are only available on a true emex64 emulator.");
     exit(0);
 }
 
 void e64autia(e64core_t core)
 {
     /* there is no emulated PAC */
-    fprintf(stderr, "libe64aarch64mixer: PAC instructions are only available on a true emex64 emulator.");
+    fprintf(stderr, "libemex64aarch64blender: PAC instructions are only available on a true emex64 emulator.");
     exit(0);
 }
 
 void e64pacda(e64core_t core)
 {
     /* there is no emulated PAC */
-    fprintf(stderr, "libe64aarch64mixer: PAC instructions are only available on a true emex64 emulator.");
+    fprintf(stderr, "libemex64aarch64blender: PAC instructions are only available on a true emex64 emulator.");
     exit(0);
 }
 
 void e64autda(e64core_t core)
 {
     /* there is no emulated PAC */
-    fprintf(stderr, "libe64aarch64mixer: PAC instructions are only available on a true emex64 emulator.");
+    fprintf(stderr, "libemex64aarch64blender: PAC instructions are only available on a true emex64 emulator.");
     exit(0);
 }
 
 void e64xpac(e64core_t core)
 {
     /* there is no emulated PAC */
-    fprintf(stderr, "libe64aarch64mixer: PAC instructions are only available on a true emex64 emulator.");
+    fprintf(stderr, "libemex64aarch64blender: PAC instructions are only available on a true emex64 emulator.");
     exit(0);
 }
 
 void e64pacret(e64core_t core)
 {
     /* there is no emulated PAC */
-    fprintf(stderr, "libe64aarch64mixer: PAC instructions are only available on a true emex64 emulator.");
+    fprintf(stderr, "libemex64aarch64blender: PAC instructions are only available on a true emex64 emulator.");
     exit(0);
 }
 
 void e64reta(e64core_t core)
 {
     /* there is no emulated PAC */
-    fprintf(stderr, "libe64aarch64mixer: PAC instructions are only available on a true emex64 emulator.");
+    fprintf(stderr, "libemex64aarch64blender: PAC instructions are only available on a true emex64 emulator.");
     exit(0);
 }
 
 void e64svc(e64core_t core)
 {
     /* there is no emulated kernel land */
-    fprintf(stderr, "libe64aarch64mixer: interrupt instructions are only available on a true emex64 emulator.");
+    fprintf(stderr, "libemex64aarch64blender: interrupt instructions are only available on a true emex64 emulator.");
     exit(0);
 }
 
 void e64eret(e64core_t core)
 {
     /* there is no emulated kernel land */
-    fprintf(stderr, "libe64aarch64mixer: interrupt instructions are only available on a true emex64 emulator.");
+    fprintf(stderr, "libemex64aarch64blender: interrupt instructions are only available on a true emex64 emulator.");
     exit(0);
 }
 

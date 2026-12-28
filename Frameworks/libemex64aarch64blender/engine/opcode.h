@@ -29,6 +29,20 @@
 #define E64_NATIVE_ARM64        UINT64_C(0xAA64000000000000)
 #define E64_ADDRESS_MASK        UINT64_C(0x0000FFFFFFFFFFFF)
 
+/* helper */
+static inline void __e64push(e64core_t core,
+                             uint64_t value)
+{
+    *(uint64_t*)(core->rl[kE64RegisterSP]) = value;
+    core->rl[kE64RegisterSP] -= 8;
+}
+
+static inline uint64_t __e64pop(e64core_t core)
+{
+    core->rl[kE64RegisterSP] += 8;
+    return *(uint64_t*)(core->rl[kE64RegisterSP]);
+}
+
 /* core */
 void e64hlt(e64core_t core);
 void e64nop(e64core_t core);

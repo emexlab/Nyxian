@@ -26,8 +26,20 @@
 #include <pthread.h>
 #include "type.h"
 
-#define EMEX64_MAX_ARGS 16
-#define EMEX64_MAX_ILEN (1 + EMEX64_MAX_ARGS * 9)
+#define EMEX64_MAX_ARGS             16
+#define EMEX64_MAX_ILEN             (1 + EMEX64_MAX_ARGS * 9)
+
+#define E64_NATIVE_MASK             UINT64_C(0xFFFF000000000000)
+#define E64_NATIVE_ARM64            UINT64_C(0xAA64000000000000)
+#define E64_ADDRESS_MASK            UINT64_C(0x0000FFFFFFFFFFFF)
+
+#define EMEX64_PAC_CACHE_ENTRIES    128
+#define EMEX64_FAST_PAGES           256
+
+#define emex64_instruction_faulted(core) \
+    ((core)->cr_state.crexc.exception != kE64ExceptionNone && (core)->trap.exception_at_start == kE64ExceptionNone)
+
+#define EMEX64_FETCH_PAGES 64
 
 typedef union {
     uint64_t u64;
@@ -37,9 +49,6 @@ typedef union {
     double f64;
     float f32;
 } FPReg;
-
-#define EMEX64_PAC_CACHE_ENTRIES 128
-#define EMEX64_FAST_PAGES 256
 
 typedef struct emex64_pac_cache_entry {
     uint64_t key;
@@ -60,11 +69,6 @@ static inline uint64_t emex64_pac_cache_index(uint64_t ptr,
 {
     return (ptr ^ (ptr >> 7) ^ modifier ^ (modifier >> 4)) & (EMEX64_PAC_CACHE_ENTRIES - 1);
 }
-
-#define emex64_instruction_faulted(core) \
-    ((core)->cr_state.crexc.exception != kE64ExceptionNone && (core)->trap.exception_at_start == kE64ExceptionNone)
-
-#define EMEX64_FETCH_PAGES 64
 
 typedef struct e64core {
 
@@ -133,5 +137,4 @@ typedef struct emex64_opfunc_entry {
     uint16_t isa;
 } emex64_opfunc_entry_t;
 
-e64core_t e64core_create(void);
-void e64core_run(e64core_t core);
+uint64_t e64_fn_call(uintptr_t fn, uint64_t args[8]);

@@ -18,7 +18,7 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with emex64. If not, see <https://www.gnu.org/licenses/>.
  */
-
+ 
 .text
 .p2align 2
 .globl _e64_native_call
@@ -38,6 +38,7 @@ _e64_native_call:
     stp x12, x13, [x11], #16
     subs x10, x10, #16
     b.ne 1b
+
 2:
     ldr x16, [x19]
     ldp x0, x1, [x19, #8]
@@ -57,4 +58,3 @@ _e64_native_call:
     ldr x19, [sp, #16]
     ldp x29, x30, [sp], #32
     ret
-
