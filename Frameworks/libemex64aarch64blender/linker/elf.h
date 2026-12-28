@@ -52,6 +52,7 @@
 #define STB_WEAK                2
 
 #define DT_NULL                 0
+#define DT_NEEDED               1
 #define DT_PLTRELSZ             2
 #define DT_HASH                 4
 #define DT_STRTAB               5
@@ -61,8 +62,15 @@
 #define DT_RELAENT              9
 #define DT_STRSZ                10
 #define DT_SYMENT               11
+#define DT_INIT                 12
+#define DT_FINI                 13
+#define DT_RPATH                15
 #define DT_PLTREL               20
 #define DT_JMPREL               23
+#define DT_INIT_ARRAY           25
+#define DT_FINI_ARRAY           26
+#define DT_INIT_ARRAYSZ         27
+#define DT_RUNPATH              29
 #define DT_GNU_HASH             0x6ffffef5
 
 #define ELF64_R_SYM(i)          ((uint32_t)((i) >> 32))
@@ -136,5 +144,3 @@ typedef struct {
     uint64_t st_value;
     uint64_t st_size;
 } Elf64_Sym;
-
-

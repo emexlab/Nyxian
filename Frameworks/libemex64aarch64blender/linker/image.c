@@ -25,6 +25,10 @@
 #include <stdint.h>
 #include <string.h>
 #include <dlfcn.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/syslimits.h>
+#include "dlopen.h"
 #include "image.h"
 #include "../engine/core.h"
 
@@ -172,7 +176,7 @@ int elf_symtab_add_image(elf_symtab_t *tab,
     {
         return 0;
     }
-    tab->images[tab->image_count++] = *img;
+    tab->images[tab->image_count++] = img;
     return 1;
 }
 
@@ -239,9 +243,9 @@ int elf_symtab_lookup(const elf_symtab_t *tab,
     
     for(size_t img_idx = 0; img_idx < tab->image_count; img_idx++)
     {
-        const elf_image_t *img = &tab->images[img_idx];
+        const elf_image_t *img = tab->images[img_idx];
         const Elf64_Sym *syms = (const Elf64_Sym *)img->dynsym;
-        if(syms == 0 || img->dynstr == 0 || img->dynsym_count <= 1)
+        if(syms == NULL || img->dynstr == NULL || img->dynsym_count <= 1)
         {
             continue;
         }
@@ -266,9 +270,7 @@ int elf_symtab_lookup(const elf_symtab_t *tab,
                 continue;
             }
             
-            uint64_t resolved = (sym->st_shndx == SHN_ABS)
-            ? sym->st_value
-            : (img->load_bias + sym->st_value);
+            uint64_t resolved = (sym->st_shndx == SHN_ABS) ? sym->st_value : (img->load_bias + sym->st_value);
             if(bind == STB_GLOBAL)
             {
                 *addr_out = resolved;
@@ -464,6 +466,98 @@ static const char *resolve_entry_vaddr(const Elf64_Ehdr *ehdr,
     return "has an invalid entry point";
 }
 
+static void get_dir_name(const char *file_path,
+                         char *out,
+                         size_t out_sz)
+{
+    if(file_path == NULL || out_sz == 0)
+    {
+        if(out_sz > 0)
+        {
+            out[0] = '\0';
+        }
+        return;
+    }
+    const char *slash = strrchr(file_path, '/');
+    if(slash == NULL)
+    {
+        snprintf(out, out_sz, ".");
+    }
+    else if(slash == file_path)
+    {
+        snprintf(out, out_sz, "/");
+    }
+    else
+    {
+        size_t len = (size_t)(slash - file_path);
+        if(len >= out_sz) len = out_sz - 1;
+        memcpy(out, file_path, len);
+        out[len] = '\0';
+    }
+}
+
+static void expand_loader_token(const char *str, const char *loader_dir, char *out, size_t out_sz)
+{
+    if(strncmp(str, "@loader_path", 12) == 0 && (str[12] == '/' || str[12] == '\0'))
+    {
+        snprintf(out, out_sz, "%s%s", loader_dir, str + 12);
+    }
+    else
+    {
+        snprintf(out, out_sz, "%s", str);
+    }
+}
+
+static int resolve_dep_path(const char *needed,
+                            const char *runpath,
+                            const char *loader_path,
+                            char *out_path,
+                            size_t out_sz)
+{
+    char loader_dir[PATH_MAX];
+    get_dir_name(loader_path, loader_dir, sizeof(loader_dir));
+    if(strncmp(needed, "@loader_path/", 13) == 0)
+    {
+        expand_loader_token(needed, loader_dir, out_path, out_sz);
+        return (access(out_path, R_OK) == 0);
+    }
+    if(strncmp(needed, "@rpath/", 7) == 0)
+    {
+        const char *lib_subpath = needed + 7;
+        if(runpath != NULL)
+        {
+            const char *p = runpath;
+            while(*p != '\0')
+            {
+                const char *colon = strchr(p, ':');
+                size_t seg_len = colon ? (size_t)(colon - p) : strlen(p);
+                if(seg_len > 0 && seg_len < PATH_MAX)
+                {
+                    char raw_dir[PATH_MAX];
+                    memcpy(raw_dir, p, seg_len);
+                    raw_dir[seg_len] = '\0';
+                    char expanded_dir[PATH_MAX];
+                    expand_loader_token(raw_dir, loader_dir, expanded_dir, sizeof(expanded_dir));
+                    snprintf(out_path, out_sz, "%s/%s", expanded_dir, lib_subpath);
+                    if(access(out_path, R_OK) == 0)
+                    {
+                        return 1;
+                    }
+                }
+                if(colon == NULL)
+                {
+                    break;
+                }
+                p = colon + 1;
+            }
+        }
+        snprintf(out_path, out_sz, "%s/%s", loader_dir, lib_subpath);
+        return (access(out_path, R_OK) == 0);
+    }
+    snprintf(out_path, out_sz, "%s", needed);
+    return (access(out_path, R_OK) == 0);
+}
+
 const char *elf_load(const uint8_t *elf,
                      size_t size,
                      const elf_symtab_t *imports,
@@ -623,6 +717,9 @@ const char *elf_load(const uint8_t *elf,
     size_t dynsym_count = 0;
     const char *dynstr = 0;
     size_t dynstr_size = 0;
+    uint64_t init_vaddr = 0;
+    uint64_t init_array_vaddr = 0;
+    uint64_t init_array_size = 0;
 
     if(dyn_phdr != 0)
     {
@@ -646,6 +743,9 @@ const char *elf_load(const uint8_t *elf,
         uint64_t strsz = 0;
         uint64_t hash_vaddr = 0;
         uint64_t gnuhash_vaddr = 0;
+        uint64_t needed_offsets[32];
+        size_t needed_count = 0;
+        uint64_t runpath_offset = 0;
 
         for(size_t i = 0; i < max_dyn && dyn[i].d_tag != DT_NULL; i++)
         {
@@ -687,6 +787,25 @@ const char *elf_load(const uint8_t *elf,
                 case DT_GNU_HASH:
                     gnuhash_vaddr = dyn[i].d_val;
                     break;
+                case DT_INIT:
+                    init_vaddr = dyn[i].d_val;
+                    break;
+                case DT_INIT_ARRAY:
+                    init_array_vaddr = dyn[i].d_val;
+                    break;
+                case DT_INIT_ARRAYSZ:
+                    init_array_size = dyn[i].d_val;
+                    break;
+                case DT_NEEDED:
+                    if(needed_count < 32)
+                    {
+                        needed_offsets[needed_count++] = dyn[i].d_val;
+                    }
+                    break;
+                case DT_RUNPATH:
+                case DT_RPATH:
+                    runpath_offset = dyn[i].d_val;
+                    break;
                 default:
                     break;
             }
@@ -700,6 +819,40 @@ const char *elf_load(const uint8_t *elf,
             }
             dynstr = (const char *)(load_bias + strtab_vaddr);
             dynstr_size = (size_t)strsz;
+        }
+        
+        const char *runpath = NULL;
+        if(runpath_offset != 0)
+        {
+            runpath = get_dynstr_name(dynstr, dynstr_size, (uint32_t)runpath_offset);
+            if(runpath == NULL)
+            {
+                return "has a corrupt DT_RUNPATH offset";
+            }
+        }
+        
+        for(size_t i = 0; i < needed_count; i++)
+        {
+            const char *needed = get_dynstr_name(dynstr, dynstr_size, (uint32_t)needed_offsets[i]);
+            if(needed == NULL)
+            {
+                return "has a corrupt DT_NEEDED offset";
+            }
+
+            char resolved_path[PATH_MAX];
+            if(!resolve_dep_path(needed, runpath, image_out->path, resolved_path, sizeof(resolved_path)))
+            {
+                if(missing_sym_out != NULL)
+                {
+                    *missing_sym_out = needed;
+                }
+                return "could not find required shared library";
+            }
+
+            if(e64_dlopen(resolved_path, 0) == NULL)
+            {
+                return "failed to load required shared library";
+            }
         }
 
         if(symtab_vaddr != 0)
@@ -746,7 +899,7 @@ const char *elf_load(const uint8_t *elf,
             {
                 return "has an invalid .rela.dyn table";
             }
-
+            
             const char *err = apply_rela_table((const Elf64_Rela *)(load_bias + rela_vaddr), (size_t)(rela_size / sizeof(Elf64_Rela)), load_bias, min_vaddr, max_vaddr, dynsym, dynsym_count, dynstr, dynstr_size, imports, missing_sym_out);
             if(err != 0)
             {
@@ -771,7 +924,7 @@ const char *elf_load(const uint8_t *elf,
         }
     }
 
-    if(image_out != 0)
+    if(image_out != NULL)
     {
         image_out->base = base;
         image_out->span = span;
@@ -781,6 +934,9 @@ const char *elf_load(const uint8_t *elf,
         image_out->dynsym_count = dynsym_count;
         image_out->dynstr = dynstr;
         image_out->dynstr_size = dynstr_size;
+        image_out->init_vaddr = init_vaddr;
+        image_out->init_vaddr = init_vaddr;
+        image_out->init_vaddr = init_vaddr;
     }
 
     *cursor = (base + span + 0x1FFF) & ~0x1FFFUL;

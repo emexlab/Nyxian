@@ -24,6 +24,8 @@
 #include <stdint.h>
 #include <dlfcn.h>
 
+#define RTLD_BOOTSTRAP  0x1000
+
 void *e64_dlopen(const char *path, int flags);
 
 void *e64_dlentry(void *handle);

@@ -30,9 +30,11 @@
 #include <sys/stat.h>
 #include <sys/mman.h>
 #include <os/lock.h>
+#include <dlfcn.h>
 #include "dlopen.h"
 #include "image.h"
 #include "../engine/compat.h"
+#include "../engine/core.h"
 
 /* dlerror policy macros */
 #define DLERR_SIZE_MAX  1024
@@ -130,7 +132,14 @@ typedef struct {
 } __e64aarch64_symbol_compat_t;
 
 __e64aarch64_symbol_compat_t dlsym_compat_chain[] = {
-    { "pthread_create", __e64aarch64_compat_pthread_create }
+    /* compatibility */
+    { "pthread_create", __e64aarch64_compat_pthread_create },
+    
+    /* export our stuff */
+    { "dlopen", e64_dlopen },
+    
+    /* export native stuff */
+    { "dlopen_native", dlopen },
 };
 
 void *e64_dlopen(const char *path,
@@ -184,6 +193,9 @@ void *e64_dlopen(const char *path,
                 goto fail_mmap;
             }
         }
+        
+        /* must be initialized */
+        symtab_initialized = true;
     }
     os_unfair_lock_unlock(&lock);
     
@@ -203,7 +215,7 @@ void *e64_dlopen(const char *path,
      * as possible, so way easier to just say
      * executables are ET_DYN aswell.
      */
-    elf_image_t *elf_image = calloc(1, sizeof(elf_image));
+    elf_image_t *elf_image = calloc(1, sizeof(elf_image_t));
     if(elf_image == NULL)
     {
         __dlerrorf("%s: out of memory.", path);
@@ -222,8 +234,31 @@ void *e64_dlopen(const char *path,
     if(error_str != NULL)
     {
         /* TODO: list all missing symbols */
-        __dlerrorf("%s: cannot load shared object file: %s (%s).", path, error_str, missing_sym_out ? missing_sym_out : "NULL");
+        __dlerrorf("%s: cannot load shared object: %s (%s).", path, error_str, missing_sym_out ? missing_sym_out : "NULL");
         goto fail_elf_pre_load;
+    }
+    
+    if(elf_symtab_add_image(&symtab, elf_image) == 0)
+    {
+        __dlerrorf("%s: cannot export shared object symbols to symtab.", path);
+        goto fail_elf_pre_load;
+    }
+    
+    /* next we run all constructors */
+    const uint64_t *init_array = (const uint64_t *)(elf_image->load_bias + elf_image->init_array_vaddr);
+    size_t count = elf_image->init_array_size / sizeof(uint64_t);
+    for(size_t idx = 0; idx < count; idx++)
+    {
+        uint64_t fn = init_array[idx];
+        uint64_t args[8] = { 0 };   /* FIXME: argument's not passed! */
+        e64_fn_call(fn, args);
+    }
+    
+    if((flags & RTLD_BOOTSTRAP) == RTLD_BOOTSTRAP)
+    {
+        uint64_t args[8] = { 0 };   /* FIXME: argument's not passed! */
+        int ret = (int)e64_fn_call(elf_image->entry, args);
+        exit(ret);
     }
     
     return elf_image;

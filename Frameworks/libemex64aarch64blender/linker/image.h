@@ -25,10 +25,22 @@
 
 typedef struct {
     const char *path;
+    
+    /* main properties */
     uint64_t base;
     uint64_t span;
     uint64_t load_bias;
     uint64_t entry;
+    
+    /*
+     * init array stuffs
+     * yk constructors and shit.
+     */
+    uint64_t init_vaddr;
+    uint64_t init_array_vaddr;
+    size_t init_array_size;
+    
+    /* also needed sometimes */
     const void *dynsym;
     size_t dynsym_count;
     const char *dynstr;
@@ -41,7 +53,7 @@ typedef struct {
 } elf_manual_sym_t;
 
 typedef struct {
-    elf_image_t images[ELF_SYMTAB_MAX_IMAGES];
+    const elf_image_t *images[ELF_SYMTAB_MAX_IMAGES];
     size_t image_count;
     elf_manual_sym_t manual[ELF_SYMTAB_MAX_MANUAL];
     size_t manual_count;
