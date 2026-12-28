@@ -189,6 +189,7 @@ void *e64_dlopen(const char *path,
         {
             if(elf_symtab_add_symbol(&symtab, dlsym_compat_chain[idx].name, (uintptr_t)dlsym_compat_chain[idx].fn | E64_NATIVE_ARM64) != 1)
             {
+                os_unfair_lock_unlock(&lock);
                 __dlerrorf("%s: cannot initialize DYLD state.", path);
                 goto fail_mmap;
             }
