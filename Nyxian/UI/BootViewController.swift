@@ -112,9 +112,11 @@ final class ROMManifest {
     let installer: String?
     let uninstaller: String?
     let executable: String
+    let useEmex64Loader: Bool
     
     // bootlogo
     let bootlogo: UIImage?
+    let bootAnimationEntry: String?
     
     // helpers
     var isNyxianMinimumVersionMet: Bool {
@@ -243,6 +245,15 @@ final class ROMManifest {
         } else {
             self.bootlogo = nil
         }
+        
+        if let animConfig = manifestContent["NXRomBootAnimation"] as? [String: Any],
+           let entry = animConfig["Entry"] as? String {
+            self.bootAnimationEntry = entry
+        } else {
+            self.bootAnimationEntry = nil
+        }
+        
+        self.useEmex64Loader = manifestContent["NXUseEmex64Loader"] as? Bool ?? false
     }
 }
 
@@ -914,6 +925,7 @@ private func loadSlot(loadSuperslotForcefully: Bool) -> SlotLoadResult {
     
     let image: URL
     let name: String
+    var useEmex64Loader: Bool = false
     
     let romsAllowed = NXDeviceHasUniqueID()
     if fm.fileExists(atPath: manifestURL.path), !loadSuperslotForcefully, !romsAllowed {
@@ -939,6 +951,7 @@ private func loadSlot(loadSuperslotForcefully: Bool) -> SlotLoadResult {
                 throw trustError ?? romError("ROM has no valid install ticket for this device")
             }
             name = manifest.name
+            useEmex64Loader = manifest.useEmex64Loader
         } catch {
             return .failed("flashed ROM is invalid: \(error.localizedDescription)")
         }
@@ -967,18 +980,28 @@ private func loadSlot(loadSuperslotForcefully: Bool) -> SlotLoadResult {
     BootArguments.publish()
     
     parkLegacyLogFD()
-    guard let handle = dlopen(image.path, RTLD_NOW | RTLD_NODELETE | RTLD_GLOBAL) else {
-        return .failed("Couldnt load \(name): \(lastDlError())")
-    }
     
-    guard let mainSym = dlsym(handle, "NXSlotMain") else {
-        return .failed("\(name) has no NXSlotMain entry point")
+    if useEmex64Loader {
+        // this will grab the screen it self
+        if e64_dlopen(image.path, RTLD_BOOTSTRAP | RTLD_NOW | RTLD_NODELETE | RTLD_GLOBAL) == nil {
+            return .failed("Couldnt load \(name): \(lastDlError())")
+        }
+        
+        exit(1);
+    } else {
+        guard let handle = dlopen(image.path, RTLD_NOW | RTLD_NODELETE | RTLD_GLOBAL) else {
+            return .failed("Couldnt load \(name): \(lastDlError())")
+        }
+        
+        guard let mainSym = dlsym(handle, "NXSlotMain") else {
+            return .failed("\(name) has no NXSlotMain entry point")
+        }
+        
+        let main = unsafeBitCast(mainSym, to: NXSlotMainFn.self)
+        let didAppear = dlsym(handle, "NXSlotDidAppear").map { unsafeBitCast($0, to: NXSlotDidAppearFn.self) }
+        let createWindow = dlsym(handle, "NXSlotCreateWindow").map { unsafeBitCast($0, to: NXSlotCreateWindowFn.self) }
+        return .loaded(name: name, main: main, didAppear: didAppear, createWindow: createWindow)
     }
-    
-    let main = unsafeBitCast(mainSym, to: NXSlotMainFn.self)
-    let didAppear = dlsym(handle, "NXSlotDidAppear").map { unsafeBitCast($0, to: NXSlotDidAppearFn.self) }
-    let createWindow = dlsym(handle, "NXSlotCreateWindow").map { unsafeBitCast($0, to: NXSlotCreateWindowFn.self) }
-    return .loaded(name: name, main: main, didAppear: didAppear, createWindow: createWindow)
 }
 
 private func bootConfigItems() -> [NXRecoveryItem] {

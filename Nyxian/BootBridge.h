@@ -22,6 +22,8 @@
 
 #pragma once
 
+#import <Frameworks/libemex64aarch64blender/linker/dlopen.h>
+
 #import <UI/NXVolumeButtonMonitor.h>
 #import <UI/NXRecoveryViewController.h>
 #import <UI/NXRecoverySurface.h>

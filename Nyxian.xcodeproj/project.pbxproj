@@ -39,6 +39,7 @@
 		8F75F72E30636046004D9A49 /* MobileDevelopmentKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 860D91752FAE1F95000D321B /* MobileDevelopmentKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		8F75F72F3063609D004D9A49 /* CoreCompiler.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 86DCC25A2FA5209600973169 /* CoreCompiler.framework */; platformFilter = ios; };
 		8F75F7303063609D004D9A49 /* CoreCompiler.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 86DCC25A2FA5209600973169 /* CoreCompiler.framework */; platformFilter = ios; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		8FCC6F8A30E271D50039DB0C /* liblibemex64aarch64blender.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 8FEA132830E222DA0096A03C /* liblibemex64aarch64blender.a */; };
 		8FDD846D305C4EE900949118 /* libBroadpatch.dylib in CopyFiles */ = {isa = PBXBuildFile; fileRef = 8FDD845C305C4E9200949118 /* libBroadpatch.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		8FDD846E305C4EF200949118 /* libBroadpatch.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 8FDD845C305C4E9200949118 /* libBroadpatch.dylib */; };
 		8FF647CB3054E68400E1E610 /* bootstrapd.dylib in CopyFiles */ = {isa = PBXBuildFile; fileRef = 8FF647C63054E61900E1E610 /* bootstrapd.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
@@ -138,6 +139,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = B131FA82D732FCD187DD75FB;
 			remoteInfo = LiveProcess;
+		};
+		8FCC6F8B30E271D50039DB0C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AF9916D12DC8C42200DDF895 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 8FEA132730E222DA0096A03C;
+			remoteInfo = libemex64aarch64blender;
 		};
 		8FDD846F305C4EF200949118 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -1400,6 +1408,7 @@
 			files = (
 				8FDD846E305C4EF200949118 /* libBroadpatch.dylib in Frameworks */,
 				793FCD242E6730740011B3F5 /* libarchive.tbd in Frameworks */,
+				8FCC6F8A30E271D50039DB0C /* liblibemex64aarch64blender.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1781,6 +1790,7 @@
 				8FB3BE8C303131D800DB3ABC /* PBXTargetDependency */,
 				8FDD8470305C4EF200949118 /* PBXTargetDependency */,
 				8F75F71B30635DBB004D9A49 /* PBXTargetDependency */,
+				8FCC6F8C30E271D50039DB0C /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				AF9916DB2DC8C42200DDF895 /* Nyxian */,
@@ -2131,6 +2141,11 @@
 			isa = PBXTargetDependency;
 			target = B131FA82D732FCD187DD75FB /* LiveProcess */;
 			targetProxy = 8FB3BE8B303131D800DB3ABC /* PBXContainerItemProxy */;
+		};
+		8FCC6F8C30E271D50039DB0C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 8FEA132730E222DA0096A03C /* libemex64aarch64blender */;
+			targetProxy = 8FCC6F8B30E271D50039DB0C /* PBXContainerItemProxy */;
 		};
 		8FDD8470305C4EF200949118 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
