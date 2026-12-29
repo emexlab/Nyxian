@@ -137,9 +137,11 @@ __e64aarch64_symbol_compat_t dlsym_compat_chain[] = {
     
     /* export our stuff */
     { "dlopen", e64_dlopen },
+    { "dlerror", e64_dlerror },
     
     /* export native stuff */
     { "dlopen_native", dlopen },
+    { "dlerror_native", dlerror },
 };
 
 void *e64_dlopen(const char *path,

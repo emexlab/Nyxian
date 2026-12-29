@@ -20,12 +20,13 @@
  */
 
 #import <Foundation/Foundation.h>
-#import <EmexLoader/EmexLoader.h>
+#import <Frameworks/libemex64aarch64blender/linker/dlopen.h>
 
 int main(int argc, const char * argv[]) {
-    @autoreleasepool {
-        ELImage *image = [ELImage imageWithPath:@"/Users/catelyn/Documents/GitHub/meow/emexOS/test/test.so" error:nil];
-        NSLog(@"%@", image);
+    if(e64_dlopen("/Users/catelyn/Documents/GitHub/meow/emexOS/test/test.so", RTLD_BOOTSTRAP) == NULL)
+    {
+        fprintf(stderr, "%s\n", e64_dlerror());
+        return EXIT_FAILURE;
     }
     return EXIT_SUCCESS;
 }
