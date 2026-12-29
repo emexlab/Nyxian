@@ -227,7 +227,7 @@ void *e64_dlopen(const char *path,
         elf_symtab_init(&symtab);
         for(size_t idx = 0; idx < (sizeof(dlsym_compat_chain) / sizeof(__e64aarch64_symbol_compat_t)); idx++)
         {
-            if(elf_symtab_add_symbol(&symtab, dlsym_compat_chain[idx].name, (uintptr_t)dlsym_compat_chain[idx].fn | E64_NATIVE_ARM64) != 1)
+            if(!elf_symtab_add_symbol(&symtab, dlsym_compat_chain[idx].name, (uintptr_t)dlsym_compat_chain[idx].fn | E64_NATIVE_ARM64))
             {
                 os_unfair_lock_unlock(&lock);
                 __dlerrorf("%s: cannot initialize DYLD state.", path);
@@ -279,7 +279,7 @@ void *e64_dlopen(const char *path,
         goto fail_elf_pre_load;
     }
     
-    if(elf_symtab_add_image(&symtab, elf_image) == 0)
+    if(!elf_symtab_add_image(&symtab, elf_image))
     {
         __dlerrorf("%s: cannot export shared object symbols to symtab.", path);
         goto fail_elf_pre_load;
@@ -324,7 +324,7 @@ void *e64_dlsym(void *handle,
     if(handle == RTLD_DEFAULT)
     {
         uint64_t addr;
-        if(elf_symtab_lookup(&symtab, sym, &addr) == 0)
+        if(!elf_symtab_lookup(&symtab, sym, &addr))
         {
             /* oops */
             goto fallback;

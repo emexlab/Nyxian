@@ -169,29 +169,29 @@ void elf_symtab_init(elf_symtab_t *tab)
     tab->manual_count = 0;
 }
 
-int elf_symtab_add_image(elf_symtab_t *tab,
-                         const elf_image_t *img)
+bool elf_symtab_add_image(elf_symtab_t *tab,
+                          const elf_image_t *img)
 {
     if(tab == 0 || img == 0 || tab->image_count >= ELF_SYMTAB_MAX_IMAGES)
     {
-        return 0;
+        return false;
     }
     tab->images[tab->image_count++] = img;
-    return 1;
+    return true;
 }
 
-int elf_symtab_add_symbol(elf_symtab_t *tab,
-                          const char *name,
-                          uint64_t addr)
+bool elf_symtab_add_symbol(elf_symtab_t *tab,
+                           const char *name,
+                           uint64_t addr)
 {
     if(tab == 0 || name == 0 || tab->manual_count >= ELF_SYMTAB_MAX_MANUAL)
     {
-        return 0;
+        return false;
     }
     tab->manual[tab->manual_count].name = name;
     tab->manual[tab->manual_count].addr = addr;
     tab->manual_count++;
-    return 1;
+    return true;
 }
 
 static inline uintptr_t elf_native_lookup(const char *name)
@@ -220,13 +220,13 @@ static inline uintptr_t elf_native_lookup(const char *name)
     }
 }
 
-int elf_symtab_lookup(const elf_symtab_t *tab,
-                      const char *name,
-                      uint64_t *addr_out)
+bool elf_symtab_lookup(const elf_symtab_t *tab,
+                       const char *name,
+                       uint64_t *addr_out)
 {
     if(tab == 0 || name == 0 || addr_out == 0)
     {
-        return 0;
+        return false;
     }
     
     for(size_t i = 0; i < tab->manual_count; i++)
@@ -234,7 +234,7 @@ int elf_symtab_lookup(const elf_symtab_t *tab,
         if(sym_streq(tab->manual[i].name, name))
         {
             *addr_out = tab->manual[i].addr;
-            return 1;
+            return true;
         }
     }
     
@@ -274,7 +274,7 @@ int elf_symtab_lookup(const elf_symtab_t *tab,
             if(bind == STB_GLOBAL)
             {
                 *addr_out = resolved;
-                return 1;
+                return true;
             }
             if(!found_weak)
             {
@@ -287,17 +287,17 @@ int elf_symtab_lookup(const elf_symtab_t *tab,
     if(found_weak)
     {
         *addr_out = weak_addr;
-        return 1;
+        return true;
     }
     
     /* symbol must be resolved */
     *addr_out = elf_native_lookup(name);
     if(*addr_out != 0x0)
     {
-        return 1;
+        return true;
     }
     
-    return 0;
+    return false;
 }
 
 static const char *apply_rela_table(const Elf64_Rela *rela,
@@ -358,7 +358,7 @@ static const char *apply_rela_table(const Elf64_Rela *rela,
         }
 
         uint64_t sym_addr = 0;
-        int resolved = 0;
+        bool resolved = false;
 
         if(ELF64_ST_BIND(sym->st_info) == STB_GLOBAL && imports != 0)
         {
@@ -370,7 +370,7 @@ static const char *apply_rela_table(const Elf64_Rela *rela,
             if(sym->st_shndx != SHN_UNDEF)
             {
                 sym_addr = (sym->st_shndx == SHN_ABS) ? sym->st_value : (load_bias + sym->st_value);
-                resolved = 1;
+                resolved = true;
             }
             else if(imports != 0)
             {
@@ -397,7 +397,7 @@ static const char *apply_rela_table(const Elf64_Rela *rela,
         *target = sym_addr + (uint64_t)rela[i].r_addend;
     }
 
-    return 0;
+    return NULL;
 }
 
 static const char *resolve_entry_vaddr(const Elf64_Ehdr *ehdr,

@@ -64,9 +64,9 @@ typedef struct {
  * ELF's.
  */
 void elf_symtab_init(elf_symtab_t *tab);
-int elf_symtab_add_image(elf_symtab_t *tab, const elf_image_t *img);
-int elf_symtab_add_symbol(elf_symtab_t *tab, const char *name, uint64_t addr);
-int elf_symtab_lookup(const elf_symtab_t *tab, const char *name, uint64_t *addr_out);
+bool elf_symtab_add_image(elf_symtab_t *tab, const elf_image_t *img);
+bool elf_symtab_add_symbol(elf_symtab_t *tab, const char *name, uint64_t addr);
+bool elf_symtab_lookup(const elf_symtab_t *tab, const char *name, uint64_t *addr_out);
 
 /* API to load emex64 ELF's. */
 const char *elf_load(const uint8_t *elf, size_t size, const elf_symtab_t *imports, elf_image_t *image_out, const char **missing_sym_out);
