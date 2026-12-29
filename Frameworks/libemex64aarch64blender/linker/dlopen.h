@@ -25,6 +25,8 @@
 #include <dlfcn.h>
 
 #define RTLD_BOOTSTRAP  0x1000
+#define RTLD_NATIVE     0x2000
+#define RTLD_EXTRA      (RTLD_BOOTSTRAP | RTLD_NATIVE)
 
 void *e64_dlopen(const char *path, int flags);
 

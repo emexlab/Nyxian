@@ -84,7 +84,7 @@ static int __dlerrorf(const char *fmt,
     {
         va_list args;
         va_start(args, fmt);
-        size = vsnprintf(NULL, 0, fmt, args);
+        size = vsnprintf(NULL, 0, fmt, args) + 1;
         va_end(args);
         
         if(size >= DLERR_SIZE_MAX)
@@ -96,7 +96,7 @@ static int __dlerrorf(const char *fmt,
     }
     
     /* allocate the buffer */
-    dlerror_str = malloc((size_t)size + 1);
+    dlerror_str = malloc((size_t)size);
     if(dlerror_str == NULL)
     {
         /* buffer couldn't be allocated */
@@ -147,6 +147,42 @@ __e64aarch64_symbol_compat_t dlsym_compat_chain[] = {
 void *e64_dlopen(const char *path,
                  int flags)
 {
+    /* always resetting the dlerror buffer */
+    dlerror_fail_reason = DLERROR_DEFAULT_ERROR_UNKNOWN;    /* to make sure it has a fresh reason */
+    if(dlerror_str != NULL)
+    {
+        free(dlerror_str);
+        dlerror_str = NULL;
+    }
+
+    if((flags & RTLD_NATIVE) == RTLD_NATIVE)
+    {
+        /*
+         * we redirect to the actual DYLD
+         * and strip our extra flags.
+         */
+        flags ^= RTLD_EXTRA;
+        void *handle = dlopen(path, flags);
+        if(handle != NULL)
+        {
+            return handle;
+        }
+        
+        /*
+         * when handle is NULL it means it failed
+         * and that we need to redirect the error
+         * to the not native dlerror().
+         */
+        const char *error = dlerror();
+        if(error == NULL)
+        {
+            return NULL;
+        }
+        
+        __dlerrorf("%s", error);
+        return NULL;
+    }
+    
     if(path == NULL && flags == 1)
     {
         __dlerrorf("libemex64aarch64blender: invalid arguments.");
