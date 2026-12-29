@@ -33,8 +33,8 @@
 #include <dlfcn.h>
 #include "dlopen.h"
 #include "image.h"
-#include "../engine/compat.h"
 #include "../engine/core.h"
+#include "../api/posix.h"
 
 /* dlerror policy macros */
 #define DLERR_SIZE_MAX  1024

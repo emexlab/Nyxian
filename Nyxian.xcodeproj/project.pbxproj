@@ -1136,9 +1136,9 @@
 		8FEA134230E224D10096A03C /* Exceptions for "Frameworks" folder in "libemex64aarch64blender" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				libemex64aarch64blender/api/posix.c,
+				libemex64aarch64blender/api/posix.h,
 				libemex64aarch64blender/engine/bitbolt.h,
-				libemex64aarch64blender/engine/compat.c,
-				libemex64aarch64blender/engine/compat.h,
 				libemex64aarch64blender/engine/core.c,
 				libemex64aarch64blender/engine/core.h,
 				libemex64aarch64blender/engine/ncall.h,
@@ -1154,11 +1154,11 @@
 				libemex64aarch64blender/linker/loader.h,
 			);
 			privateHeaders = (
+				libemex64aarch64blender/api/posix.h,
 				libemex64aarch64blender/engine/ncall.h,
 			);
 			publicHeaders = (
 				libemex64aarch64blender/engine/bitbolt.h,
-				libemex64aarch64blender/engine/compat.h,
 				libemex64aarch64blender/engine/core.h,
 				libemex64aarch64blender/engine/opcode.h,
 				libemex64aarch64blender/engine/type.h,

@@ -15,8 +15,8 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "8F726C1F30E350A200E746BF"
-               BuildableName = "EmexLoader.framework"
+               BlueprintIdentifier = "8F726C3C30E35BAE00E746BF"
+               BuildableName = "eltest"
                ReferencedContainer = "container:Nyxian.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
@@ -39,7 +39,17 @@
       debugDocumentVersioning = "YES"
       debugServiceExtension = "internal"
       allowLocationSimulation = "YES"
+      viewDebuggingEnabled = "No"
       queueDebuggingEnabled = "No">
+      <BuildableProductRunnable
+         runnableDebuggingMode = "0">
+         <BuildableReference
+            BuildableIdentifier = "primary"
+            BlueprintIdentifier = "8F726C3C30E35BAE00E746BF"
+            BuildableName = "eltest"
+            ReferencedContainer = "container:Nyxian.xcodeproj">
+         </BuildableReference>
+      </BuildableProductRunnable>
    </LaunchAction>
    <ProfileAction
       buildConfiguration = "Release"
@@ -47,14 +57,15 @@
       savedToolIdentifier = ""
       useCustomWorkingDirectory = "NO"
       debugDocumentVersioning = "YES">
-      <MacroExpansion>
+      <BuildableProductRunnable
+         runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "8F726C1F30E350A200E746BF"
-            BuildableName = "EmexLoader.framework"
+            BlueprintIdentifier = "8F726C3C30E35BAE00E746BF"
+            BuildableName = "eltest"
             ReferencedContainer = "container:Nyxian.xcodeproj">
          </BuildableReference>
-      </MacroExpansion>
+      </BuildableProductRunnable>
    </ProfileAction>
    <AnalyzeAction
       buildConfiguration = "Debug">

@@ -19,13 +19,11 @@
  * along with emex64. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include <stdio.h>
 #include <stdlib.h>
-#include <stddef.h>
 #include <errno.h>
 #include <stdint.h>
-#include "compat.h"
-#include "core.h"
+#include "posix.h"
+#include "../engine/core.h"
 
 typedef struct {
     uintptr_t fn;
