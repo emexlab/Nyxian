@@ -31,6 +31,7 @@
 @property (nullable,nonatomic,readonly) Elf64_Ehdr *header;
 
 @property (nonatomic,readonly,getter=getMachine) ELMachine machine;
+@property (nonatomic,readonly,getter=getVersion) UInt32 version;
 
 @property (nonnull,nonatomic,readonly,getter=getMachineName,copy) NSString *machineName;
 

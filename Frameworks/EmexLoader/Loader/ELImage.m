@@ -153,6 +153,11 @@ fail_out:
     }
 }
 
+- (UInt32)getVersion
+{
+    return _header->e_version;
+}
+
 - (NSString*)getMachineName
 {
     ELMachine machine = self.machine;
@@ -168,7 +173,7 @@ fail_out:
 
 - (NSString*)description
 {
-    return [NSString stringWithFormat:@"{data = %@, header = %p, machine = %@}", self.data.description, self.header, self.machineName];
+    return [NSString stringWithFormat:@"{data = %@, header = %p, machine = %@, version = %d}", self.data.description, self.header, self.machineName, self.version];
 }
 
 @end
