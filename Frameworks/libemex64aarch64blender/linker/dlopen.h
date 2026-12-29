@@ -29,7 +29,6 @@
 #define RTLD_EXTRA      (RTLD_BOOTSTRAP | RTLD_NATIVE)
 
 void *e64_dlopen(const char *path, int flags);
-
-void *e64_dlentry(void *handle);
+void *e64_dlsym(void *handle, const char *sym);
 
 const char *e64_dlerror(void);

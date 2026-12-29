@@ -135,12 +135,14 @@ __e64aarch64_symbol_compat_t dlsym_compat_chain[] = {
     /* compatibility */
     { "pthread_create", __e64aarch64_compat_pthread_create },
     
-    /* export our stuff */
+    /* our dynamic linker */
     { "dlopen", e64_dlopen },
+    { "dlsym", e64_dlsym },
     { "dlerror", e64_dlerror },
     
-    /* export native stuff */
+    /* apples dynamic linker */
     { "dlopen_native", dlopen },
+    { "dlsym_native", dlsym },
     { "dlerror_native", dlerror },
 };
 
@@ -311,21 +313,27 @@ fail_fd:
     return NULL;
 }
 
-void *e64_dlentry(void *handle)
+void *e64_dlsym(void *handle,
+                const char *sym)
 {
-    elf_image_t *image = (elf_image_t*)handle;
-    if(image == NULL)
+    if(handle == NULL || sym == NULL)
     {
-        __dlerrorf("libemex64aarch64blender: invalid arguments.");
         return NULL;
     }
     
-    if(image->entry == 0x0)
+    if(handle == RTLD_DEFAULT)
     {
-        __dlerrorf("%s: couldn't find elf entry.", image->path);
-        return NULL;
+        uint64_t addr;
+        if(elf_symtab_lookup(&symtab, sym, &addr) == 0)
+        {
+            /* oops */
+            goto fallback;
+        }
+        return (void*)addr;
     }
-    return (void*)image->entry;
+    
+fallback:
+    return (void*)((uint64_t)dlsym(handle, sym) | (uint64_t)E64_NATIVE_ARM64);
 }
 
 const char *e64_dlerror(void)
