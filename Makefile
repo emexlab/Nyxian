@@ -113,13 +113,23 @@ Frameworks/CoreCompiler/CoreCompilerSupportLibs:
 	cp -r LLVM-On-iOS/CoreCompilerSupportLibs Frameworks/CoreCompiler/CoreCompilerSupportLibs/
 	cp -r LLVM-On-iOS/LLVM.xcframework Frameworks/CoreCompiler/CoreCompilerSupportLibs/LLVM.xcframework
 
+EmexToolchain/llvm/install/bin/clang:
+	EmexToolchain/llvm/build.sh
+
+euBoot/build/euboot.so: EmexToolchain/llvm/install/bin/clang
+	cd euBoot; \
+		$(MAKE) all
+
+Shared/euboot.so: euBoot/build/euboot.so
+	cp euboot/build/euboot.so Shared/euboot.so
+
 # Helper
 update-config:
 	chmod +x version.sh
 	./version.sh
 
 # Methods
-compile: Frameworks/CoreCompiler/CoreCompilerSupportLibs
+compile: Frameworks/CoreCompiler/CoreCompilerSupportLibs Shared/euboot.so
 	chmod +x version.sh
 	./version.sh
 	xcodebuild \
@@ -138,10 +148,7 @@ package-app:
 	-rm $(FILE)
 	zip -r $(FILE) ./Payload
 
-# Recovery binpack (Shared/Recovery/binpack.zip, unpacked by the TWRP terminal), built from an emexOS
-# checkout: its procursus bootstrap and the vroot libraries of its last build (make there first)
 EMEXOS ?= ../emexOS
-# extra roothide procursus packages (nano, curl, wget, ...): drop their .debs into Recovery/binpack/debs
 recovery-binpack:
 	python3 Recovery/binpack/mkbinpack.py \
 		--bootstrap $(EMEXOS)/bootstrap \
@@ -151,9 +158,6 @@ recovery-binpack:
 
 .PHONY: recovery-binpack
 
-# TrustStore (TrustStore/README.md): the ROM release keys the bootloader trusts, signed offline.
-# truststore-root once, then edit TrustStore/truststore.json, raise its version and run truststore;
-# build/truststore/truststore.plist goes to https://emexlabs.org/switzach/truststore/truststore.plist
 TRUSTSTORE_KEY ?= $(HOME)/.config/nyxian/truststore/root.pem
 
 truststore-root:
@@ -163,7 +167,6 @@ truststore:
 	python3 -I TrustStore/truststore.py build TrustStore/truststore.json -o build/truststore/truststore.plist --key "$(TRUSTSTORE_KEY)"
 	python3 -I TrustStore/truststore.py verify build/truststore/truststore.plist
 
-# the same store shipped inside the app, for a first boot without network
 truststore-bundle: truststore
 	mkdir -p Shared/TrustStore
 	cp build/truststore/truststore.plist Shared/TrustStore/truststore.plist
@@ -171,6 +174,7 @@ truststore-bundle: truststore
 .PHONY: truststore-root truststore truststore-bundle
 
 clean:
+	make -C euBoot clean
 	rm -rf Payload
 	rm -rf build
 	rm -rf tmp
@@ -182,3 +186,5 @@ clean-artifacts:
 clean-all: clean clean-artifacts
 	rm -rf Frameworks/CoreCompiler/CoreCompilerSupportLibs
 	cd LLVM-On-iOS; make clean; git reset --hard
+	cd EmexToolchain; make clean; git reset --hard
+	rm -rf EmexToolchain/llvm/llvm-project EmexToolchain/llvm/install
