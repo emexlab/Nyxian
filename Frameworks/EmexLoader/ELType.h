@@ -24,12 +24,29 @@
 #include <stdint.h>
 #include <CoreFoundation/CoreFoundation.h>
 
-#define EI_NIDENT               16
-#define EI_CLASS                4
-#define EI_DATA                 5
+/*
+ * identity provides information about
+ * the image that is necessary for validation
+ * and loading it.
+ */
+#define kELBinaryHeaderIdentitySize         16
 
-#define ELFCLASS64              2
-#define ELFDATA2LSB             1
+typedef enum: UInt8 {
+    kELBinaryHeaderIdentityClassIndex = 4,
+    kELBinaryHeaderIdentityDataIndex =  5,
+} ELBinaryHeaderIdentityIndex;
+
+typedef enum: UInt8 {
+    kELBinaryIdentityClassNone =    0,
+    kELBinaryIdentityClass32 =      1,
+    kELBinaryIdentityClass64 =      2,
+} ELBinaryIdentityClass;
+
+typedef enum: UInt8 {
+    kELBinaryIdentityDataNone =     0,
+    kELBinaryIdentityDataLSB =      1,
+    kELBinaryIdentityDataMSB =      2,
+} ELBinaryIdentityData;
 
 #define R_EMEX64_NONE           0
 #define R_EMEX64_64             1
@@ -94,7 +111,7 @@ typedef enum: UInt16 {
 } ELBinaryMachine;
 
 typedef struct {
-    UInt8 identity[EI_NIDENT];
+    UInt8 identity[kELBinaryHeaderIdentitySize];
     ELBinaryType type;
     ELBinaryMachine machine;
     UInt32 version;

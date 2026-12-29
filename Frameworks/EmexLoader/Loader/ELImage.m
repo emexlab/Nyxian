@@ -101,7 +101,7 @@
             outError = [NSError errorWithDomain:@"org.emexlabs.emexloader.elimage" code:3 userInfo:@{ NSLocalizedDescriptionKey: @"Binary is not an ELF image." }];
             goto fail_out;
         }
-        if(image->_header->identity[EI_CLASS] != ELFCLASS64 || image->_header->identity[EI_DATA] != ELFDATA2LSB)
+        if(image->_header->identity[kELBinaryHeaderIdentityClassIndex] != kELBinaryIdentityClass64 || image->_header->identity[kELBinaryHeaderIdentityDataIndex] != kELBinaryIdentityDataLSB)
         {
             outError = [NSError errorWithDomain:@"org.emexlabs.emexloader.elimage" code:3 userInfo:@{ NSLocalizedDescriptionKey: @"Binary is not a 64-bit little-endian ELF." }];
             goto fail_out;
