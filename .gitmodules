@@ -7,3 +7,6 @@
 [submodule "LLVM-On-iOS"]
 	path = LLVM-On-iOS
 	url = https://github.com/emexlab/LLVM-On-iOS
+[submodule "EmexToolchain"]
+	path = EmexToolchain
+	url = https://github.com/emexlab/emex64.git
