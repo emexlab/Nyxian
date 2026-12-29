@@ -28,7 +28,7 @@
 
 @property (nullable,nonatomic,readonly,strong) NSData *data;
 
-@property (nullable,nonatomic,readonly) Elf64_Ehdr *header;
+@property (nullable,nonatomic,readonly) ELBinaryHeader *header;
 
 @property (nonatomic,readonly,getter=getType) ELBinaryType type;
 @property (nonatomic,readonly,getter=getMachine) ELBinaryMachine machine;

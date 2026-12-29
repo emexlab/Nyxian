@@ -94,27 +94,27 @@
          * easily.
          */
         const uint8_t *raw = image->_data.bytes;
-        memcpy((void*)&image->_header, &raw, sizeof(const Elf64_Ehdr*));
-        if(image->_header->e_ident[0] != 0x7F || image->_header->e_ident[1] != 'E' ||
-           image->_header->e_ident[2] != 'L'  || image->_header->e_ident[3] != 'F')
+        memcpy((void*)&image->_header, &raw, sizeof(const ELBinaryHeader*));
+        if(image->_header->identity[0] != 0x7F || image->_header->identity[1] != 'E' ||
+           image->_header->identity[2] != 'L'  || image->_header->identity[3] != 'F')
         {
             outError = [NSError errorWithDomain:@"org.emexlabs.emexloader.elimage" code:3 userInfo:@{ NSLocalizedDescriptionKey: @"Binary is not an ELF image." }];
             goto fail_out;
         }
-        if(image->_header->e_ident[EI_CLASS] != ELFCLASS64 || image->_header->e_ident[EI_DATA] != ELFDATA2LSB)
+        if(image->_header->identity[EI_CLASS] != ELFCLASS64 || image->_header->identity[EI_DATA] != ELFDATA2LSB)
         {
             outError = [NSError errorWithDomain:@"org.emexlabs.emexloader.elimage" code:3 userInfo:@{ NSLocalizedDescriptionKey: @"Binary is not a 64-bit little-endian ELF." }];
             goto fail_out;
         }
-        if(image->_header->e_type != ET_DYN &&
-           image->_header->e_type != ET_EXEC)
+        if(image->_header->type != kELBinaryTypeExecutable &&
+           image->_header->type != kELBinaryTypeDynamic)
         {
             outError = [NSError errorWithDomain:@"org.emexlabs.emexloader.elimage" code:3 userInfo:@{ NSLocalizedDescriptionKey: @"Binary is not a supported executable ELF." }];
             goto fail_out;
         }
-        if(image->_header->e_phentsize != sizeof(Elf64_Phdr) || image->_header->e_phnum == 0 ||
-           image->_header->e_phoff > (size_t)fileStat.st_size ||
-           (uint64_t)image->_header->e_phnum * sizeof(Elf64_Phdr) > (size_t)fileStat.st_size - image->_header->e_phoff)
+        if(image->_header->phentsize != sizeof(ELBinaryProgramHeader) || image->_header->phnum == 0 ||
+           image->_header->phoff > (size_t)fileStat.st_size ||
+           (uint64_t)image->_header->phnum * sizeof(ELBinaryProgramHeader) > (size_t)fileStat.st_size - image->_header->phoff)
         {
             outError = [NSError errorWithDomain:@"org.emexlabs.emexloader.elimage" code:3 userInfo:@{ NSLocalizedDescriptionKey: @"Binary had a invalid program header." }];
             goto fail_out;
@@ -143,12 +143,12 @@ fail_out:
 
 - (ELBinaryType)getType
 {
-    return _header->e_type;
+    return _header->type;
 }
 
 - (ELBinaryMachine)getMachine
 {
-    switch(_header->e_machine)
+    switch(_header->machine)
     {
         case kELBinaryMachineEmex64:
             return kELBinaryMachineEmex64;
@@ -160,7 +160,7 @@ fail_out:
 
 - (UInt32)getVersion
 {
-    return _header->e_version;
+    return _header->version;
 }
 
 - (NSString*)getTypeName

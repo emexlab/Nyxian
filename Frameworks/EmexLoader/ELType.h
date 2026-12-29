@@ -30,8 +30,6 @@
 
 #define ELFCLASS64              2
 #define ELFDATA2LSB             1
-#define ET_EXEC                 2
-#define ET_DYN                  3
 
 #define R_EMEX64_NONE           0
 #define R_EMEX64_64             1
@@ -85,73 +83,79 @@
 #define E64_NATIVE_ARM64        UINT64_C(0xAA64000000000000)
 #define E64_ADDRESS_MASK        UINT64_C(0x0000FFFFFFFFFFFF)
 
-typedef struct {
-    uint8_t e_ident[EI_NIDENT];
-    uint16_t e_type;
-    uint16_t e_machine;
-    uint32_t e_version;
-    uint64_t e_entry;
-    uint64_t e_phoff;
-    uint64_t e_shoff;
-    uint32_t e_flags;
-    uint16_t e_ehsize;
-    uint16_t e_phentsize;
-    uint16_t e_phnum;
-    uint16_t e_shentsize;
-    uint16_t e_shnum;
-    uint16_t e_shstrndx;
-} Elf64_Ehdr;
-
-typedef struct {
-    uint32_t p_type;
-    uint32_t p_flags;
-    uint64_t p_offset;
-    uint64_t p_vaddr;
-    uint64_t p_paddr;
-    uint64_t p_filesz;
-    uint64_t p_memsz;
-    uint64_t p_align;
-} Elf64_Phdr;
-
-typedef struct {
-    uint32_t sh_name;
-    uint32_t sh_type;
-    uint64_t sh_flags;
-    uint64_t sh_addr;
-    uint64_t sh_offset;
-    uint64_t sh_size;
-    uint32_t sh_link;
-    uint32_t sh_info;
-    uint64_t sh_addralign;
-    uint64_t sh_entsize;
-} Elf64_Shdr;
-
-typedef struct {
-    int64_t d_tag;
-    uint64_t d_val;
-} Elf64_Dyn;
-
-typedef struct {
-    uint64_t r_offset;
-    uint64_t r_info;
-    int64_t r_addend;
-} Elf64_Rela;
-
-typedef struct {
-    uint32_t st_name;
-    uint8_t st_info;
-    uint8_t st_other;
-    uint16_t st_shndx;
-    uint64_t st_value;
-    uint64_t st_size;
-} Elf64_Sym;
-
 typedef enum: UInt16 {
-    kELBinaryTypeExecutable =   ET_EXEC,
-    kELBinaryTypeDynamic =      ET_DYN,
+    kELBinaryTypeExecutable =   0x2,
+    kELBinaryTypeDynamic =      0x3,
 } ELBinaryType;
 
 typedef enum: UInt16 {
     kELBinaryMachineEmex64 =    0x0e64,
     kELBinaryMachineUnknown =   0xffff,
 } ELBinaryMachine;
+
+typedef struct {
+    UInt8 identity[EI_NIDENT];
+    ELBinaryType type;
+    ELBinaryMachine machine;
+    UInt32 version;
+    UInt64 entry;
+    UInt64 phoff;
+    UInt64 shoff;
+    UInt32 flags;
+    UInt16 ehsize;
+    UInt16 phentsize;
+    UInt16 phnum;
+    UInt16 shentsize;
+    UInt16 shnum;
+    UInt16 shstrndx;
+} ELBinaryHeader;
+
+typedef struct {
+    UInt32 type;
+    UInt32 flags;
+    UInt64 offset;
+    UInt64 vaddr;
+    UInt64 paddr;
+    UInt64 filesz;
+    UInt64 memsz;
+    UInt64 align;
+} ELBinaryProgramHeader;
+
+typedef struct {
+    UInt32 name;
+    UInt32 type;
+    UInt64 flags;
+    UInt64 addr;
+    UInt64 offset;
+    UInt64 size;
+    UInt32 link;
+    UInt32 info;
+    UInt64 addralign;
+    UInt64 entsize;
+} ELBinarySectionHeader;
+
+typedef struct {
+    SInt64 tag;
+    UInt64 value;
+} ELBinaryDynamicSectionEntry;
+
+typedef struct {
+    UInt64 offset;
+    UInt64 info;
+    SInt64 addend;
+} ELBinaryRelocationEntry;
+
+typedef struct {
+    UInt64 offset;
+    UInt64 info;
+    SInt64 addend;
+} ELBinaryRelocationEntryAddend;
+
+typedef struct {
+    UInt32 name;
+    UInt8 info;
+    UInt8 other;
+    UInt16 shndx;
+    UInt64 value;
+    UInt64 size;
+} ELBinarySymbolTableEntry;
