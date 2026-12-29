@@ -564,8 +564,8 @@ private func requestROMTicket(rom: String, digest: Data, log: RomLog) throws -> 
     return ticket
 }
 
-private func slotFile(_ relative: String,
-                      in slot: URL) throws -> URL {
+func slotFile(_ relative: String,
+              in slot: URL) throws -> URL {
     let root = slot.resolvingSymlinksInPath().standardizedFileURL.path
     let url = slot.appendingPathComponent(relative).resolvingSymlinksInPath().standardizedFileURL
     guard url.path.hasPrefix(root + "/") else {
@@ -618,7 +618,7 @@ private func parkLegacyLogFD() {
     }
 }
 
-private func bootLog(_ message: String) {
+func bootLog(_ message: String) {
     NSLog("%@", message)
 }
 
