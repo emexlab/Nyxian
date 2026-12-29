@@ -33,8 +33,6 @@
 #define ET_EXEC                 2
 #define ET_DYN                  3
 
-#define EM_EMEX64               0x0E64
-
 #define R_EMEX64_NONE           0
 #define R_EMEX64_64             1
 #define R_EMEX64_GLOB_DAT       8
@@ -149,6 +147,11 @@ typedef struct {
 } Elf64_Sym;
 
 typedef enum: UInt16 {
-    kELMachineEmex64 =  0x0E64,
-    kELMachineUnknown = 0xFFFF,
-} ELMachine;
+    kELBinaryTypeExecutable =   ET_EXEC,
+    kELBinaryTypeDynamic =      ET_DYN,
+} ELBinaryType;
+
+typedef enum: UInt16 {
+    kELBinaryMachineEmex64 =    0x0e64,
+    kELBinaryMachineUnknown =   0xffff,
+} ELBinaryMachine;

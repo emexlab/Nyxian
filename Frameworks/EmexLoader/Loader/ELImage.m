@@ -141,15 +141,20 @@ fail_out:
     return [self imageWithFileHandle:[NSFileHandle fileHandleForReadingAtPath:url.path] error:error];
 }
 
-- (ELMachine)getMachine
+- (ELBinaryType)getType
+{
+    return _header->e_type;
+}
+
+- (ELBinaryMachine)getMachine
 {
     switch(_header->e_machine)
     {
-        case kELMachineEmex64:
-            return kELMachineEmex64;
-        case kELMachineUnknown:
+        case kELBinaryMachineEmex64:
+            return kELBinaryMachineEmex64;
+        case kELBinaryMachineUnknown:
         default:
-            return kELMachineUnknown;
+            return kELBinaryMachineUnknown;
     }
 }
 
@@ -158,14 +163,27 @@ fail_out:
     return _header->e_version;
 }
 
+- (NSString*)getTypeName
+{
+    ELBinaryType type = self.type;
+    switch(type)
+    {
+        case kELBinaryTypeExecutable:
+            return @"executable";
+        case kELBinaryTypeDynamic:
+        default:
+            return @"dynamic";
+    }
+}
+
 - (NSString*)getMachineName
 {
-    ELMachine machine = self.machine;
+    ELBinaryMachine machine = self.machine;
     switch(machine)
     {
-        case kELMachineEmex64:
+        case kELBinaryMachineEmex64:
             return @"emex64(e)";
-        case kELMachineUnknown:
+        case kELBinaryMachineUnknown:
         default:
             return @"unknown";
     }
@@ -173,7 +191,7 @@ fail_out:
 
 - (NSString*)description
 {
-    return [NSString stringWithFormat:@"{data = %@, header = %p, machine = %@, version = %d}", self.data.description, self.header, self.machineName, self.version];
+    return [NSString stringWithFormat:@"{data = %@, header = %p, type = %@, machine = %@, version = %d}", self.data.description, self.header, self.typeName, self.machineName, self.version];
 }
 
 @end

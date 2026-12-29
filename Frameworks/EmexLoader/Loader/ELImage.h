@@ -30,9 +30,11 @@
 
 @property (nullable,nonatomic,readonly) Elf64_Ehdr *header;
 
-@property (nonatomic,readonly,getter=getMachine) ELMachine machine;
+@property (nonatomic,readonly,getter=getType) ELBinaryType type;
+@property (nonatomic,readonly,getter=getMachine) ELBinaryMachine machine;
 @property (nonatomic,readonly,getter=getVersion) UInt32 version;
 
+@property (nonnull,nonatomic,readonly,getter=getTypeName,copy) NSString *typeName;
 @property (nonnull,nonatomic,readonly,getter=getMachineName,copy) NSString *machineName;
 
 + (_Nullable instancetype)imageWithFileHandle:(NSFileHandle* _Nullable)handle error:(NSError * _Nullable* _Nullable)error;
