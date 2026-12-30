@@ -71,10 +71,6 @@ static inline uint64_t emex64_pac_cache_index(uint64_t ptr,
 }
 
 typedef struct e64core {
-
-    /* the pthread this core is running on on the host */
-    pthread_t pthread;
-
     /* a array of all (control) registers */
     uint64_t rl[kE64RegisterMAX + 1];
     uint64_t erl[kE64RegisterExtendedMAX + 1];
@@ -123,8 +119,6 @@ typedef struct e64core {
         uint64_t *param_store[EMEX64_MAX_ARGS];
         E64ParameterCoding coding_store[EMEX64_MAX_ARGS];
     } op;
-
-    bool run_break;
 } *e64core_t;
 
 typedef void (*emex64_opfunc_t)(e64core_t core);
@@ -133,8 +127,6 @@ typedef struct emex64_opfunc_entry {
     emex64_opfunc_t func;
     uint8_t minargs;
     uint8_t maxargs;
-    uint32_t argmask;
-    uint16_t isa;
 } emex64_opfunc_entry_t;
 
 uint64_t e64_fn_call(uintptr_t fn, uint64_t args[8]);

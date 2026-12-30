@@ -374,31 +374,6 @@ typedef enum: uint8_t {
 } E64RegisterExtended;
 
 typedef enum: uint8_t {
-    kE64ControlRegisterCREL =       0b00000000, /* CREL:    elevation control register */
-    kE64ControlRegisterCRKSP =      0b00000001, /* CRKSP:   kernel stack pointer (the stack pointer the interrupt controller will use when receiving interrupt) */
-    kE64ControlRegisterCREXC =      0b00000010, /* CREXC:   exception register (first 3bits for the exception) */
-    kE64ControlRegisterCRVEC =      0b00000011, /* CRVEC:   nop */
-    kE64ControlRegisterCRPTB =      0b00000100, /* CRPTB:   page table pointer (first 8bits are the flags and the rest is the physical address where the page table is) */
-    kE64ControlRegisterCRFPC =      0b00000101, /* CRFPC:   kernel only floating point control register */
-    kE64ControlRegisterCRISA =      0b00000110, /* CRISA:   instruction set architecture configuration */
-
-    /* trap model (ISA v17) */
-    kE64ControlRegisterCRSTAT =     0b00000111, /* CRSTAT:  trap model enable, interrupt enable, state before the last trap */
-    kE64ControlRegisterCRTVEC =     0b00001000, /* CRTVEC:  address of the trap entry */
-    kE64ControlRegisterCREPC =      0b00001001, /* CREPC:   pc to return to */
-    kE64ControlRegisterCRCAUSE =    0b00001010, /* CRCAUSE: exception cause */
-    kE64ControlRegisterCRTVAL =     0b00001011, /* CRTVAL:  faulting address */
-    kE64ControlRegisterCRSCRATCH =  0b00001100, /* CRSCRATCH: free for the kernel */
-
-    /* pointer authentication(ISA v19) */
-    kE64ControlRegisterCRIAKEY =    0b00001101, /* CRIAKEY: the key for instruction pointers (PAC) */
-    kE64ControlRegisterCRDAKEY =    0b00001110, /* CRDAKEY: the key for data pointers (PAC) */
-    kE64ControlRegisterCRPAC =      0b00001111, /* CRPAC:   pointer authentication on per level (PAC) */
-
-    kE64ControlRegisterMAX =        kE64ControlRegisterCRPAC
-} E64ControlRegister;
-
-typedef enum: uint8_t {
     kE64FloatingRegisterFR0 = 0b00000,
     kE64FloatingRegisterFR1 = 0b00001,
     kE64FloatingRegisterFR2 = 0b00010,
@@ -417,13 +392,6 @@ typedef enum: uint8_t {
     kE64FloatingRegisterFR15 = 0b01111,
     kE64FloatingRegisterMAX = kE64FloatingRegisterFR15
 } E64FloatingRegister;
-
-typedef enum: uint8_t {
-    kE64ElevationLevelUser =                    0b00,
-    kE64ElevationLevelKernel =                  0b01,
-    kE64ElevationLevelHypervisor =              0b10,
-    kE64ElevationLevelSecurePageTableMonitor =  0b11,   /* authority higher than kernel (later when guarding is enabled the only authority allowed to mess with page tables) */
-} E64ElevationLevel;
 
 /*
  * these flags is what the CF register contains of, yk we talked
@@ -444,86 +412,6 @@ typedef enum: uint8_t {
     kE64CompareFlagU =   0x8,
     kE64CompareFlagC =   0x10
 } E64CompareFlag;
-
-typedef enum: uint8_t {
-    /*
-     * normal state, simply a marker to say nothing
-     * to trigger a interrupt for.
-     */
-    kE64ExceptionNone =              0b000,
-
-    /*
-     * this exception means that a memory address was
-     * accessed inappropriately, which means memory
-     * if the cpu writes to memory that it doesnt have
-     * access to this exception is triggered.
-     */
-    kE64ExceptionBadAccess =         0b001,
-
-    /*
-     * this exception means that the current cpu state
-     * did not have the appropriate permissions to
-     * access a certain register for example.
-     */
-    kE64ExceptionPermission =        0b010,
-
-    /*
-     * this exception means that the cpu regocnised a
-     * instruction that was not valid was being tried
-     * to decode.
-     */
-    kE64ExceptionBadInstruction =    0b011,
-
-    /*
-     * the alu tried to perform illegal math operations
-     * like for example N / 0 or N % 0.
-     */
-    kE64ExceptionBadArithmetic =     0b100,
-
-    /*
-     * when the MMU sees a page is dirty and a user program
-     * wants to write to it it will cause a page fault or
-     * when a page was accessed that is not accessible or
-     * not mapped.
-     */
-    kE64ExceptionPageFault =         0b101,
-
-    /*
-     * KTRR exception!?
-     */
-    kE64ExceptionKTRRViolation =     0b110,
-
-    /*
-     * a system call, crepc points behind the svc instruction.
-     */
-    kE64ExceptionSVC =               0b111,
-
-    /*
-     * autia, autda or reta found a pointer whose
-     * signature is wrong.
-     */
-    kE64ExceptionPAC =               0b1000,
-
-    /*
-     * a breakpoint was hit
-     */
-    kE64ExceptionBreakpoint =        0b1001,
-
-    /*
-     * one instruction ran with CRSTAT.STEP set, crepc
-     * points at the next one.
-     */
-    kE64ExceptionStep =              0b1010,
-} E64Exception;
-
-/* CRSTAT bits */
-#define E64_CRSTAT_IE               (1ULL << 0)                     /* interrupts enabled */
-#define E64_CRSTAT_PIE              (1ULL << 1)                     /* IE before the last trap */
-#define E64_CRSTAT_PEL_SHIFT        8                               /* elevation level before the last trap */
-#define E64_CRSTAT_PEL_MASK         (3ULL << E64_CRSTAT_PEL_SHIFT)
-#define E64_CRSTAT_TRAPS            (1ULL << 16)                    /* trap model enabled */
-#define E64_CRSTAT_STEP             (1ULL << 17)                    /* user code runs one instruction, then traps (ISA v23) */
-#define E64_CRSTAT_WRITABLE         (E64_CRSTAT_IE | E64_CRSTAT_PIE | E64_CRSTAT_PEL_MASK | E64_CRSTAT_TRAPS | E64_CRSTAT_STEP)
 
 /* FPC bits */
 #define E64_FPC_RM_MASK             0x3ULL          /* rounding mode */
@@ -546,45 +434,6 @@ typedef enum: uint8_t {
 #define E64_PAC_SHIFT               54
 #define E64_PAC_MASK                (0x3FFULL << E64_PAC_SHIFT)
 
-/* CRCAUSE */
-#define E64_CRCAUSE_INTERRUPT       (1ULL << 63)
-#define E64_CRCAUSE_ACCESS_SHIFT    8
-#define E64_ACCESS_READ             1
-#define E64_ACCESS_WRITE            2
-#define E64_ACCESS_EXECUTE          3
-
 /* Memory */
-#define EMEX64_PAGE_SIZE 0x2000
-#define EMEX64_PAGE_MASK (EMEX64_PAGE_SIZE - 1)
-#define EMEX64_PAGE_ROUND_DOWN(x) ((x) & ~((EMEX64_PAGE_SIZE) - 1))
-#define EMEX64_PAGE_ROUND_UP(x) (((x) + (EMEX64_PAGE_SIZE) - 1) & ~((EMEX64_PAGE_SIZE) - 1))
-#define EMEX64_IN_PHYS_MEMORY(addr, access_size, mem_base, mem_size) (((uintptr_t)(addr) < (uintptr_t)(mem_size)) && ((uintptr_t)(addr) + (access_size) <= (uintptr_t)(mem_size)))
-#define EMEX64_BYTES_TO_PAGE_BOUNDARY(addr) (EMEX64_PAGE_SIZE - ((uintptr_t)(addr) & EMEX64_PAGE_MASK))
-#define EMEX64_CROSS_PAGE_OFFSET(addr, access_size) (((access_size) > EMEX64_BYTES_TO_PAGE_BOUNDARY(addr)) ? EMEX64_BYTES_TO_PAGE_BOUNDARY(addr) : 0)
-#define EMEX64_IS_ALIGNED_64(addr) (((addr) & 0x7) == 0)
-
-#define EMEX64_MEMORY_MMU_MASK_FLAGS    0b0000000000000000000000000000000000000000000000000000000011111111
-#define EMEX64_MEMORY_MMU_MASK_PFN      0b1111111111111111111111111111111111111111111111111111111100000000
-
-/* page table entry bit flags */
-typedef enum: uint8_t {
-    kE64MMUPTPresent =   0b00000001, /* marks a PTE or PXD as present */
-    kE64MMUPTUser =      0b00000010, /* marks a PTE as user accessible, meaning user mode can access that page */
-    kE64MMUPTDirty =     0b00000100, /* marks a PTE as dirty, writes on it cause a page fault */
-    kE64MMUPTRead =      0b00001000, /* marks a PTE as readable (most MMU's don't have that, but this one does) */
-    kE64MMUPTWrite =     0b00010000, /* marks a PTE as writable */
-    kE64MMUPTExec =      0b00100000, /* marks a PTE as executable (means the CPU core can fetch instructions from it and execute them) */
-    kE64MMUPTAccessed =  0b01000000, /* marks a PTE as accessed (MMU sets this bit when this has been accessed) */
-    kE64MMUPTMMIO =      0b10000000, /* marks a PTE as MMIO based */
-} E64MMUPT;
-
-typedef enum: uint8_t {
-    kE64MemoryActionTypeRead =          kE64MMUPTRead,
-    kE64MemoryActionTypeWrite =         kE64MMUPTWrite,
-    kE64MemoryActionTypeExecute =       kE64MMUPTExec,
-} E64MemoryActionType;
-
-#define EMEX64_MASK_ROM_SIZE    0x00040000ULL
-#define EMEX64_SRAM_BASE        0x00040000ULL
-#define EMEX64_SRAM_SIZE        0x003C0000ULL
-#define EMEX64_DRAM_BASE        0x00400000ULL
+#define EMEX64_PAGE_SIZE            0x2000
+#define EMEX64_PAGE_MASK            (EMEX64_PAGE_SIZE - 1)
