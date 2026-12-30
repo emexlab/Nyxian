@@ -201,32 +201,6 @@ static void *__e64_dlopen_e64(const char *path,
         goto fail_fd;
     }
     
-    /* initialize e64 DYLD state once */
-    os_unfair_lock_lock(&lock);
-    if(!symtab_initialized)
-    {
-        /*
-         * bootstrapping symbol table before
-         * we load emex64 dynamic images, since
-         * they are the first to interact with
-         * this.
-         */
-        elf_symtab_init(&symtab);
-        for(size_t idx = 0; idx < (sizeof(dlsym_compat_chain) / sizeof(__e64aarch64_symbol_compat_t)); idx++)
-        {
-            if(!elf_symtab_add_symbol(&symtab, dlsym_compat_chain[idx].name, (uintptr_t)dlsym_compat_chain[idx].fn | E64_NATIVE_ARM64))
-            {
-                os_unfair_lock_unlock(&lock);
-                __dlerrorf("%s: cannot initialize DYLD state.", path);
-                goto fail_mmap;
-            }
-        }
-        
-        /* must be initialized */
-        symtab_initialized = true;
-    }
-    os_unfair_lock_unlock(&lock);
-    
     /*
      * attempt loading emex64 ET_DYN
      * object, ET_DYN it is, because ET_EXEC
@@ -316,6 +290,32 @@ void *e64_dlopen(const char *path,
         __dlerrorf("libemex64aarch64blender: invalid arguments.");
         return NULL;
     }
+    
+    /* initialize e64 DYLD state once */
+    os_unfair_lock_lock(&lock);
+    if(!symtab_initialized)
+    {
+        /*
+         * bootstrapping symbol table before
+         * we load emex64 dynamic images, since
+         * they are the first to interact with
+         * this.
+         */
+        elf_symtab_init(&symtab);
+        for(size_t idx = 0; idx < (sizeof(dlsym_compat_chain) / sizeof(__e64aarch64_symbol_compat_t)); idx++)
+        {
+            if(!elf_symtab_add_symbol(&symtab, dlsym_compat_chain[idx].name, (uintptr_t)dlsym_compat_chain[idx].fn | E64_NATIVE_ARM64))
+            {
+                os_unfair_lock_unlock(&lock);
+                __dlerrorf("%s: cannot initialize DYLD state.", path);
+                return NULL;
+            }
+        }
+        
+        /* must be initialized */
+        symtab_initialized = true;
+    }
+    os_unfair_lock_unlock(&lock);
 
     if((flags & RTLD_NATIVE) == RTLD_NATIVE)
     {
