@@ -533,15 +533,20 @@ const char *elf_load(const uint8_t *elf,
                      const char **missing_sym_out)
 {
     /* validate da untrusted data =3 */
-    if(missing_sym_out != 0)
+    if(image_out == NULL)
     {
-        *missing_sym_out = 0;
+        return "image_out is NULL";
     }
-    if(elf == 0 || size < sizeof(Elf64_Ehdr))
+    if(missing_sym_out != NULL)
+    {
+        *missing_sym_out = NULL;
+    }
+    if(elf == NULL || size < sizeof(Elf64_Ehdr))
     {
         return "is truncated";
     }
 
+    /* validating the image it self */
     const Elf64_Ehdr *ehdr = NULL;
     memcpy((void*)&ehdr, &elf, sizeof(const Elf64_Ehdr*));
     if(ehdr->e_ident[0] != 0x7F || ehdr->e_ident[1] != 'E' ||
@@ -626,17 +631,15 @@ const char *elf_load(const uint8_t *elf,
     }
 
     /* how much memory we need */
-    uint64_t span = max_vaddr - min_vaddr;
+    image_out->span = max_vaddr - min_vaddr;
 
     /* need some start memory */
-    uintptr_t cursor_ptr;
-    if(posix_memalign((void*)&cursor_ptr, EMEX64_PAGE_SIZE, span) != 0)
+    if(posix_memalign((void*)&image_out->allocation_base, EMEX64_PAGE_SIZE, image_out->span) != 0)
     {
         return "out of memory";
     }
-    uintptr_t *cursor = &cursor_ptr;
 
-    uint64_t base = align_up(*cursor, max_align);
+    image_out->base = align_up(image_out->allocation_base, max_align);
     if(ehdr->e_type == ET_EXEC)
     {
         /* nono, cause those are not safe */
@@ -649,13 +652,13 @@ const char *elf_load(const uint8_t *elf,
     }
 
     /* now relocation can start */
-    uint8_t *dst_base = (uint8_t *)base;
-    for(uint64_t i = 0; i < span; i++)
+    uint8_t *dst_base = (uint8_t *)image_out->base;
+    for(uint64_t i = 0; i < image_out->span; i++)
     {
         dst_base[i] = 0;
     }
 
-    uint64_t load_bias = base - min_vaddr;
+    image_out->load_bias = image_out->base - min_vaddr;
     const Elf64_Phdr *dyn_phdr = NULL;
     Elf64_Phdr dyn_phdr_storage;
 
@@ -668,7 +671,7 @@ const char *elf_load(const uint8_t *elf,
         if(ph->p_type == PT_LOAD)
         {
             const uint8_t *src = elf + ph->p_offset;
-            uint8_t *dst = (uint8_t *)(load_bias + ph->p_vaddr);
+            uint8_t *dst = (uint8_t *)(image_out->load_bias + ph->p_vaddr);
             for(uint64_t b = 0; b < ph->p_filesz; b++)
             {
                 dst[b] = src[b];
@@ -681,15 +684,6 @@ const char *elf_load(const uint8_t *elf,
         }
     }
 
-    const Elf64_Sym *dynsym = 0;
-    size_t dynsym_count = 0;
-    const char *dynstr = 0;
-    size_t dynstr_size = 0;
-    uint64_t init_vaddr = 0;
-    uint64_t init_array_vaddr = 0;
-    uint64_t init_array_size = 0;
-    char rpath[PATH_MAX];
-
     if(dyn_phdr != 0)
     {
         if(dyn_phdr->p_vaddr < min_vaddr || dyn_phdr->p_vaddr + dyn_phdr->p_memsz > max_vaddr)
@@ -697,7 +691,7 @@ const char *elf_load(const uint8_t *elf,
             return "has an out-of-bounds PT_DYNAMIC segment";
         }
 
-        const Elf64_Dyn *dyn = (const Elf64_Dyn *)(load_bias + dyn_phdr->p_vaddr);
+        const Elf64_Dyn *dyn = (const Elf64_Dyn *)(image_out->load_bias + dyn_phdr->p_vaddr);
         size_t max_dyn = dyn_phdr->p_memsz / sizeof(Elf64_Dyn);
 
         uint64_t rela_vaddr = 0;
@@ -757,13 +751,13 @@ const char *elf_load(const uint8_t *elf,
                     gnuhash_vaddr = dyn[i].d_val;
                     break;
                 case DT_INIT:
-                    init_vaddr = dyn[i].d_val;
+                    image_out->init_vaddr = dyn[i].d_val;
                     break;
                 case DT_INIT_ARRAY:
-                    init_array_vaddr = dyn[i].d_val;
+                    image_out->init_array_vaddr = dyn[i].d_val;
                     break;
                 case DT_INIT_ARRAYSZ:
-                    init_array_size = dyn[i].d_val;
+                    image_out->init_array_size = dyn[i].d_val;
                     break;
                 case DT_NEEDED:
                     if(needed_count < 32)
@@ -786,13 +780,13 @@ const char *elf_load(const uint8_t *elf,
             {
                 return "has an out-of-bounds .dynstr table";
             }
-            dynstr = (const char *)(load_bias + strtab_vaddr);
-            dynstr_size = (size_t)strsz;
+            image_out->dynstr = (const char *)(image_out->load_bias + strtab_vaddr);
+            image_out->dynstr_size = (size_t)strsz;
         }
         
         if(runpath_offset != 0)
         {
-            const char *raw_rpath = get_dynstr_name(dynstr, dynstr_size, (uint32_t)runpath_offset);
+            const char *raw_rpath = get_dynstr_name(image_out->dynstr, image_out->dynstr_size, (uint32_t)runpath_offset);
             if(raw_rpath == NULL)
             {
                 return "has a corrupt DT_RUNPATH offset";
@@ -801,23 +795,23 @@ const char *elf_load(const uint8_t *elf,
             {
                 return "has a invalid runpath";
             }
-            expand_loader_token(raw_rpath, image_out->loader_path, rpath, sizeof(rpath));
+            expand_loader_token(raw_rpath, image_out->loader_path, image_out->rpath, sizeof(image_out->rpath));
         }
         else
         {
-            expand_loader_token(RPATH_DEFAULT, image_out->loader_path, rpath, sizeof(rpath));
+            expand_loader_token(RPATH_DEFAULT, image_out->loader_path, image_out->rpath, sizeof(image_out->rpath));
         }
         
         for(size_t i = 0; i < needed_count; i++)
         {
-            const char *needed = get_dynstr_name(dynstr, dynstr_size, (uint32_t)needed_offsets[i]);
+            const char *needed = get_dynstr_name(image_out->dynstr, image_out->dynstr_size, (uint32_t)needed_offsets[i]);
             if(needed == NULL)
             {
                 return "has a corrupt DT_NEEDED offset";
             }
 
             char resolved_path[PATH_MAX];
-            if(!resolve_dep_path(needed, rpath, image_out->loader_path, resolved_path, sizeof(resolved_path)))
+            if(!resolve_dep_path(needed, image_out->rpath, image_out->loader_path, resolved_path, sizeof(resolved_path)))
             {
                 if(missing_sym_out != NULL)
                 {
@@ -845,26 +839,26 @@ const char *elf_load(const uint8_t *elf,
                 {
                     return "has an invalid DT_HASH table";
                 }
-                const uint32_t *sysv_hash = (const uint32_t *)(load_bias + hash_vaddr);
-                dynsym_count = (size_t)sysv_hash[1];
+                const uint32_t *sysv_hash = (const uint32_t *)(image_out->load_bias + hash_vaddr);
+                image_out->dynsym_count = (size_t)sysv_hash[1];
             }
             else if(gnuhash_vaddr != 0)
             {
-                dynsym_count = count_dynsym_gnu_hash(load_bias, gnuhash_vaddr, min_vaddr, max_vaddr);
+                image_out->dynsym_count = count_dynsym_gnu_hash(image_out->load_bias, gnuhash_vaddr, min_vaddr, max_vaddr);
             }
 
-            if(dynsym_count == 0)
+            if(image_out->dynsym_count == 0)
             {
-                dynsym_count = count_dynsym_shdr(elf, size, ehdr);
+                image_out->dynsym_count = count_dynsym_shdr(elf, size, ehdr);
             }
 
-            if(dynsym_count > 0)
+            if(image_out->dynsym_count > 0)
             {
-                if((uint64_t)dynsym_count * sizeof(Elf64_Sym) > max_vaddr - symtab_vaddr)
+                if((uint64_t)image_out->dynsym_count * sizeof(Elf64_Sym) > max_vaddr - symtab_vaddr)
                 {
                     return "has an out-of-bounds .dynsym table";
                 }
-                dynsym = (const Elf64_Sym *)(load_bias + symtab_vaddr);
+                image_out->dynsym = (const Elf64_Sym *)(image_out->load_bias + symtab_vaddr);
             }
         }
 
@@ -877,7 +871,7 @@ const char *elf_load(const uint8_t *elf,
                 return "has an invalid .rela.dyn table";
             }
             
-            const char *err = apply_rela_table((const Elf64_Rela *)(load_bias + rela_vaddr), (size_t)(rela_size / sizeof(Elf64_Rela)), load_bias, min_vaddr, max_vaddr, dynsym, dynsym_count, dynstr, dynstr_size, imports, missing_sym_out);
+            const char *err = apply_rela_table((const Elf64_Rela *)(image_out->load_bias + rela_vaddr), (size_t)(rela_size / sizeof(Elf64_Rela)), image_out->load_bias, min_vaddr, max_vaddr, image_out->dynsym, image_out->dynsym_count, image_out->dynstr, image_out->dynstr_size, imports, missing_sym_out);
             if(err != 0)
             {
                 return err;
@@ -893,7 +887,7 @@ const char *elf_load(const uint8_t *elf,
                 return "has an invalid .rela.plt table";
             }
 
-            const char *err = apply_rela_table((const Elf64_Rela *)(load_bias + jmprel_vaddr), (size_t)(pltrel_size / sizeof(Elf64_Rela)), load_bias, min_vaddr, max_vaddr, dynsym, dynsym_count, dynstr, dynstr_size, imports, missing_sym_out);
+            const char *err = apply_rela_table((const Elf64_Rela *)(image_out->load_bias + jmprel_vaddr), (size_t)(pltrel_size / sizeof(Elf64_Rela)), image_out->load_bias, min_vaddr, max_vaddr, image_out->dynsym, image_out->dynsym_count, image_out->dynstr, image_out->dynstr_size, imports, missing_sym_out);
             if(err != 0)
             {
                 return err;
@@ -901,22 +895,8 @@ const char *elf_load(const uint8_t *elf,
         }
     }
 
-    /* exporting information */
-    if(image_out != NULL)
-    {
-        strlcpy(image_out->rpath, rpath, sizeof(image_out->rpath));
-        image_out->base = base;
-        image_out->span = span;
-        image_out->load_bias = load_bias;
-        image_out->entry = base + (entry_vaddr - min_vaddr);
-        image_out->dynsym = dynsym;
-        image_out->dynsym_count = dynsym_count;
-        image_out->dynstr = dynstr;
-        image_out->dynstr_size = dynstr_size;
-        image_out->init_vaddr = init_vaddr;
-        image_out->init_array_vaddr = init_array_vaddr;
-        image_out->init_array_size = init_array_size;
-    }
+    /* telling it where the entry is */
+    image_out->entry = image_out->base + (entry_vaddr - min_vaddr);
     
     return NULL;
 }

@@ -31,6 +31,7 @@ typedef struct {
     char rpath[PATH_MAX];           /* the exact path of the rpath */
     
     /* main properties */
+    uint64_t allocation_base;
     uint64_t base;
     uint64_t span;
     uint64_t load_bias;
@@ -45,7 +46,7 @@ typedef struct {
     size_t init_array_size;
     
     /* also needed sometimes */
-    const void *dynsym;
+    const Elf64_Sym *dynsym;
     size_t dynsym_count;
     const char *dynstr;
     size_t dynstr_size;
