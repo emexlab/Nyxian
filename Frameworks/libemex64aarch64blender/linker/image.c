@@ -31,6 +31,7 @@
 #include "dlopen.h"
 #include "image.h"
 #include "../engine/core.h"
+#include "rpath.h"
 
 static uint64_t align_up(uint64_t val,
                          uint64_t align)
@@ -800,6 +801,14 @@ const char *elf_load(const uint8_t *elf,
             {
                 return "has a corrupt DT_RUNPATH offset";
             }
+            if(!__e64_rpath_valid(runpath))
+            {
+                return "has a invalid runpath";
+            }
+        }
+        else
+        {
+            runpath = RPATH_DEFAULT;
         }
         
         for(size_t i = 0; i < needed_count; i++)

@@ -23,6 +23,32 @@
 #include <string.h>
 #include "rpath.h"
 
+static const char *rpath_allowed_chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890/@._-";
+
+static bool __e64_rpath_has_valid_prefix(const char *rpath)
+{
+    if(rpath[0] == '/')
+    {
+        return true;
+    }
+    
+    /*
+     * checking prefixes, which can only be one of
+     * these tokens.
+     */
+    const char *tokens[] = {"@loader_path", "@executable_path", "@rpath"};
+    for(size_t i = 0; i < 3; i++)
+    {
+        size_t len = strlen(tokens[i]);
+        if(strncmp(rpath, tokens[i], len) == 0 && (rpath[len] == '\0' || rpath[len] == '/'))
+        {
+            return true;
+        }
+    }
+    
+    return false;
+}
+
 bool __e64_rpath_valid(const char *rpath)
 {
     /* most obvious case */
@@ -45,13 +71,36 @@ bool __e64_rpath_valid(const char *rpath)
      */
     if(rpath[0] == '\0')
     {
-        
+        return false;
     }
     
     /*
-     * now we check weither it contains
-     * spaces.
+     * ensure every character is in the
+     * allow list to prevent a attacker
+     * from for example injecting
+     * whitespaces into the rpath.
      */
+    if(rpath[strspn(rpath, rpath_allowed_chars)] != '\0')
+    {
+        return false;
+    }
+    
+    /* validating valid DYLD root prefix. */
+    if(!__e64_rpath_has_valid_prefix(rpath))
+    {
+        return false;
+    }
+    
+    /*
+     * making sure there is no @ after
+     * the first character in rpath
+     * before reaching the nullterminator
+     * inside the buffer.
+     */
+    if(strchr(rpath + 1, '@') != NULL)
+    {
+        return false;
+    }
     
     return true;
 }
