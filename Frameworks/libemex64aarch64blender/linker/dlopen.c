@@ -226,9 +226,9 @@ static void *__e64_dlopen_e64(const char *path,
         goto fail_mmap;
     }
     
-    strlcpy(elf_image->path, path, sizeof(elf_image->path));
+    strlcpy(elf_image->executable_path, path, sizeof(elf_image->executable_path));
     
-    __e64_get_dir_name(elf_image->path, elf_image->loader_path, sizeof(elf_image->loader_path));
+    __e64_get_dir_name(elf_image->executable_path, elf_image->loader_path, sizeof(elf_image->loader_path));
     
     const char *missing_sym_out = NULL;
     const char *error_str = elf_load(elf, fdstat.st_size, &symtab, elf_image, &missing_sym_out);

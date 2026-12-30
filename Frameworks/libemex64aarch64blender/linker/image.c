@@ -505,12 +505,7 @@ static int resolve_dep_path(const char *needed,
                 size_t seg_len = colon ? (size_t)(colon - p) : strlen(p);
                 if(seg_len > 0 && seg_len < PATH_MAX)
                 {
-                    char raw_dir[PATH_MAX];
-                    memcpy(raw_dir, p, seg_len);
-                    raw_dir[seg_len] = '\0';
-                    char expanded_dir[PATH_MAX];
-                    expand_loader_token(raw_dir, loader_path, expanded_dir, sizeof(expanded_dir));
-                    snprintf(out_path, out_sz, "%s/%s", expanded_dir, lib_subpath);
+                    snprintf(out_path, out_sz, "%s/%s", runpath, lib_subpath);
                     if(access(out_path, R_OK) == 0)
                     {
                         return 1;
@@ -526,6 +521,7 @@ static int resolve_dep_path(const char *needed,
         snprintf(out_path, out_sz, "%s/%s", loader_path, lib_subpath);
         return (access(out_path, R_OK) == 0);
     }
+    
     snprintf(out_path, out_sz, "%s", needed);
     return (access(out_path, R_OK) == 0);
 }
@@ -692,7 +688,7 @@ const char *elf_load(const uint8_t *elf,
     uint64_t init_vaddr = 0;
     uint64_t init_array_vaddr = 0;
     uint64_t init_array_size = 0;
-    const char *runpath = NULL;
+    char rpath[PATH_MAX];
 
     if(dyn_phdr != 0)
     {
@@ -796,19 +792,20 @@ const char *elf_load(const uint8_t *elf,
         
         if(runpath_offset != 0)
         {
-            runpath = get_dynstr_name(dynstr, dynstr_size, (uint32_t)runpath_offset);
-            if(runpath == NULL)
+            const char *raw_rpath = get_dynstr_name(dynstr, dynstr_size, (uint32_t)runpath_offset);
+            if(raw_rpath == NULL)
             {
                 return "has a corrupt DT_RUNPATH offset";
             }
-            if(!__e64_rpath_valid(runpath))
+            if(!__e64_rpath_valid(raw_rpath))
             {
                 return "has a invalid runpath";
             }
+            expand_loader_token(raw_rpath, image_out->loader_path, rpath, sizeof(rpath));
         }
         else
         {
-            runpath = RPATH_DEFAULT;
+            expand_loader_token(RPATH_DEFAULT, image_out->loader_path, rpath, sizeof(rpath));
         }
         
         for(size_t i = 0; i < needed_count; i++)
@@ -820,7 +817,7 @@ const char *elf_load(const uint8_t *elf,
             }
 
             char resolved_path[PATH_MAX];
-            if(!resolve_dep_path(needed, runpath, image_out->loader_path, resolved_path, sizeof(resolved_path)))
+            if(!resolve_dep_path(needed, rpath, image_out->loader_path, resolved_path, sizeof(resolved_path)))
             {
                 if(missing_sym_out != NULL)
                 {
@@ -907,10 +904,7 @@ const char *elf_load(const uint8_t *elf,
     /* exporting information */
     if(image_out != NULL)
     {
-        if(runpath != NULL)
-        {
-            strlcpy(image_out->rpath, runpath, sizeof(image_out->rpath));
-        }
+        strlcpy(image_out->rpath, rpath, sizeof(image_out->rpath));
         image_out->base = base;
         image_out->span = span;
         image_out->load_bias = load_bias;
