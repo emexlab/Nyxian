@@ -25,8 +25,9 @@
 #include "elf.h"
 
 typedef struct {
-    char path[PATH_MAX];    /* the path the library is loaded from */
-    char rpath[PATH_MAX];   /* the path the library is registered with (at compile time) */
+    char path[PATH_MAX];        /* the path the library is loaded from */
+    char rpath[PATH_MAX];       /* the path the library is registered with (at compile time) */
+    char loader_path[PATH_MAX]; /* the path of the loader */
     
     /* main properties */
     uint64_t base;

@@ -466,37 +466,10 @@ static const char *resolve_entry_vaddr(const Elf64_Ehdr *ehdr,
     return "has an invalid entry point";
 }
 
-static void get_dir_name(const char *file_path,
-                         char *out,
-                         size_t out_sz)
-{
-    if(file_path == NULL || out_sz == 0)
-    {
-        if(out_sz > 0)
-        {
-            out[0] = '\0';
-        }
-        return;
-    }
-    const char *slash = strrchr(file_path, '/');
-    if(slash == NULL)
-    {
-        snprintf(out, out_sz, ".");
-    }
-    else if(slash == file_path)
-    {
-        snprintf(out, out_sz, "/");
-    }
-    else
-    {
-        size_t len = (size_t)(slash - file_path);
-        if(len >= out_sz) len = out_sz - 1;
-        memcpy(out, file_path, len);
-        out[len] = '\0';
-    }
-}
-
-static void expand_loader_token(const char *str, const char *loader_dir, char *out, size_t out_sz)
+static void expand_loader_token(const char *str,
+                                const char *loader_dir,
+                                char *out,
+                                size_t out_sz)
 {
     if(strncmp(str, "@loader_path", 12) == 0 && (str[12] == '/' || str[12] == '\0'))
     {
@@ -514,11 +487,9 @@ static int resolve_dep_path(const char *needed,
                             char *out_path,
                             size_t out_sz)
 {
-    char loader_dir[PATH_MAX];
-    get_dir_name(loader_path, loader_dir, sizeof(loader_dir));
     if(strncmp(needed, "@loader_path/", 13) == 0)
     {
-        expand_loader_token(needed, loader_dir, out_path, out_sz);
+        expand_loader_token(needed, loader_path, out_path, out_sz);
         return (access(out_path, R_OK) == 0);
     }
     if(strncmp(needed, "@rpath/", 7) == 0)
@@ -537,7 +508,7 @@ static int resolve_dep_path(const char *needed,
                     memcpy(raw_dir, p, seg_len);
                     raw_dir[seg_len] = '\0';
                     char expanded_dir[PATH_MAX];
-                    expand_loader_token(raw_dir, loader_dir, expanded_dir, sizeof(expanded_dir));
+                    expand_loader_token(raw_dir, loader_path, expanded_dir, sizeof(expanded_dir));
                     snprintf(out_path, out_sz, "%s/%s", expanded_dir, lib_subpath);
                     if(access(out_path, R_OK) == 0)
                     {
@@ -551,7 +522,7 @@ static int resolve_dep_path(const char *needed,
                 p = colon + 1;
             }
         }
-        snprintf(out_path, out_sz, "%s/%s", loader_dir, lib_subpath);
+        snprintf(out_path, out_sz, "%s/%s", loader_path, lib_subpath);
         return (access(out_path, R_OK) == 0);
     }
     snprintf(out_path, out_sz, "%s", needed);
@@ -840,7 +811,7 @@ const char *elf_load(const uint8_t *elf,
             }
 
             char resolved_path[PATH_MAX];
-            if(!resolve_dep_path(needed, runpath, image_out->path, resolved_path, sizeof(resolved_path)))
+            if(!resolve_dep_path(needed, runpath, image_out->loader_path, resolved_path, sizeof(resolved_path)))
             {
                 if(missing_sym_out != NULL)
                 {

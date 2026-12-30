@@ -66,4 +66,4 @@ typedef struct {
 elf_handle_t *elf_state_register_image(elf_image_t *image);
 bool elf_state_unregister_image(elf_handle_t *handle);
 
-elf_handle_t *elf_state_get_image_for_lib_name(const char *name);
+elf_handle_t *elf_state_get_image_for_lib_rpath(const char *rpath);

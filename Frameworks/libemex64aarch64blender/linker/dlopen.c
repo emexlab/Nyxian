@@ -35,6 +35,8 @@
 #include "image.h"
 #include "../engine/core.h"
 #include "../api/posix.h"
+#include "state.h"
+#include "utils.h"
 
 /* dlerror policy macros */
 #define DLERR_SIZE_MAX  1024
@@ -226,6 +228,8 @@ static void *__e64_dlopen_e64(const char *path,
     
     strlcpy(elf_image->path, path, sizeof(elf_image->path));
     
+    __e64_get_dir_name(elf_image->path, elf_image->loader_path, sizeof(elf_image->loader_path));
+    
     const char *missing_sym_out = NULL;
     const char *error_str = elf_load(elf, fdstat.st_size, &symtab, elf_image, &missing_sym_out);
     if(error_str != NULL)
@@ -235,10 +239,17 @@ static void *__e64_dlopen_e64(const char *path,
         goto fail_elf_pre_load;
     }
     
+    elf_handle_t *handle = elf_state_register_image(elf_image);
+    if(handle == NULL)
+    {
+        __dlerrorf("%s: cannot allocate handle for shared object.", path);
+        goto fail_elf_post_load;
+    }
+    
     if(!elf_symtab_add_image(&symtab, elf_image))
     {
         __dlerrorf("%s: cannot export shared object symbols to symtab.", path);
-        goto fail_elf_pre_load;
+        goto fail_elf_post_handle;
     }
     
     /* next we run all constructors */
@@ -260,6 +271,9 @@ static void *__e64_dlopen_e64(const char *path,
     
     return elf_image;
 
+fail_elf_post_handle:
+    elf_state_unregister_image(handle);
+fail_elf_post_load:
 fail_elf_pre_load:
     free(elf_image);
 fail_mmap:

@@ -20,6 +20,7 @@
  */
 
 #include <stdlib.h>
+#include <string.h>
 #include "state.h"
 
 #define kELFStateSlotChunkSize  16
@@ -128,13 +129,13 @@ elf_handle_t *elf_state_register_image(elf_image_t *image)
     handle->refcnt = 1;
     
     /* this is the handle index */
-    size_t index = global_state.handle_storage.count;
+    size_t index = global_state.handle_storage.count++;
     
     /* insert the handle */
-    
+    global_state.handle_storage.handles[index] = handle;
     os_unfair_lock_unlock(&global_state.lock);
 
-    return NULL;
+    return handle;
 }
 
 bool elf_state_unregister_image(elf_handle_t *handle)
@@ -155,7 +156,34 @@ bool elf_state_unregister_image(elf_handle_t *handle)
     return true;
 }
 
-elf_handle_t *elf_state_get_image_for_lib_name(const char *name)
+elf_handle_t *elf_state_get_image_for_lib_rpath(const char *rpath)
 {
-    return NULL;
+    /* look if the rpath is empty */
+    if(rpath == NULL || rpath[0] == '\0')
+    {
+        return NULL;
+    }
+    
+    /* have to look it up */
+    elf_handle_t *handle = NULL;
+    
+    os_unfair_lock_lock(&global_state.lock);
+    if(!__elf_state_init())
+    {
+        os_unfair_lock_unlock(&global_state.lock);
+        return NULL;
+    }
+    
+    for(size_t index = 0; index < global_state.handle_storage.count; index++)
+    {
+        if(strncmp(rpath, global_state.handle_storage.handles[index]->image->rpath, sizeof(global_state.handle_storage.handles[index]->image->rpath)) == 0)
+        {
+            os_unfair_lock_unlock(&global_state.lock);
+            return global_state.handle_storage.handles[index];
+        }
+    }
+    
+    os_unfair_lock_unlock(&global_state.lock);
+    
+    return handle;
 }
