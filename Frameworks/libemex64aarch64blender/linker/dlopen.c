@@ -224,12 +224,7 @@ static void *__e64_dlopen_e64(const char *path,
         goto fail_mmap;
     }
     
-    elf_image->path = strdup(path);
-    if(elf_image->path == NULL)
-    {
-        __dlerrorf("%s: out of memory.", path);
-        goto fail_elf_pre_load;
-    }
+    strlcpy(elf_image->path, path, sizeof(elf_image->path));
     
     const char *missing_sym_out = NULL;
     const char *error_str = elf_load(elf, fdstat.st_size, &symtab, elf_image, &missing_sym_out);

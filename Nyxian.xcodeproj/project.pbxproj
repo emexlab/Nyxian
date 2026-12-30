@@ -1152,10 +1152,13 @@
 				libemex64aarch64blender/linker/image.c,
 				libemex64aarch64blender/linker/image.h,
 				libemex64aarch64blender/linker/loader.h,
+				libemex64aarch64blender/linker/state.c,
+				libemex64aarch64blender/linker/state.h,
 			);
 			privateHeaders = (
 				libemex64aarch64blender/api/posix.h,
 				libemex64aarch64blender/engine/ncall.h,
+				libemex64aarch64blender/linker/state.h,
 			);
 			publicHeaders = (
 				libemex64aarch64blender/engine/bitbolt.h,

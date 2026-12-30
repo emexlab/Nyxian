@@ -720,6 +720,7 @@ const char *elf_load(const uint8_t *elf,
     uint64_t init_vaddr = 0;
     uint64_t init_array_vaddr = 0;
     uint64_t init_array_size = 0;
+    const char *runpath = NULL;
 
     if(dyn_phdr != 0)
     {
@@ -821,7 +822,6 @@ const char *elf_load(const uint8_t *elf,
             dynstr_size = (size_t)strsz;
         }
         
-        const char *runpath = NULL;
         if(runpath_offset != 0)
         {
             runpath = get_dynstr_name(dynstr, dynstr_size, (uint32_t)runpath_offset);
@@ -924,8 +924,13 @@ const char *elf_load(const uint8_t *elf,
         }
     }
 
+    /* exporting information */
     if(image_out != NULL)
     {
+        if(runpath != NULL)
+        {
+            strlcpy(image_out->rpath, runpath, sizeof(image_out->rpath));
+        }
         image_out->base = base;
         image_out->span = span;
         image_out->load_bias = load_bias;
@@ -935,10 +940,9 @@ const char *elf_load(const uint8_t *elf,
         image_out->dynstr = dynstr;
         image_out->dynstr_size = dynstr_size;
         image_out->init_vaddr = init_vaddr;
-        image_out->init_vaddr = init_vaddr;
-        image_out->init_vaddr = init_vaddr;
+        image_out->init_array_vaddr = init_array_vaddr;
+        image_out->init_array_size = init_array_size;
     }
-
-    *cursor = (base + span + 0x1FFF) & ~0x1FFFUL;
-    return 0;
+    
+    return NULL;
 }

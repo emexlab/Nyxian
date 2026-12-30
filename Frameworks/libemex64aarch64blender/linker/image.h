@@ -21,10 +21,12 @@
 
 #pragma once
 
+#include <sys/syslimits.h>
 #include "elf.h"
 
 typedef struct {
-    const char *path;
+    char path[PATH_MAX];    /* the path the library is loaded from */
+    char rpath[PATH_MAX];   /* the path the library is registered with (at compile time) */
     
     /* main properties */
     uint64_t base;

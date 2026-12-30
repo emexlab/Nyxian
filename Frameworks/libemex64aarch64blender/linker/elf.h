@@ -21,6 +21,9 @@
 
 #pragma once
 
+#include <stdint.h>
+#include <stdbool.h>
+
 #define EI_NIDENT               16
 #define EI_CLASS                4
 #define EI_DATA                 5
