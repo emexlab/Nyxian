@@ -37,6 +37,7 @@
 #include "../api/posix.h"
 #include "state.h"
 #include "utils.h"
+#include "symtab.h"
 
 /* dlerror policy macros */
 #define DLERR_SIZE_MAX  1024

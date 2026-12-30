@@ -1148,7 +1148,6 @@
 				libemex64aarch64blender/engine/type.h,
 				libemex64aarch64blender/linker/dlopen.c,
 				libemex64aarch64blender/linker/dlopen.h,
-				libemex64aarch64blender/linker/elf.h,
 				libemex64aarch64blender/linker/image.c,
 				libemex64aarch64blender/linker/image.h,
 				libemex64aarch64blender/linker/loader.h,
@@ -1156,6 +1155,9 @@
 				libemex64aarch64blender/linker/rpath.h,
 				libemex64aarch64blender/linker/state.c,
 				libemex64aarch64blender/linker/state.h,
+				libemex64aarch64blender/linker/symtab.c,
+				libemex64aarch64blender/linker/symtab.h,
+				libemex64aarch64blender/linker/types.h,
 				libemex64aarch64blender/linker/utils.c,
 				libemex64aarch64blender/linker/utils.h,
 			);
@@ -1172,9 +1174,10 @@
 				libemex64aarch64blender/engine/opcode.h,
 				libemex64aarch64blender/engine/type.h,
 				libemex64aarch64blender/linker/dlopen.h,
-				libemex64aarch64blender/linker/elf.h,
 				libemex64aarch64blender/linker/image.h,
 				libemex64aarch64blender/linker/loader.h,
+				libemex64aarch64blender/linker/symtab.h,
+				libemex64aarch64blender/linker/types.h,
 			);
 			target = 8FEA132730E222DA0096A03C /* libemex64aarch64blender */;
 		};

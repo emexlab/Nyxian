@@ -24,7 +24,7 @@
 #include <stddef.h>
 #include <os/lock.h>
 #include "image.h"
-#include "elf.h"
+#include "types.h"
 
 typedef struct {
     elf_image_t *image;

@@ -23,6 +23,25 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include <sys/syslimits.h>
+
+#define MAX_ALIGN_DEFAULT       0x1000
+
+/*
+ * the maximum length for a runpath
+ * will be the PATH_MAX, since
+ * UNIX...
+ * also RPATH_MAX defines the maximum
+ * size of the buffer including the
+ * null terminator.
+ */
+#define RPATH_MAX               PATH_MAX
+
+/*
+ * the default shall always be the
+ * loader path.
+ */
+#define RPATH_DEFAULT           "@loader_path"
 
 #define EI_NIDENT               16
 #define EI_CLASS                4
@@ -147,3 +166,43 @@ typedef struct {
     uint64_t st_value;
     uint64_t st_size;
 } Elf64_Sym;
+
+typedef struct {
+    /* paths for orientation */
+    char executable_path[PATH_MAX]; /* the exact path of the binary */
+    char loader_path[PATH_MAX];     /* the exact path of the loader */
+    char rpath[PATH_MAX];           /* the exact path of the rpath */
+    
+    /* main properties */
+    uint64_t allocation_base;
+    uint64_t base;
+    uint64_t span;
+    uint64_t load_bias;
+    uint64_t entry;
+    
+    /*
+     * init array stuffs
+     * yk constructors and shit.
+     */
+    uint64_t init_vaddr;
+    uint64_t init_array_vaddr;
+    size_t init_array_size;
+    
+    /* also needed sometimes */
+    const Elf64_Sym *dynsym;
+    size_t dynsym_count;
+    const char *dynstr;
+    size_t dynstr_size;
+} elf_image_t;
+
+typedef struct {
+    const char *name;
+    uint64_t addr;
+} elf_manual_sym_t;
+
+typedef struct {
+    const elf_image_t *images[ELF_SYMTAB_MAX_IMAGES];
+    size_t image_count;
+    elf_manual_sym_t manual[ELF_SYMTAB_MAX_MANUAL];
+    size_t manual_count;
+} elf_symtab_t;

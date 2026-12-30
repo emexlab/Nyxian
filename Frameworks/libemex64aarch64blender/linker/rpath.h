@@ -23,21 +23,6 @@
 
 #include <stdbool.h>
 #include <sys/syslimits.h>
-
-/*
- * the maximum length for a runpath
- * will be the PATH_MAX, since
- * UNIX...
- * also RPATH_MAX defines the maximum
- * size of the buffer including the
- * null terminator.
- */
-#define RPATH_MAX       PATH_MAX
-
-/*
- * the default shall always be the
- * loader path.
- */
-#define RPATH_DEFAULT   "@loader_path"
+#include "types.h"
 
 bool __e64_rpath_valid(const char *rpath);
