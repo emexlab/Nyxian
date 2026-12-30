@@ -146,51 +146,38 @@ __e64aarch64_symbol_compat_t dlsym_compat_chain[] = {
     { "dlerror_native", dlerror },
 };
 
-void *e64_dlopen(const char *path,
-                 int flags)
+static void *__e64_dlopen_native(const char *path,
+                                 int flags)
 {
-    /* always resetting the dlerror buffer */
-    dlerror_fail_reason = DLERROR_DEFAULT_ERROR_UNKNOWN;    /* to make sure it has a fresh reason */
-    if(dlerror_str != NULL)
+    /*
+     * we redirect to the actual DYLD
+     * and strip our extra flags.
+     */
+    flags ^= RTLD_EXTRA;
+    void *handle = dlopen(path, flags);
+    if(handle != NULL)
     {
-        free(dlerror_str);
-        dlerror_str = NULL;
+        return handle;
     }
+    
+    /*
+     * when handle is NULL it means it failed
+     * and that we need to redirect the error
+     * to the not native dlerror().
+     */
+    const char *error = dlerror();
+    if(error == NULL)
+    {
+        return NULL;
+    }
+    
+    __dlerrorf("%s", error);
+    return NULL;
+}
 
-    if((flags & RTLD_NATIVE) == RTLD_NATIVE)
-    {
-        /*
-         * we redirect to the actual DYLD
-         * and strip our extra flags.
-         */
-        flags ^= RTLD_EXTRA;
-        void *handle = dlopen(path, flags);
-        if(handle != NULL)
-        {
-            return handle;
-        }
-        
-        /*
-         * when handle is NULL it means it failed
-         * and that we need to redirect the error
-         * to the not native dlerror().
-         */
-        const char *error = dlerror();
-        if(error == NULL)
-        {
-            return NULL;
-        }
-        
-        __dlerrorf("%s", error);
-        return NULL;
-    }
-    
-    if(path == NULL && flags == 1)
-    {
-        __dlerrorf("libemex64aarch64blender: invalid arguments.");
-        return NULL;
-    }
-    
+static void *__e64_dlopen_e64(const char *path,
+                              int flags)
+{
     /* open dynamic object */
     int fd = open(path, O_RDONLY);
     if(fd < 0)
@@ -311,6 +298,33 @@ fail_mmap:
 fail_fd:
     close(fd);
     return NULL;
+}
+
+void *e64_dlopen(const char *path,
+                 int flags)
+{
+    /* always resetting the dlerror buffer */
+    dlerror_fail_reason = DLERROR_DEFAULT_ERROR_UNKNOWN;    /* to make sure it has a fresh reason */
+    if(dlerror_str != NULL)
+    {
+        free(dlerror_str);
+        dlerror_str = NULL;
+    }
+    
+    if(path == NULL && flags == 1)
+    {
+        __dlerrorf("libemex64aarch64blender: invalid arguments.");
+        return NULL;
+    }
+
+    if((flags & RTLD_NATIVE) == RTLD_NATIVE)
+    {
+        return __e64_dlopen_native(path, flags);
+    }
+    else
+    {
+        return __e64_dlopen_e64(path, flags);
+    }
 }
 
 void *e64_dlsym(void *handle,
