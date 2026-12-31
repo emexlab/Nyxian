@@ -778,7 +778,6 @@
 				libtyld/engine/emex64/tyld_ecall.c,
 				libtyld/engine/ncall.S,
 				libtyld/engine/tyld_dispatch.c,
-				libtyld/kxfcn.c,
 				libtyld/linker/call.c,
 				libtyld/linker/export.c,
 				libtyld/linker/fixup.c,
