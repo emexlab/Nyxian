@@ -1,5 +1,5 @@
 
-# TYLD (**T**rans-D**y**namic \L**ink E**d**itor)
+# TYLD (**T**rans-D**y**namic **L**ink E**d**itor)
 TYLD is a lightweight stacked system that was made as a DYLD with the difference that it supports all architectures at once using a very hyper dynamic userspace emulation layer that works on a call boundary. Meaning every thread on call dynamically gets a emulation instance, a exception server keeps the semantics right(the exception server is currently still in development as this is still a experimental project). What is attempted is to make also every architecture able to cross into eachothers code and interact with eachothers code calling into it and rely on it. Yes I am absolutely sane rn.
 Currently arm64 and emex64 are supported, but only emex64 has a userspace emulator as the userspace emex64 emulator will defined the shape of how this will work. The design is also still in active development, it also supports native code execution.
 
