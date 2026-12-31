@@ -214,7 +214,14 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (LCMachO *machObject,
     
     /* allocating the memory needed by the segments of the kext (aka address space reservation) */
     image->object.length = vmEnd - vmStart;
-    image->object.base = TYLDMapperMMAP(NULL, image->object.length, TYLDMapperMMAPProtectionGetInitial(), TYLDMapperMMAPFlagsGetInitial(), -1, 0);
+    if(machObject->header->flags & MH_PIE || machObject->header->filetype == MH_DYLIB)
+    {
+        image->object.base = TYLDMapperMMAP(NULL, image->object.length, TYLDMapperMMAPProtectionGetInitial(), TYLDMapperMMAPFlagsGetInitial(), -1, 0);
+    }
+    else
+    {
+        image->object.base = TYLDMapperMMAP(NULL, image->object.length, TYLDMapperMMAPProtectionGetInitial(), TYLDMapperMMAPFlagsGetInitial(), -1, 0);
+    }
     if(image->object.base == MAP_FAILED)
     {
         return false;

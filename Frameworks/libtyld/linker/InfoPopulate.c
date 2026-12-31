@@ -27,7 +27,7 @@ bool TYLDInfoPopulate(LCMachO *machO,
 {
     /*
      * We have to look for LC_RPATH and
-     * LC_UUID later and populate them into
+     * LC_UUID and populate them into
      * the info image later we also expand them.
      */
     uint64_t ncmds = machO->header->ncmds;
@@ -62,6 +62,12 @@ bool TYLDInfoPopulate(LCMachO *machO,
                  */
                 size_t size = (size_t)(rpath_cmd->cmdsize - rpath_cmd->path.offset);
                 strlcpy(image_info->identity.rpath, rpath, size);
+                break;
+            }
+            case LC_UUID:
+            {
+                struct uuid_command *uuid_cmd = (struct uuid_command*)ptr;
+                
             }
             default:
                 break;

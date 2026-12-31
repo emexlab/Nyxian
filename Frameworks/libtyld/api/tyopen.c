@@ -79,6 +79,17 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen_with_fd, (int fd,
     }
     
     /*
+     * validating entire integrity how the mach
+     * object is built from bottom to top.
+     */
+    if(!LCValidateMachOStructure(machO))
+    {
+        os_unfair_lock_unlock(&g_tyld_lock);
+        errno = EBADEXEC;   /* executable is not supported */
+        return NULL;
+    }
+    
+    /*
      * this is the object that holds the lifecycle
      * of the mach object in it's hands =3
      */

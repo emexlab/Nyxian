@@ -23,6 +23,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include <string.h>
 #include <fcntl.h>
 #include <sys/syslimits.h>
 #include <sys/stat.h>
@@ -30,6 +31,27 @@
 #include <mach-o/loader.h>
 #include <mach-o/fat.h>
 #include "LCMachO.h"
+#include "validation.h"
+
+#define MH_NECESSARY_FLAGS      (MH_NOUNDEFS | MH_DYLDLINK | MH_TWOLEVEL)
+
+/*
+ * MH_NO_HEAP_EXECUTION doesn't matter since we have already
+ * have a heap when tyld exists.
+ */
+#define MH_SUPPORTED_FLAGS      (MH_NECESSARY_FLAGS | MH_NO_HEAP_EXECUTION | MH_PIE | MH_LAZY_INIT)
+
+/*
+ * so I have a list of all flags I still need to look into.
+ * later I will add support for those.
+ */
+#define MH_UNSUPPORTED_FLAGS    (MH_IMPLICIT_PAGEZERO | MH_DYLIB_IN_CACHE | MH_IMPLICIT_PAGEZERO | MH_SIM_SUPPORT | MH_NLIST_OUTOFSYNC_WITH_DYLDINFO | MH_APP_EXTENSION_SAFE | MH_HAS_TLV_DESCRIPTORS | MH_DEAD_STRIPPABLE_DYLIB | MH_NO_REEXPORTED_DYLIBS | MH_SETUID_SAFE | MH_ROOT_SAFE | MH_BINDS_TO_WEAK | MH_WEAK_DEFINES | MH_CANONICAL | MH_SUBSECTIONS_VIA_SYMBOLS | MH_ALLMODSBOUND | MH_PREBINDABLE | MH_NOFIXPREBINDING | MH_NOMULTIDEFS | MH_FORCE_FLAT | MH_SPLIT_SEGS | MH_PREBOUND | MH_BINDATLOAD)
+
+#define MH_DYLIB_ONLY           (MH_DYLIB_IN_CACHE | MH_DEAD_STRIPPABLE_DYLIB)
+#define MH_EXECUTE_ONLY         (MH_NO_HEAP_EXECUTION | MH_PIE)
+
+/* flags too dangerous */
+#define MH_BANNED               (MH_ALLOW_STACK_EXECUTION)
 
 LCMachO *LCMapMachO(const char *path,
                     bool readOnly)
@@ -213,4 +235,74 @@ void LCUnmapMachO(LCMachO *machO)
     close(machO->fd);
     free(machO->path);
     free(machO);
+}
+
+bool LCValidateMachOStructure(LCMachO *machO)
+{
+    /* magic must be 64bit MachO */
+    if(machO->header->magic != MH_MAGIC_64)
+    {
+        return false;
+    }
+    
+    /* must be a known cpu type */
+    if(machO->header->cputype != CPU_TYPE_ARM64 &&
+       machO->header->cputype != CPU_TYPE_EMEX64)
+    {
+        return false;
+    }
+    
+    /* must be a known file */
+    if(machO->header->filetype != MH_EXECUTE &&
+       machO->header->filetype != MH_DYLIB &&
+       machO->header->filetype != MH_BUNDLE &&
+       machO->header->filetype != MH_KEXT_BUNDLE)
+    {
+        return false;
+    }
+    
+    /*
+     * check if mach object has necessary flags
+     * and no banned flags and only supported
+     * flags by TYLD. Later more support will
+     * be added.
+     */
+    if(((machO->header->flags & MH_NECESSARY_FLAGS) != MH_NECESSARY_FLAGS) ||
+       (machO->header->flags & MH_BANNED) ||
+       (machO->header->flags & ~MH_SUPPORTED_FLAGS))
+    {
+        return false;
+    }
+    
+    /* now validate */
+    switch(machO->header->filetype)
+    {
+        case MH_EXECUTE:
+            if(machO->header->flags & MH_DYLIB_ONLY)
+            {
+                /* dylib only is here */
+                return false;
+            }
+            break;
+        case MH_DYLIB:
+            if(machO->header->flags & MH_EXECUTE_ONLY)
+            {
+                /* dylib only is here */
+                return false;
+            }
+            break;
+        case MH_BUNDLE:
+        case MH_KEXT_BUNDLE:
+            if(machO->header->flags & MH_EXECUTE_ONLY &&
+               machO->header->flags & MH_DYLIB_ONLY)
+            {
+                /* dylib only is here */
+                return false;
+            }
+            break;
+        default:
+            break;
+    }
+    
+    return true;
 }

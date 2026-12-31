@@ -37,3 +37,5 @@ typedef struct {
 LCMachO *LCMapMachO(const char *path, bool readOnly);
 LCMachO *LCMapMachOFromFDRO(int fd);
 void LCUnmapMachO(LCMachO *machO);
+
+bool LCValidateMachOStructure(LCMachO *machO);
