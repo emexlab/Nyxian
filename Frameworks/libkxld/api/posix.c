@@ -23,7 +23,7 @@
 #include <errno.h>
 #include <stdint.h>
 #include "posix.h"
-#include "../engine/core.h"
+#include "../engine/tyld_ecall.h"
 
 typedef struct {
     uintptr_t fn;

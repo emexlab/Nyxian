@@ -24,7 +24,7 @@
 #include "call.h"
 #include "validation.h"
 #include "kextthread.h"
-#include "../engine/emex64/core.h"
+#include "../engine/emex64/tyld_ecall.h"
 #include "../engine/call.h"
 
 int KXCallEntry(cpu_type_t type,

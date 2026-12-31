@@ -773,9 +773,9 @@
 		8F4DF13030E556AE00E53C78 /* Exceptions for "Frameworks" folder in "libkxld" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				libkxld/engine/arm64/tyld_arm64.c,
-				libkxld/engine/emex64/core.c,
+				libkxld/engine/arm64/tyld_ncall.c,
 				libkxld/engine/emex64/opcode.c,
+				libkxld/engine/emex64/tyld_ecall.c,
 				libkxld/engine/ncall.S,
 				libkxld/engine/tyld_dispatch.c,
 				libkxld/kxfcn.c,
