@@ -24,6 +24,7 @@
 #include <Frameworks/Broadpatch/Broadpatch.h>
 #include "mapper.h"
 #include "../api/tyopen.h"
+#include <sys/stat.h>
 
 LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPProtectionGetInitial, (void))
 {
@@ -59,6 +60,7 @@ LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPProtectionFromVMProtection, (vm_prot
         prot &= ~PROT_WRITE;
         prot |= PROT_EXEC;
     }
+    
     return prot;
 }
 
@@ -112,13 +114,28 @@ LIBKERN_DEFINE_PATCHABLE(void *, TYLDMapperMMAP, (void *address,
                                                   int fd,
                                                   off_t offset))
 {
+    if(fd >= 0)
+    {
+        /*
+         * don't allow none file fd's since
+         * otherwise we would allow something
+         * else fishy to be mapped as a mach object.
+         */
+        struct stat st;
+        if(fstat(fd, &st) != 0 ||
+           !S_ISREG(st.st_mode))
+        {
+            return MAP_FAILED;
+        }
+    }
+    
     /*
      * don't allow a unaligned allocation ever
      * to happen.
      */
     if(((uint64_t)address & ((uint64_t)vm_page_size - 1)) != 0)
     {
-        return NULL;
+        return MAP_FAILED;
     }
     return mmap(address, length, prot, flags, fd, offset);
 }

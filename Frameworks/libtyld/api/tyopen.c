@@ -103,7 +103,6 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen_with_fd, (int fd,
         return NULL;
     }
     
-    
     /* we need the path obviously */
     if(fcntl(machO->fd, F_GETPATH, image_info->path) != 0)
     {
