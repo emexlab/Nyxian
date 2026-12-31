@@ -113,7 +113,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectValidate, (LCMachO *machO,
         
         /* if apple says no TYLD can say yes =3 */
         image->execution_environment.use_emulator = true;
-        goto out_success;
+        return true;
     }
     
     /* binary must be signed, otherwise no execution */
@@ -132,12 +132,9 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectValidate, (LCMachO *machO,
         
         /* if apple says no TYLD can say yes =3 */
         image->execution_environment.use_emulator = true;
-        goto out_success;
+        return true;
     }
     
-just_use_a_emulator_duh:
     image->execution_environment.use_emulator = TYLDMachObjectCPUTypeNeedsEmulator(machO);
-    
-out_success:
     return true;
 }
