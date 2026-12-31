@@ -93,7 +93,7 @@ LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPFlagsGetForProtection, (int prot,
     {
         /*
          * writable mappings have to be MAP_PRIVATE otherwise
-         * written bytes may change in the mapping lol.
+         * written bytes may change in the backing file lol.
          */
         flags = (prot & PROT_WRITE) ? MAP_PRIVATE : MAP_SHARED;
     }
