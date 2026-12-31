@@ -88,14 +88,15 @@ static bool __tyld_server_fixup_access(thread_t thread,
     /* now we get the opcode  */
     uint32_t opcode = instruction & 0xFFC00000;
     
+    bool is_ldr = opcode == 0xF9400000;
+    bool is_str = opcode == 0xF9000000;
+    bool is_ldapr = (instruction & 0xFFFFFC00) == 0xF8BFC000;
+    
     /* must be one of these two operations */
-    if(opcode != 0xF9400000 &&  /* ldr */
-       opcode != 0xF9000000)    /* str */
+    if(!is_ldr && !is_str && !is_ldapr)
     {
-        /* unknown patch operation */
         return false;
     }
-    
     
     /*
      * rn will contain the register
@@ -109,7 +110,7 @@ static bool __tyld_server_fixup_access(thread_t thread,
      * fault address.
      */
     unsigned int rt = instruction & 0x1F;
-    uint64_t offset = ((instruction >> 10) & 0xFFF) * 8ULL;
+    uint64_t offset = is_ldapr ? 0 : ((instruction >> 10) & 0xFFF) * 8ULL;
     if(rn >= 29)
     {
         return false;
