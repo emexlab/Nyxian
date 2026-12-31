@@ -21,7 +21,7 @@
 
 #include <stdio.h>
 #import <Foundation/Foundation.h>
-#import <Frameworks/libkxld/linker/kxopen.h>
+#import <Frameworks/libtyld/linker/kxopen.h>
 
 int main(int argc, const char * argv[])
 {

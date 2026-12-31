@@ -39,7 +39,7 @@
 		8F75F72E30636046004D9A49 /* MobileDevelopmentKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 860D91752FAE1F95000D321B /* MobileDevelopmentKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		8F75F72F3063609D004D9A49 /* CoreCompiler.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 86DCC25A2FA5209600973169 /* CoreCompiler.framework */; platformFilter = ios; };
 		8F75F7303063609D004D9A49 /* CoreCompiler.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 86DCC25A2FA5209600973169 /* CoreCompiler.framework */; platformFilter = ios; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		8FB0F60A30E60CCB00DDBC61 /* liblibkxld.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 8F4DF11330E5563100E53C78 /* liblibkxld.a */; };
+		8FB0F60A30E60CCB00DDBC61 /* liblibtyld.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 8F4DF11330E5563100E53C78 /* liblibtyld.a */; };
 		8FDD846D305C4EE900949118 /* libBroadpatch.dylib in CopyFiles */ = {isa = PBXBuildFile; fileRef = 8FDD845C305C4E9200949118 /* libBroadpatch.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		8FDD846E305C4EF200949118 /* libBroadpatch.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 8FDD845C305C4E9200949118 /* libBroadpatch.dylib */; };
 		8FF647CB3054E68400E1E610 /* bootstrapd.dylib in CopyFiles */ = {isa = PBXBuildFile; fileRef = 8FF647C63054E61900E1E610 /* bootstrapd.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
@@ -389,7 +389,7 @@
 		8F2525373096F2100058F953 /* librecoveryksurface.dylib */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = librecoveryksurface.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
 		8F2525703096F3F40058F953 /* librecoveryrtpatch.dylib */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = librecoveryrtpatch.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
 		8F2530D3309A15BE0058F953 /* LiveProcessLegacy.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = LiveProcessLegacy.framework; sourceTree = BUILT_PRODUCTS_DIR; };
-		8F4DF11330E5563100E53C78 /* liblibkxld.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = liblibkxld.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		8F4DF11330E5563100E53C78 /* liblibtyld.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = liblibtyld.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		8F726C3D30E35BAE00E746BF /* eltest */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = eltest; sourceTree = BUILT_PRODUCTS_DIR; };
 		8F75DDAE306343D6004D9A49 /* SuperSlot.dylib */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = SuperSlot.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
 		8FB3C1EA3031450500DB3ABC /* ksurface_config.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ksurface_config.h; sourceTree = "<group>"; };
@@ -770,33 +770,33 @@
 			);
 			target = 8F75DDA4306343D6004D9A49 /* SuperSlot */;
 		};
-		8F4DF13030E556AE00E53C78 /* Exceptions for "Frameworks" folder in "libkxld" target */ = {
+		8F4DF13030E556AE00E53C78 /* Exceptions for "Frameworks" folder in "libtyld" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				libkxld/engine/arm64/tyld_ncall.c,
-				libkxld/engine/emex64/opcode.c,
-				libkxld/engine/emex64/tyld_ecall.c,
-				libkxld/engine/ncall.S,
-				libkxld/engine/tyld_dispatch.c,
-				libkxld/kxfcn.c,
-				libkxld/linker/call.c,
-				libkxld/linker/export.c,
-				libkxld/linker/fixup.c,
-				libkxld/linker/image.c,
-				libkxld/linker/kextthread.c,
-				libkxld/linker/kmod.c,
-				libkxld/linker/kxopen.c,
-				libkxld/linker/LCMachO.c,
-				libkxld/linker/mapper.c,
-				libkxld/linker/objc.c,
-				libkxld/linker/pseudo.c,
-				libkxld/linker/radix.c,
-				libkxld/linker/reseal.c,
-				libkxld/linker/resolve.c,
-				libkxld/linker/validation.c,
-				libkxld/obj/kobject.c,
+				libtyld/engine/arm64/tyld_ncall.c,
+				libtyld/engine/emex64/opcode.c,
+				libtyld/engine/emex64/tyld_ecall.c,
+				libtyld/engine/ncall.S,
+				libtyld/engine/tyld_dispatch.c,
+				libtyld/kxfcn.c,
+				libtyld/linker/call.c,
+				libtyld/linker/export.c,
+				libtyld/linker/fixup.c,
+				libtyld/linker/image.c,
+				libtyld/linker/kextthread.c,
+				libtyld/linker/kmod.c,
+				libtyld/linker/kxopen.c,
+				libtyld/linker/LCMachO.c,
+				libtyld/linker/mapper.c,
+				libtyld/linker/objc.c,
+				libtyld/linker/pseudo.c,
+				libtyld/linker/radix.c,
+				libtyld/linker/reseal.c,
+				libtyld/linker/resolve.c,
+				libtyld/linker/validation.c,
+				libtyld/obj/kobject.c,
 			);
-			target = 8F4DF11230E5563100E53C78 /* libkxld */;
+			target = 8F4DF11230E5563100E53C78 /* libtyld */;
 		};
 		8F75DDB33063446F004D9A49 /* Exceptions for "Nyxian" folder in "SuperSlot" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
@@ -1271,7 +1271,7 @@
 		8FB3C1EC303145D600DB3ABC /* Frameworks */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				8F4DF13030E556AE00E53C78 /* Exceptions for "Frameworks" folder in "libkxld" target */,
+				8F4DF13030E556AE00E53C78 /* Exceptions for "Frameworks" folder in "libtyld" target */,
 				8FDD846B305C4EA000949118 /* Exceptions for "Frameworks" folder in "Broadpatch" target */,
 				8FDD846C305C4EA000949118 /* Exceptions for "Frameworks" folder in "Copy Files" phase from "Broadpatch" target */,
 				8FF32E1A3036F5F500C46FE4 /* Exceptions for "Frameworks" folder in "HWHook" target */,
@@ -1390,7 +1390,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				8FB0F60A30E60CCB00DDBC61 /* liblibkxld.a in Frameworks */,
+				8FB0F60A30E60CCB00DDBC61 /* liblibtyld.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1500,7 +1500,7 @@
 				8F2525703096F3F40058F953 /* librecoveryrtpatch.dylib */,
 				8F2530D3309A15BE0058F953 /* LiveProcessLegacy.framework */,
 				8F726C3D30E35BAE00E746BF /* eltest */,
-				8F4DF11330E5563100E53C78 /* liblibkxld.a */,
+				8F4DF11330E5563100E53C78 /* liblibtyld.a */,
 			);
 			sourceTree = "<group>";
 		};
@@ -1679,9 +1679,9 @@
 			productReference = 8F2530D3309A15BE0058F953 /* LiveProcessLegacy.framework */;
 			productType = "com.apple.product-type.framework";
 		};
-		8F4DF11230E5563100E53C78 /* libkxld */ = {
+		8F4DF11230E5563100E53C78 /* libtyld */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 8F4DF11A30E5563100E53C78 /* Build configuration list for PBXNativeTarget "libkxld" */;
+			buildConfigurationList = 8F4DF11A30E5563100E53C78 /* Build configuration list for PBXNativeTarget "libtyld" */;
 			buildPhases = (
 				8F4DF10F30E5563100E53C78 /* Sources */,
 				8F4DF11030E5563100E53C78 /* Frameworks */,
@@ -1691,11 +1691,11 @@
 			);
 			dependencies = (
 			);
-			name = libkxld;
+			name = libtyld;
 			packageProductDependencies = (
 			);
 			productName = libkxld;
-			productReference = 8F4DF11330E5563100E53C78 /* liblibkxld.a */;
+			productReference = 8F4DF11330E5563100E53C78 /* liblibtyld.a */;
 			productType = "com.apple.product-type.library.static";
 		};
 		8F726C3C30E35BAE00E746BF /* eltest */ = {
@@ -1950,7 +1950,7 @@
 			projectRoot = "";
 			targets = (
 				AF9916D82DC8C42200DDF895 /* Nyxian */,
-				8F4DF11230E5563100E53C78 /* libkxld */,
+				8F4DF11230E5563100E53C78 /* libtyld */,
 				8F726C3C30E35BAE00E746BF /* eltest */,
 				79AA11BB2F7FFE24002FEAF2 /* nxtool */,
 				B131FA82D732FCD187DD75FB /* LiveProcess */,
@@ -2209,12 +2209,12 @@
 		};
 		8FB0F60630E60BF600DDBC61 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 8F4DF11230E5563100E53C78 /* libkxld */;
+			target = 8F4DF11230E5563100E53C78 /* libtyld */;
 			targetProxy = 8FB0F60530E60BF600DDBC61 /* PBXContainerItemProxy */;
 		};
 		8FB0F60930E60C0B00DDBC61 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 8F4DF11230E5563100E53C78 /* libkxld */;
+			target = 8F4DF11230E5563100E53C78 /* libtyld */;
 			targetProxy = 8FB0F60830E60C0B00DDBC61 /* PBXContainerItemProxy */;
 		};
 		8FB3BE8C303131D800DB3ABC /* PBXTargetDependency */ = {
@@ -3671,7 +3671,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		8F4DF11A30E5563100E53C78 /* Build configuration list for PBXNativeTarget "libkxld" */ = {
+		8F4DF11A30E5563100E53C78 /* Build configuration list for PBXNativeTarget "libtyld" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				8F4DF11B30E5563100E53C78 /* Debug */,

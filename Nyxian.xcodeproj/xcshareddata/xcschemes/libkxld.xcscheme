@@ -16,7 +16,8 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "8F4DF11230E5563100E53C78"
-               BuildableName = "liblibkxld.a"
+               BuildableName = "liblibtyld.a"
+               BlueprintName = "libtyld"
                ReferencedContainer = "container:Nyxian.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
@@ -51,7 +52,8 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "8F4DF11230E5563100E53C78"
-            BuildableName = "liblibkxld.a"
+            BuildableName = "liblibtyld.a"
+            BlueprintName = "libtyld"
             ReferencedContainer = "container:Nyxian.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
