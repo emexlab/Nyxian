@@ -95,9 +95,8 @@ typedef struct e64core {
          */
         uint8_t param_cnt;
         uint64_t **param;
-        E64ParameterCoding *param_coding;
+        E64ParameterCoding param_coding[EMEX64_MAX_ARGS];
         uint64_t *param_store[EMEX64_MAX_ARGS];
-        E64ParameterCoding coding_store[EMEX64_MAX_ARGS];
     } op;
 } *e64core_t;
 

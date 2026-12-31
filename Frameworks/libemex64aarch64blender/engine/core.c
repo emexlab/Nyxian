@@ -234,7 +234,6 @@ static __attribute__((noinline)) void __e64core_dexecute(e64core_t core,
     core->op.opcode = opcode;
     core->op.opce = &kE64OpfuncTable[opcode];
     core->op.param = core->op.param_store;
-    core->op.param_coding = core->op.coding_store;
     
     uint8_t maxarg = core->op.opce->maxargs;
     uint8_t i = 0;
