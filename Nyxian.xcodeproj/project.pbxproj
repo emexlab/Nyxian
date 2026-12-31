@@ -773,7 +773,8 @@
 		8F4DF13030E556AE00E53C78 /* Exceptions for "Frameworks" folder in "libtyld" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				libtyld/api/posix.c,
+				libtyld/api/tyopen.c,
+				libtyld/compat/posix.c,
 				libtyld/engine/arm64/tyld_ncall.c,
 				libtyld/engine/emex64/opcode.c,
 				libtyld/engine/emex64/tyld_ecall.c,
@@ -785,7 +786,6 @@
 				libtyld/linker/image.c,
 				libtyld/linker/kextthread.c,
 				libtyld/linker/kmod.c,
-				libtyld/linker/kxopen.c,
 				libtyld/linker/LCMachO.c,
 				libtyld/linker/mapper.c,
 				libtyld/linker/objc.c,
@@ -2817,6 +2817,7 @@
 				HEADER_SEARCH_PATHS = "$(SRCROOT)";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				OTHER_CFLAGS = "-march=armv8-a+lse";
 				OTHER_LDFLAGS = "-ObjC";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -2838,6 +2839,7 @@
 				HEADER_SEARCH_PATHS = "$(SRCROOT)";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				OTHER_CFLAGS = "-march=armv8-a+lse";
 				OTHER_LDFLAGS = "-ObjC";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

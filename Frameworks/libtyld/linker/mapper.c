@@ -21,7 +21,7 @@
  */
 
 #include "mapper.h"
-#include "kxopen.h"
+#include "../api/tyopen.h"
 #include <Frameworks/Broadpatch/Broadpatch.h>
 
 LIBKERN_DEFINE_PATCHABLE(bool, KXMapMachOExecutable, (LCMachO *machO,
@@ -105,7 +105,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, KXMapMachOExecutable, (LCMachO *machO,
              * interesting would be if you could do a partial mapping.
              */
             int flags = 0;
-            if(mode & KXLD_MAP_PRIVATE)
+            if(mode & RTLD_MAP_PRIVATE)
             {
                 flags = MAP_PRIVATE;
             }

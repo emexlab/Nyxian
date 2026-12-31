@@ -21,12 +21,12 @@
 
 #include <stdio.h>
 #import <Foundation/Foundation.h>
-#import <Frameworks/libtyld/linker/kxopen.h>
+#import <Frameworks/libtyld/tyld.h>
 
 int main(int argc, const char * argv[])
 {
-    kxld_image_info_t *meow;
-    if(kxopen("/Users/catelyn/Documents/GitHub/meow/emexOS/test/test", KXLD_DEFAULT, &meow) != KERN_SUCCESS)
+    void *handle = tyopen("/Users/catelyn/Documents/GitHub/meow/emexOS/test/test", RTLD_LAZY | RTLD_MAP_PRIVATE);
+    if(handle == NULL)
     {
         return EXIT_FAILURE;
     }
