@@ -773,6 +773,7 @@
 		8F4DF13030E556AE00E53C78 /* Exceptions for "Frameworks" folder in "libtyld" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				libtyld/api/posix.c,
 				libtyld/engine/arm64/tyld_ncall.c,
 				libtyld/engine/emex64/opcode.c,
 				libtyld/engine/emex64/tyld_ecall.c,

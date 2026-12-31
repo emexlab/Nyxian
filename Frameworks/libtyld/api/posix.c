@@ -23,32 +23,50 @@
 #include <errno.h>
 #include <stdint.h>
 #include "posix.h"
-#include "../engine/tyld_ecall.h"
+#include "../engine/call.h"
 
 typedef struct {
     uintptr_t fn;
     uintptr_t ctx;
-} __e64aarch64_compat_pthread_ctx_t;
+} __tyld_compat_pthread_ctx_t;
 
 static void *__e64aarch64_compat_pthread_thread(void *ctx)
 {
-    __e64aarch64_compat_pthread_ctx_t *compat_ctx = ctx;
+    __tyld_compat_pthread_ctx_t *compat_ctx = ctx;
     if(compat_ctx == NULL)
     {
         return NULL;
     }
     
-    /* performing call */
-    uint64_t args[8] = { compat_ctx->ctx, 0 };
-    return (void*)e64_fn_call(compat_ctx->fn, args);
+    /* prepare arbitary frame */
+    TYLDArbitaryFrame frame = { 0 };
+    frame.target = compat_ctx->fn;
+    frame.args = (TYLDCallArgument[2]){
+        {   /* ctx */
+            .valueKind = kTYLDValuePointer,
+            .align = 0,
+            .size = (uint32_t)sizeof(void*),
+            .value.ptr = (void*)compat_ctx->ctx,
+        },
+    };
+    frame.argc = 2;
+    
+    int ret = tyld_call(&frame);
+    free(ctx);
+    if(ret != 0)
+    {
+        return NULL;
+    }
+    
+    return frame.ret.value.buf;
 }
 
-int __e64aarch64_compat_pthread_create(pthread_t *pthread,
-                                       const pthread_attr_t *attr,
-                                       void *(*fn)(void *ctx),
-                                       void *ctx)
+int __tyld_pthread_create(pthread_t *pthread,
+                          const pthread_attr_t *attr,
+                          void *(*fn)(void *ctx),
+                          void *ctx)
 {
-    __e64aarch64_compat_pthread_ctx_t *compat_ctx = malloc(sizeof(__e64aarch64_compat_pthread_ctx_t));
+    __tyld_compat_pthread_ctx_t *compat_ctx = malloc(sizeof(__tyld_compat_pthread_ctx_t));
     if(compat_ctx == NULL)
     {
         errno = ENOMEM;

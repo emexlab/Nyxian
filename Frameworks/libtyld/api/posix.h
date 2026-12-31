@@ -24,4 +24,4 @@
 #include <pthread.h>
 
 /* pthread API translation layer */
-int __e64aarch64_compat_pthread_create(pthread_t *pthread, const pthread_attr_t *attr, void *(*fn)(void *ctx), void *ctx);
+int __tyld_pthread_create(pthread_t *pthread, const pthread_attr_t *attr, void *(*fn)(void *ctx), void *ctx);
