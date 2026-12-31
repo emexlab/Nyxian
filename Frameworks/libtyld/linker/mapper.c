@@ -38,6 +38,8 @@ LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPFlagsGetInitial, (void))
 LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPProtectionFromVMProtection, (vm_prot_t vm_prot))
 {
     int prot = 0;
+    
+    /* the usual protections */
     if(vm_prot & VM_PROT_READ)
     {
         prot |= PROT_READ;
@@ -46,14 +48,16 @@ LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPProtectionFromVMProtection, (vm_prot
     {
         prot |= PROT_WRITE;
     }
+    
+    /*
+     * mappings can never be writable and
+     * executable at the same time by
+     * apples own standards.
+     */
     if(vm_prot & VM_PROT_EXECUTE)
     {
-        /*
-         * executable mappings can never be writable
-         * by apples own standards.
-         */
-        prot |= PROT_EXEC;
         prot &= ~PROT_WRITE;
+        prot |= PROT_EXEC;
     }
     return prot;
 }
