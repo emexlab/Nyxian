@@ -285,16 +285,9 @@ bool LCValidateMachOStructure(LCMachO *machO)
             }
             break;
         case MH_DYLIB:
-            if(machO->header->flags & MH_EXECUTE_ONLY)
-            {
-                /* dylib only is here */
-                return false;
-            }
-            break;
         case MH_BUNDLE:
         case MH_KEXT_BUNDLE:
-            if(machO->header->flags & MH_EXECUTE_ONLY &&
-               machO->header->flags & MH_DYLIB_ONLY)
+            if(machO->header->flags & MH_EXECUTE_ONLY)
             {
                 /* dylib only is here */
                 return false;
@@ -302,6 +295,127 @@ bool LCValidateMachOStructure(LCMachO *machO)
             break;
         default:
             break;
+    }
+    
+    /*
+     * each file type has a minimum amount
+     * of certain segment needed and a certain
+     * configuration of them, in this step we
+     * validate the presence of those.
+     *
+     * TODO: before this the integrity must have been checked that made sure that every resource is safe to access with weaker security measures.
+     */
+    {
+        /*
+         * contains all that is needed and
+         * checked for later in the switch.
+         */
+        struct {
+            struct {
+                bool pagezero;
+                bool text;
+                bool linkedit;
+            } segment;
+            bool dylinker;
+            bool main;
+            bool load_dylib;
+            bool symtab;
+            bool dysymtab;
+            bool dylib;
+        } command = { 0 };
+        
+        /*
+         * iterrate all commands to scan for
+         * the usual commands we scan for.
+         */
+        struct load_command *ptr = (void*)((uintptr_t)machO->header + (uintptr_t)sizeof(struct mach_header_64));
+        for(uint32_t index = 0; index < machO->header->ncmds; index++)
+        {
+            switch(ptr->cmd)
+            {
+                case LC_SEGMENT_64:
+                {
+                    struct segment_command_64 *segment = (struct segment_command_64*)ptr;
+                    if(strncmp(segment->segname, SEG_PAGEZERO, sizeof(segment->segname)) == 0)
+                    {
+                        command.segment.pagezero = true;
+                    }
+                    else if(strncmp(segment->segname, SEG_TEXT, sizeof(segment->segname)) == 0)
+                    {
+                        command.segment.text = true;
+                    }
+                    else if(strncmp(segment->segname, SEG_LINKEDIT, sizeof(segment->segname)) == 0)
+                    {
+                        command.segment.linkedit = true;
+                    }
+                    break;
+                }
+                case LC_LOAD_DYLINKER:
+                {
+                    command.dylinker = true;
+                    break;
+                }
+                case LC_MAIN:
+                {
+                    command.main = true;
+                    break;
+                }
+                case LC_LOAD_DYLIB:
+                {
+                    command.load_dylib = true;
+                    break;
+                }
+                case LC_SYMTAB:
+                {
+                    command.symtab = true;
+                    break;
+                }
+                case LC_DYSYMTAB:
+                {
+                    command.dysymtab = true;
+                    break;
+                }
+                case LC_ID_DYLIB:
+                {
+                    command.dylib = true;
+                    break;
+                }
+                default:
+                    break;
+            }
+            *((uintptr_t*)&ptr) += (uint64_t)ptr->cmdsize;
+        }
+        
+        /* now we check */
+        switch(machO->header->filetype)
+        {
+            case MH_EXECUTE:
+                if(!command.segment.pagezero ||
+                   !command.segment.text ||
+                   !command.segment.linkedit ||
+                   !command.dylinker ||
+                   !command.main ||
+                   !command.load_dylib ||
+                   !command.symtab ||
+                   !command.dysymtab)
+                {
+                    return false;
+                }
+                break;
+            case MH_BUNDLE:
+            case MH_KEXT_BUNDLE:
+            case MH_DYLIB:
+                if(!command.segment.text ||
+                   !command.segment.linkedit ||
+                   !command.dylib ||
+                   command.segment.pagezero)    /* shouldn't have pagezero */
+                {
+                    return false;
+                }
+                break;
+            default:
+                break;
+        }
     }
     
     return true;
