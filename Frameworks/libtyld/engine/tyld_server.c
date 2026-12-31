@@ -91,9 +91,11 @@ static bool __tyld_server_fixup_access(thread_t thread,
     bool is_ldr = opcode == 0xF9400000;
     bool is_str = opcode == 0xF9000000;
     bool is_ldapr = (instruction & 0xFFFFFC00) == 0xF8BFC000;
+    bool is_ldrsw = opcode == 0xB9800000;
     
     /* must be one of these two operations */
-    if(!is_ldr && !is_str && !is_ldapr)
+    if(!is_ldr && !is_str &&
+       !is_ldapr && !is_ldrsw)
     {
         return false;
     }
@@ -110,7 +112,15 @@ static bool __tyld_server_fixup_access(thread_t thread,
      * fault address.
      */
     unsigned int rt = instruction & 0x1F;
-    uint64_t offset = is_ldapr ? 0 : ((instruction >> 10) & 0xFFF) * 8ULL;
+    uint64_t offset = 0;
+    if(is_ldr || is_str)
+    {
+        offset = ((instruction >> 10) & 0xFFF) * 8ULL;
+    }
+    else if (is_ldrsw)
+    {
+        offset = ((instruction >> 10) & 0xFFF) * 4ULL;
+    }
     if(rn >= 29)
     {
         return false;
