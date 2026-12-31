@@ -109,9 +109,13 @@ LIBKERN_DEFINE_PATCHABLE(void *, TYLDMapperMMAP, (void *address,
                                                   off_t offset))
 {
     /*
-     * this is mostly just a wrapper for people
-     * who love to patch lol.
+     * don't allow a unaligned allocation ever
+     * to happen.
      */
+    if(((uint64_t)address & ((uint64_t)vm_page_size - 1)) != 0)
+    {
+        return NULL;
+    }
     return mmap(address, length, prot, flags, fd, offset);
 }
 
@@ -147,6 +151,17 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (LCMachO *machObject,
             {
                 ptr += lc->cmdsize;
                 continue;
+            }
+            
+            /*
+             * we have to make sure that vmaddr is
+             * aligned to the host page size so we
+             * can apply the right security semantics
+             * to each page.
+             */
+            if((sc->vmaddr & ((uint64_t)vm_page_size - 1)) != 0)
+            {
+                return -1;
             }
             
             vmStart = MIN(vmStart, sc->vmaddr);
