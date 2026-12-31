@@ -33,4 +33,4 @@
 #include <mach-o/loader.h>
 #include <mach-o/ldsyms.h>
 
-bool KXRegisterObjCImage(kxld_image_info_t *image_info);
+bool TYLDRegisterObjCImage(kxld_image_info_t *image_info);

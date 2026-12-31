@@ -63,11 +63,11 @@ static int64_t readSLEB(const uint8_t **p, const uint8_t *end)
     return result;
 }
 
-static bool KXApplyRebases(kxld_image_info_t *ii,
-                           const uint8_t *start,
-                           const uint8_t *end,
-                           const uint64_t *segBase,
-                           uint32_t segCount)
+static bool TYLDApplyRebases(kxld_image_info_t *ii,
+                             const uint8_t *start,
+                             const uint8_t *end,
+                             const uint64_t *segBase,
+                             uint32_t segCount)
 {
     const uint8_t *p = start;
     uint32_t segIdx = 0;
@@ -148,12 +148,12 @@ static bool KXApplyRebases(kxld_image_info_t *ii,
     return true;
 }
 
-static bool KXApplyBinds(kxld_image_info_t *ii,
-                         const uint8_t *start,
-                         const uint8_t *end,
-                         const uint64_t *segBase,
-                         uint32_t segCount,
-                         bool isLazy)
+static bool TYLDApplyBinds(kxld_image_info_t *ii,
+                           const uint8_t *start,
+                           const uint8_t *end,
+                           const uint64_t *segBase,
+                           uint32_t segCount,
+                           bool isLazy)
 {
     const uint8_t *p = start;
     const char *symName = NULL;
@@ -260,28 +260,28 @@ static bool KXApplyBinds(kxld_image_info_t *ii,
     return true;
 }
 
-static bool KXApplyDyldInfoFixups(kxld_image_info_t *image_info,
-                                  const struct dyld_info_command *di,
-                                  const uint64_t *segBase, uint32_t segCount)
+static bool TYLDApplyDyldInfoFixups(kxld_image_info_t *image_info,
+                                    const struct dyld_info_command *di,
+                                    const uint64_t *segBase, uint32_t segCount)
 {
     const uint8_t *fb = (const uint8_t *)image_info->object.base + image_info->object.slice_offset;
     
-    if(di->rebase_size && !KXApplyRebases(image_info, fb + di->rebase_off, fb + di->rebase_off + di->rebase_size, segBase, segCount))
+    if(di->rebase_size && !TYLDApplyRebases(image_info, fb + di->rebase_off, fb + di->rebase_off + di->rebase_size, segBase, segCount))
     {
         return false;
     }
     
-    if(di->bind_size && !KXApplyBinds(image_info, fb + di->bind_off, fb + di->bind_off + di->bind_size, segBase, segCount, false))
+    if(di->bind_size && !TYLDApplyBinds(image_info, fb + di->bind_off, fb + di->bind_off + di->bind_size, segBase, segCount, false))
     {
         return false;
     }
     
-    if(di->weak_bind_size && !KXApplyBinds(image_info, fb + di->weak_bind_off, fb + di->weak_bind_off + di->weak_bind_size, segBase, segCount, false))
+    if(di->weak_bind_size && !TYLDApplyBinds(image_info, fb + di->weak_bind_off, fb + di->weak_bind_off + di->weak_bind_size, segBase, segCount, false))
     {
         return false;
     }
     
-    if(di->lazy_bind_size && !KXApplyBinds(image_info, fb + di->lazy_bind_off, fb + di->lazy_bind_off + di->lazy_bind_size, segBase, segCount, true))
+    if(di->lazy_bind_size && !TYLDApplyBinds(image_info, fb + di->lazy_bind_off, fb + di->lazy_bind_off + di->lazy_bind_size, segBase, segCount, true))
     {
         return false;
     }
@@ -289,8 +289,8 @@ static bool KXApplyDyldInfoFixups(kxld_image_info_t *image_info,
     return true;
 }
 
-static bool KXApplyChainedFixups(kxld_image_info_t *image_info,
-                                 const struct linkedit_data_command *chainedFixupsCmd)
+static bool TYLDApplyChainedFixups(kxld_image_info_t *image_info,
+                                   const struct linkedit_data_command *chainedFixupsCmd)
 {
     const uint8_t *fileBase = image_info->object.base;
     
@@ -366,7 +366,7 @@ static bool KXApplyChainedFixups(kxld_image_info_t *image_info,
     return true;
 }
 
-LIBKERN_DEFINE_PATCHABLE(bool, KXApplyFixups, (kxld_image_info_t *image_info))
+LIBKERN_DEFINE_PATCHABLE(bool, TYLDApplyFixups, (kxld_image_info_t *image_info))
 {
     const struct linkedit_data_command *chainedFixupsCmd = NULL;
     const struct dyld_info_command *dyldInfoCmd = NULL;
@@ -404,12 +404,12 @@ LIBKERN_DEFINE_PATCHABLE(bool, KXApplyFixups, (kxld_image_info_t *image_info))
         ptr += lc->cmdsize;
     }
     
-    if(chainedFixupsCmd && !KXApplyChainedFixups(image_info, chainedFixupsCmd))
+    if(chainedFixupsCmd && !TYLDApplyChainedFixups(image_info, chainedFixupsCmd))
     {
         return false;
     }
     
-    if(dyldInfoCmd && !KXApplyDyldInfoFixups(image_info, dyldInfoCmd, segBase, segCount))
+    if(dyldInfoCmd && !TYLDApplyDyldInfoFixups(image_info, dyldInfoCmd, segBase, segCount))
     {
         return false;
     }

@@ -131,7 +131,7 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen_with_fd, (int fd,
          * optionally.. if not we
          * look for LC_MAIN.
          */
-        KXLocateKmod(image_info);
+        TYLDLocateKmod(image_info);
         if(image_info->kernel_extension.mod == NULL)
         {
             kobject_release(image_info);
@@ -202,7 +202,7 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen_with_fd, (int fd,
      * so that the image can call all sorts of symbols
      * easily.
      */
-    if(!KXApplyFixups(image_info))
+    if(!TYLDApplyFixups(image_info))
     {
         kobject_release(image_info);
         os_unfair_lock_unlock(&g_tyld_lock);
@@ -222,7 +222,7 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen_with_fd, (int fd,
     }
     
     /* now the spicy port with the symbol exports */
-    if(!KXRegisterKextExports(image_info))
+    if(!TYLDRegisterKextExports(image_info))
     {
         kobject_release(image_info);
         os_unfair_lock_unlock(&g_tyld_lock);
@@ -234,7 +234,7 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen_with_fd, (int fd,
      * for arm64(native)
      */
     if(image_info->object.header->cputype == CPU_TYPE_ARM64 &&
-       !KXRegisterObjCImage(image_info))
+       !TYLDRegisterObjCImage(image_info))
     {
         kobject_release(image_info);
         os_unfair_lock_unlock(&g_tyld_lock);

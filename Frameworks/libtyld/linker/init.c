@@ -111,7 +111,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachOExecutionKickstart, (kxld_image_info_t *
         if(image_info->kernel_extension.mod->start)
         {
             pthread_t thread;
-            if(pthread_create(&thread, NULL, ksurface_kext_thread, (void*)image_info) != 0)
+            if(pthread_create(&thread, NULL, TYLDKextThread, (void*)image_info) != 0)
             {
                 return false;
             }

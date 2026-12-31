@@ -25,4 +25,4 @@
 #include "image.h"
 #include <stdbool.h>
 
-bool KXApplyFixups(kxld_image_info_t *image_info);
+bool TYLDApplyFixups(kxld_image_info_t *image_info);

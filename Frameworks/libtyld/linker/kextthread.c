@@ -26,7 +26,7 @@
 #include "image.h"
 #include "init.h"
 
-LIBKERN_DEFINE_PATCHABLE(void *, ksurface_kext_thread, (void *ii))
+LIBKERN_DEFINE_PATCHABLE(void *, TYLDKextThread, (void *ii))
 {
     /* invoking kextension start */
     kxld_image_info_t *image_info = (kxld_image_info_t*)ii;

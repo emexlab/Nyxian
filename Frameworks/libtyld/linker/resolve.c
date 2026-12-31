@@ -320,7 +320,7 @@ static void register_nximage(void)
 {
     /* pre-register ios and ksurface */
     kxld_image_info_t *ios_image_info = NULL;
-    kern_return_t kr = kxopen_pseudo("com.apple.iphoneos", platform_query_version(), KMOD_FLAG_PERSISTENT | KMOD_FLAG_OVERRIDE_CORE | KMOD_FLAG_ALLOW_UNRESOLVED, &ios_image_info);
+    kern_return_t kr = TYLDOpenPseudo("com.apple.iphoneos", platform_query_version(), KMOD_FLAG_PERSISTENT | KMOD_FLAG_OVERRIDE_CORE | KMOD_FLAG_ALLOW_UNRESOLVED, &ios_image_info);
     if(kr != KERN_SUCCESS)
     {
         fprintf(stderr, "failed to create pseudo kext for 'com.apple.ios'.");

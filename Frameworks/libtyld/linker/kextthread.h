@@ -22,4 +22,4 @@
 
 #pragma once
 
-void *ksurface_kext_thread(void *ii);
+void *TYLDKextThread(void *ii);

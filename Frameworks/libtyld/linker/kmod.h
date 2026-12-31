@@ -32,4 +32,4 @@
 #include <mach-o/loader.h>
 #include <mach-o/ldsyms.h>
 
-bool KXLocateKmod(kxld_image_info_t *image_info);
+bool TYLDLocateKmod(kxld_image_info_t *image_info);

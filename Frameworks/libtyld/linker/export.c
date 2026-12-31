@@ -26,13 +26,13 @@
 
 uint64_t readULEB(const uint8_t **p, const uint8_t *end);
 
-static bool KXWalkExportTrie(kxld_image_info_t *image_info,
-                             const uint8_t *start,
-                             const uint8_t *p,
-                             const uint8_t *end,
-                             char *prefix,
-                             size_t prefixLen,
-                             intptr_t slide)
+static bool __TYLDWalkExportTrie(kxld_image_info_t *image_info,
+                                 const uint8_t *start,
+                                 const uint8_t *p,
+                                 const uint8_t *end,
+                                 char *prefix,
+                                 size_t prefixLen,
+                                 intptr_t slide)
 {
     if(p >= end)
     {
@@ -89,12 +89,12 @@ static bool KXWalkExportTrie(kxld_image_info_t *image_info,
         }
         c++;
         uint64_t childOffset = readULEB(&c, end);
-        KXWalkExportTrie(image_info, start, start + childOffset, end, prefix, prefixLen + len, slide);
+        __TYLDWalkExportTrie(image_info, start, start + childOffset, end, prefix, prefixLen + len, slide);
     }
     return true;
 }
 
-LIBKERN_DEFINE_PATCHABLE(bool, KXRegisterKextExports, (kxld_image_info_t *image_info))
+LIBKERN_DEFINE_PATCHABLE(bool, TYLDRegisterKextExports, (kxld_image_info_t *image_info))
 {
     const struct linkedit_data_command *exportsTrieCmd = NULL;
     const struct dyld_info_command *dyldInfoCmd    = NULL;
@@ -140,5 +140,5 @@ LIBKERN_DEFINE_PATCHABLE(bool, KXRegisterKextExports, (kxld_image_info_t *image_
     const uint8_t *trieEnd = trieStart + trieSize;
     
     char prefix[NAME_MAX];
-    return KXWalkExportTrie(image_info, trieStart, trieStart, trieEnd, prefix, 0, image_info->object.slide);
+    return __TYLDWalkExportTrie(image_info, trieStart, trieStart, trieEnd, prefix, 0, image_info->object.slide);
 }

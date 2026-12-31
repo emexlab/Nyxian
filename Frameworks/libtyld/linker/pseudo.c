@@ -22,10 +22,10 @@
 
 #include "pseudo.h"
 
-kern_return_t kxopen_pseudo(const char *identifier,
-                            uint32_t version,
-                            uint64_t flags,
-                            kxld_image_info_t **out_image_info)
+kern_return_t TYLDOpenPseudo(const char *identifier,
+                             uint32_t version,
+                             uint64_t flags,
+                             kxld_image_info_t **out_image_info)
 {
     if(identifier == NULL || out_image_info == NULL)
     {
