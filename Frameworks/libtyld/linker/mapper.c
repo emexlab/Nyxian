@@ -20,19 +20,121 @@
  * See LICENSE for the full license terms.
  */
 
+#include <errno.h>
+#include <Frameworks/Broadpatch/Broadpatch.h>
 #include "mapper.h"
 #include "../api/tyopen.h"
-#include <Frameworks/Broadpatch/Broadpatch.h>
 
-LIBKERN_DEFINE_PATCHABLE(bool, KXMapMachOExecutable, (LCMachO *machO,
-                                                      int mode,
-                                                      kxld_image_info_t *image_info))
+LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPProtectionFromVMProtection, (vm_prot_t vm_prot))
+{
+    int prot = 0;
+    if(vm_prot & VM_PROT_READ)
+    {
+        prot |= PROT_READ;
+    }
+    if(vm_prot & VM_PROT_WRITE)
+    {
+        prot |= PROT_WRITE;
+    }
+    if(vm_prot & VM_PROT_EXECUTE)
+    {
+        /*
+         * executable mappings can never be writable
+         * by apples own standards.
+         */
+        prot |= PROT_EXEC;
+        prot &= ~PROT_WRITE;
+    }
+    return prot;
+}
+
+LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPProtectionGetInitial, (void))
+{
+    return PROT_NONE;
+}
+
+LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPFlagsGetInitial, (void))
+{
+    return MAP_ANON | MAP_PRIVATE;;
+}
+
+LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPFlagsGetForProtection, (int prot,
+                                                                    int rtld_flags))
+{
+    /*
+     * AMFI allows MAP_PRIVATE and MAP_SHARED on executable pages.
+     * Also interesting note, I found out that AMFI on native
+     * code execution with code signature validation allows
+     * partial mappings, you do not need to map a entire MachO
+     * that is code signed.
+     *
+     * What it does not like is remapping a previously code signed
+     * mapping in place.
+     */
+    int flags = 0;
+    if(rtld_flags & RTLD_MAP_PRIVATE)
+    {
+        /*
+         * RTLD_MAP_PRIVATE means that even the executable mappings
+         * mapped into our executable if the MachO contains a
+         * code signature and has code signature segments
+         * it will still be mapped with its executable mapping
+         * not necessarily needed to be shared mappings.
+         */
+        flags = MAP_PRIVATE;
+    }
+    else
+    {
+        /*
+         * writable mappings have to be MAP_PRIVATE otherwise
+         * written bytes may change in the mapping lol.
+         */
+        flags = (prot & PROT_WRITE) ? MAP_PRIVATE : MAP_SHARED;
+    }
+    
+    /*
+     * shall always be fixed since the initial mapping
+     * is giving it it's address.
+     */
+    flags |= MAP_FIXED;
+    
+    return flags;
+}
+
+LIBKERN_DEFINE_PATCHABLE(void *, TYLDMapperMMAP, (void *address,
+                                                  size_t length,
+                                                  int prot,
+                                                  int flags,
+                                                  int fd,
+                                                  off_t offset))
+{
+    /*
+     * this is mostly just a wrapper for people
+     * who love to patch lol.
+     */
+    return mmap(address, length, prot, flags, fd, offset);
+}
+
+LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMPotect, (void *address,
+                                                  size_t length,
+                                                  int prot))
+{
+    /*
+     * this is mostly just a wrapper for people
+     * who love to patch lol.
+     */
+    return mprotect(address, length, prot);
+}
+
+LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (LCMachO *machObject,
+                                                         int mode,
+                                                         kxld_image_info_t *image))
 {
     /* how much memory does this kext need? */
     uintptr_t vmStart = UINT64_MAX;
     uintptr_t vmEnd = 0;
-    const uint8_t *ptr = ((const uint8_t *)machO->header) + sizeof(struct mach_header_64);
-    uint64_t ncmds = machO->header->ncmds;
+    const uint8_t *ptr = ((const uint8_t *)machObject->header) + sizeof(struct mach_header_64);
+    uint64_t ncmds = machObject->header->ncmds;
     for(uint32_t i = 0; i < ncmds; i++)
     {
         const struct load_command *lc = (const struct load_command *)ptr;
@@ -54,19 +156,19 @@ LIBKERN_DEFINE_PATCHABLE(bool, KXMapMachOExecutable, (LCMachO *machO,
     }
     
     /* allocating the memory needed by the segments of the kext (aka address space reservation) */
-    image_info->len = vmEnd - vmStart;
-    image_info->base = mmap(NULL, image_info->len, PROT_NONE, MAP_ANON | MAP_PRIVATE, -1, 0);
-    if(image_info->base == MAP_FAILED)
+    image->len = vmEnd - vmStart;
+    image->base = TYLDMapperMMAP(NULL, image->len, TYLDMapperMMAPProtectionGetInitial(), TYLDMapperMMAPFlagsGetInitial(), -1, 0);
+    if(image->base == MAP_FAILED)
     {
         return false;
     }
     
     /* calculating slide of kext */
-    image_info->slide = (intptr_t)image_info->base - (intptr_t)vmStart;
+    image->slide = (intptr_t)image->base - (intptr_t)vmStart;
     
     /* now mapping executable memory on iOS the valid way */
-    image_info->sliceOffset = (uint8_t*)machO->header - (uint8_t*)machO->map;
-    ptr = ((const uint8_t *)machO->header) + sizeof(struct mach_header_64);
+    image->sliceOffset = (uint8_t*)machObject->header - (uint8_t*)machObject->map;
+    ptr = ((const uint8_t *)machObject->header) + sizeof(struct mach_header_64);
     for(uint32_t i = 0; i < ncmds; i++)
     {
         const struct load_command *lc = (const struct load_command *)ptr;
@@ -82,38 +184,10 @@ LIBKERN_DEFINE_PATCHABLE(bool, KXMapMachOExecutable, (LCMachO *machO,
             }
             
             /* now a lot of math ^^ */
-            void *addr = (void *)(sc->vmaddr + image_info->slide);
-            off_t fileOff = image_info->sliceOffset + sc->fileoff;
-            int prot = 0;
-            if(sc->initprot & VM_PROT_READ)
-            {
-                prot |= PROT_READ;
-            }
-            if(sc->initprot & VM_PROT_WRITE)
-            {
-                prot |= PROT_WRITE;
-            }
-            if(sc->initprot & VM_PROT_EXECUTE)
-            {
-                /* executable mappings cannot be writable */
-                prot |= PROT_EXEC;
-                prot &= ~PROT_WRITE;
-            }
-            
-            /*
-             * AMFI allows MAP_PRIVATE and MAP_SHARED on executable pages.
-             * interesting would be if you could do a partial mapping.
-             */
-            int flags = 0;
-            if(mode & RTLD_MAP_PRIVATE)
-            {
-                flags = MAP_PRIVATE;
-            }
-            else
-            {
-                flags = (sc->initprot & VM_PROT_WRITE) ? MAP_PRIVATE : MAP_SHARED;
-            }
-            flags |= MAP_FIXED;
+            void *addr = (void *)(sc->vmaddr + image->slide);
+            off_t fileOff = image->sliceOffset + sc->fileoff;
+            int prot = TYLDMapperMMAPProtectionFromVMProtection((int)sc->initprot);
+            int flags = TYLDMapperMMAPFlagsGetForProtection(prot, mode);
             
             /* the everything part */
             if(sc->filesize > 0)
@@ -123,7 +197,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, KXMapMachOExecutable, (LCMachO *machO,
                  * executable, even if the executable is not entirely mapped.
                  * which is crazy.
                  */
-                void *r = mmap(addr, sc->filesize, prot, flags, machO->fd, fileOff);
+                void *r = TYLDMapperMMAP(addr, sc->filesize, prot, flags, machObject->fd, fileOff);
                 if(r == MAP_FAILED)
                 {
                     return false;
@@ -142,7 +216,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, KXMapMachOExecutable, (LCMachO *machO,
                 
                 if(bssEnd > bssStart)
                 {
-                    void *r = mmap((void *)bssStart, bssEnd - bssStart, prot, MAP_PRIVATE | MAP_FIXED | MAP_ANON, -1, 0);
+                    void *r = TYLDMapperMMAP((void *)bssStart, bssEnd - bssStart, prot, MAP_PRIVATE | MAP_FIXED | MAP_ANON, -1, 0);
                     if(r == MAP_FAILED)
                     {
                         return false;
@@ -153,7 +227,32 @@ LIBKERN_DEFINE_PATCHABLE(bool, KXMapMachOExecutable, (LCMachO *machO,
         ptr += lc->cmdsize;
     }
     
-    image_info->header = image_info->base;
+    image->header = image->base;
     
+    return true;
+}
+
+LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectResealDataConst, (kxld_image_info_t *image_info))
+{
+    const uint8_t *ptr = ((const uint8_t *)image_info->header) + sizeof(struct mach_header_64);
+    uint64_t ncmds = image_info->header->ncmds;
+    for(uint32_t i = 0; i < ncmds; i++)
+    {
+        const struct load_command *lc = (const struct load_command *)ptr;
+        if(lc->cmd == LC_SEGMENT_64)
+        {
+            const struct segment_command_64 *sc = (struct segment_command_64*)lc;
+            if(!(sc->initprot & VM_PROT_WRITE) && strncmp(sc->segname, "__DATA_CONST", 16) == 0)
+            {
+                void *addr = (void *)((uintptr_t)image_info->slide + sc->vmaddr);
+                if(TYLDMapperMPotect(addr, sc->vmsize, PROT_READ) != 0)
+                {
+                    fprintf(stderr, "reseal __DATA_CONST failed: %s\n", strerror(errno));
+                    return false;
+                }
+            }
+        }
+        ptr += lc->cmdsize;
+    }
     return true;
 }

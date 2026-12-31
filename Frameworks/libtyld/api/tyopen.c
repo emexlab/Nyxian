@@ -36,7 +36,6 @@
 #include "../linker/fixup.h"
 #include "../linker/export.h"
 #include "../linker/objc.h"
-#include "../linker/reseal.h"
 #include "../linker/call.h"
 
 static os_unfair_lock g_tyld_lock = OS_UNFAIR_LOCK_INIT;
@@ -115,7 +114,7 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen_with_fd, (int fd,
         return NULL;
     }
     
-    bool success = KXMapMachOExecutable(machO, flags, image_info);
+    bool success = TYLDMapperMachObjectMap(machO, flags, image_info);
     LCUnmapMachO(machO);
     if(!success)
     {
@@ -246,7 +245,7 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen_with_fd, (int fd,
      * reseal the data const regions so
      * that it is safe.
      */
-    if(!KXResealDataConst(image_info))
+    if(!TYLDMapperMachObjectResealDataConst(image_info))
     {
         kobject_release(image_info);
         os_unfair_lock_unlock(&g_tyld_lock);

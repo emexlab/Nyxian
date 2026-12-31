@@ -791,7 +791,6 @@
 				libtyld/linker/objc.c,
 				libtyld/linker/pseudo.c,
 				libtyld/linker/radix.c,
-				libtyld/linker/reseal.c,
 				libtyld/linker/resolve.c,
 				libtyld/linker/validation.c,
 				libtyld/obj/kobject.c,
