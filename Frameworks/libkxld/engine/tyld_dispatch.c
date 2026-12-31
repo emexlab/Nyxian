@@ -23,7 +23,6 @@
 #include "mask.h"
 
 extern int tyld_ncall_arm64(uint64_t target, TYLDArbitaryFrame *frame);
-extern int tyld_ncall_emex64(uint64_t target, TYLDArbitaryFrame *frame);
 
 int tyld_ecall_arm64(uint64_t target,
                      TYLDArbitaryFrame *frame)
@@ -32,7 +31,8 @@ int tyld_ecall_arm64(uint64_t target,
     return -1;
 }
 
-extern int tyld_ecall_emex64(uint64_t target, TYLDArbitaryFrame *frame);
+extern int tyld_ecall_emex64(uint64_t target,
+                             TYLDArbitaryFrame *frame);
 
 int tyld_call(TYLDArbitaryFrame *frame)
 {
@@ -57,10 +57,8 @@ int tyld_call(TYLDArbitaryFrame *frame)
     if(arch == kTYLDAddressArchNative)
     {
 #if kTYLDAddressArchNative == kTYLDAddressArchARM64
-        //return tyld_ncall_arm64(target, frame);
-        return -1;
+        return tyld_ncall_arm64(target, frame);
 #elif kTYLDAddressArchNative == kTYLDAddressArchEMEX64
-        //return tyld_ncall_emex64(target, frame);
         return -1;
 #else
         return -1;

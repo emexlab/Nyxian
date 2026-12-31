@@ -21,8 +21,7 @@
  
 .text
 .p2align 2
-.globl _e64_native_call
-
+.globl _tyld_ncall
 _tyld_ncall:
     stp x29, x30, [sp, #-32]!
     mov x29, sp

@@ -414,18 +414,118 @@ escape_from_la:
     core->registers[kE64RegisterPC] += (uint64_t)core->op.instruction_size;
 }
 
-static void e64core_native_dispatch(e64core_t core)
+static void e64core_dispatch(e64core_t core)
 {
-    TYLDArbitaryFrame frame = { 0 };
-    /* to be continued */
+    uint64_t fp = core->registers[kE64RegisterFP];
+    if(fp == 0x0 || fp == UINT64_MAX)
+    {
+        abort();
+    }
+    
+    uint64_t caller_fp = *(const uint64_t *)(uintptr_t)(fp + 8);
+    uint64_t caller_sp = fp + 16;
+    
+    size_t stack_bytes = 0;
+    if(caller_fp != UINT64_MAX)
+    {
+        if(caller_fp == 0x0 || caller_fp < caller_sp)
+        {
+            abort();
+        }
+        stack_bytes = (size_t)(caller_fp - caller_sp);
+        if(stack_bytes > E64_STACK_BYTES)
+        {
+            abort();
+        }
+    }
+    
+    size_t stack_count = (stack_bytes + 7u) / 8u;
+    size_t total_argc = E64_INT_ARG_COUNT + E64_FP_ARG_COUNT + stack_count;
+    
+    TYLDCallArgument inline_args[E64_INT_ARG_COUNT + E64_FP_ARG_COUNT + 16];
+    TYLDCallArgument *args = inline_args;
+    if(total_argc > (sizeof(inline_args) / sizeof(inline_args[0])))
+    {
+        args = malloc(total_argc * sizeof(TYLDCallArgument));
+        if(!args)
+        {
+            abort();
+        }
+    }
+    
+    size_t idx = 0;
+    
+    for(size_t i = 0; i < E64_INT_ARG_COUNT; i++)
+    {
+        TYLDCallArgument *arg = &args[idx++];
+        *arg = (TYLDCallArgument){
+            .valueKind = kTYLDValueInteger,
+            .size = sizeof(uint64_t),
+        };
+        memcpy(arg->value.bytes, &core->registers[kE64RegisterR0 + i], sizeof(uint64_t));
+    }
+    
+    for(size_t i = 0; i < E64_FP_ARG_COUNT; i++)
+    {
+        TYLDCallArgument *arg = &args[idx++];
+        *arg = (TYLDCallArgument){
+            .valueKind = kTYLDValueFloat,
+            .size = sizeof(uint64_t),
+        };
+        memcpy(arg->value.bytes, &core->floating_point_registers[i].u64, sizeof(uint64_t));
+    }
+    
+    const uint8_t *stack_src = (const uint8_t *)(uintptr_t)(caller_sp + 8);
+    for(size_t i = 0; i < stack_count; i++)
+    {
+        size_t off = i * 8u;
+        size_t chunk = (stack_bytes - off < 8u) ? (stack_bytes - off) : 8u;
+        uint64_t word = 0;
+        memcpy(&word, stack_src + off, chunk);
+        
+        TYLDCallArgument *arg = &args[idx++];
+        *arg = (TYLDCallArgument){
+            .valueKind = kTYLDValueInteger,
+            .size = sizeof(uint64_t),
+        };
+        memcpy(arg->value.bytes, &word, sizeof(uint64_t));
+    }
+    
+    TYLDArbitaryFrame frame = {
+        .target = core->registers[kE64RegisterPC],
+        .args = args,
+        .argc = (uint32_t)idx,
+        .ret = {
+            .kind = kTYLDValueInteger,
+            .size = sizeof(uint64_t),
+        },
+    };
+    
+    int rc = tyld_call(&frame);
+    
+    if(args != inline_args)
+    {
+        free(args);
+    }
+    
+    if(rc != 0)
+    {
+        abort();
+    }
+    
+    uint64_t ret = 0;
+    memcpy(&ret, frame.ret.value.bytes, sizeof(uint64_t));
+    core->registers[kE64RegisterRR] = ret;
+    
+    e64ret(core);
 }
 
 static inline void __e64core_execute_instruction_at_pc(e64core_t core)
 {
     uint64_t pc = core->registers[kE64RegisterPC];
-    if(kTYLDAddressArchDecode(pc) == kTYLDAddressArchNative)
+    if(kTYLDAddressArchDecode(pc))
     {
-        e64core_native_dispatch(core);
+        e64core_dispatch(core);
         return;
     }
     __e64core_dexecute(core, pc);
