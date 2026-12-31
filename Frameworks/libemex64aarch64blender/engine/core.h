@@ -48,33 +48,13 @@ typedef union {
     int32_t i32;
     double f64;
     float f32;
-} FPReg;
-
-typedef struct emex64_pac_cache_entry {
-    uint64_t key;
-    uint64_t ptr;
-    uint64_t modifier;
-    uint64_t signature;
-} emex64_pac_cache_entry_t;
-
-typedef struct emex64_fast_page {
-    uint64_t key;
-    uint64_t ppage;
-    uint64_t map_seq;
-    uint64_t ctx;
-} emex64_fast_page_t;
-
-static inline uint64_t emex64_pac_cache_index(uint64_t ptr,
-                                              uint64_t modifier)
-{
-    return (ptr ^ (ptr >> 7) ^ modifier ^ (modifier >> 4)) & (EMEX64_PAC_CACHE_ENTRIES - 1);
-}
+} fpreg_t;
 
 typedef struct e64core {
     /* a array of all (control) registers */
     uint64_t rl[kE64RegisterMAX + 1];
     uint64_t erl[kE64RegisterExtendedMAX + 1];
-    FPReg frl[kE64FloatingRegisterMAX + 1];
+    fpreg_t frl[kE64FloatingRegisterMAX + 1];
 
     /* data of currently decoding or decoded operation */
     struct {
