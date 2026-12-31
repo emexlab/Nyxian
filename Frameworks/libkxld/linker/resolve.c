@@ -25,7 +25,7 @@
 #include "radix.h"
 #include "validation.h"
 #include <Frameworks/Broadpatch/Broadpatch.h>
-#include <Frameworks/libemex64aarch64blender/engine/core.h>
+#include "../engine/emex64/core.h"
 #include <sys/sysctl.h>
 #include <dlfcn.h>
 #include <os/lock.h>

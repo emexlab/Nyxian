@@ -40,8 +40,6 @@
 		8F75F72F3063609D004D9A49 /* CoreCompiler.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 86DCC25A2FA5209600973169 /* CoreCompiler.framework */; platformFilter = ios; };
 		8F75F7303063609D004D9A49 /* CoreCompiler.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 86DCC25A2FA5209600973169 /* CoreCompiler.framework */; platformFilter = ios; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		8FB0F60A30E60CCB00DDBC61 /* liblibkxld.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 8F4DF11330E5563100E53C78 /* liblibkxld.a */; };
-		8FB0F61030E61CEC00DDBC61 /* liblibemex64aarch64blender.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 8FEA132830E222DA0096A03C /* liblibemex64aarch64blender.a */; platformFilters = (ios, macos, ); };
-		8FCC6F8A30E271D50039DB0C /* liblibemex64aarch64blender.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 8FEA132830E222DA0096A03C /* liblibemex64aarch64blender.a */; };
 		8FDD846D305C4EE900949118 /* libBroadpatch.dylib in CopyFiles */ = {isa = PBXBuildFile; fileRef = 8FDD845C305C4E9200949118 /* libBroadpatch.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		8FDD846E305C4EF200949118 /* libBroadpatch.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 8FDD845C305C4E9200949118 /* libBroadpatch.dylib */; };
 		8FF647CB3054E68400E1E610 /* bootstrapd.dylib in CopyFiles */ = {isa = PBXBuildFile; fileRef = 8FF647C63054E61900E1E610 /* bootstrapd.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
@@ -149,26 +147,12 @@
 			remoteGlobalIDString = 8F4DF11230E5563100E53C78;
 			remoteInfo = libkxld;
 		};
-		8FB0F61130E61CEC00DDBC61 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AF9916D12DC8C42200DDF895 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 8FEA132730E222DA0096A03C;
-			remoteInfo = libemex64aarch64blender;
-		};
 		8FB3BE8B303131D800DB3ABC /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = AF9916D12DC8C42200DDF895 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = B131FA82D732FCD187DD75FB;
 			remoteInfo = LiveProcess;
-		};
-		8FCC6F8B30E271D50039DB0C /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AF9916D12DC8C42200DDF895 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 8FEA132730E222DA0096A03C;
-			remoteInfo = libemex64aarch64blender;
 		};
 		8FDD846F305C4EF200949118 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -410,7 +394,6 @@
 		8F75DDAE306343D6004D9A49 /* SuperSlot.dylib */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = SuperSlot.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
 		8FB3C1EA3031450500DB3ABC /* ksurface_config.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ksurface_config.h; sourceTree = "<group>"; };
 		8FDD845C305C4E9200949118 /* libBroadpatch.dylib */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libBroadpatch.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
-		8FEA132830E222DA0096A03C /* liblibemex64aarch64blender.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = liblibemex64aarch64blender.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		8FF32DED3036F59E00C46FE4 /* libHWHook.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libHWHook.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		8FF346DD3039AA7000C46FE4 /* ksurface_abi.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ksurface_abi.h; sourceTree = "<group>"; };
 		8FF647C63054E61900E1E610 /* bootstrapd.dylib */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = bootstrapd.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -787,17 +770,12 @@
 			);
 			target = 8F75DDA4306343D6004D9A49 /* SuperSlot */;
 		};
-		8F4DF0E330E5244D00E53C78 /* Exceptions for "Nyxian" folder in "libemex64aarch64blender" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				LindChain/ProcEnvironment/litehook/litehook.c,
-				LindChain/ProcEnvironment/LiveContainer/LCMachOUtils.m,
-			);
-			target = 8FEA132730E222DA0096A03C /* libemex64aarch64blender */;
-		};
 		8F4DF13030E556AE00E53C78 /* Exceptions for "Frameworks" folder in "libkxld" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				libkxld/engine/emex64/core.c,
+				libkxld/engine/emex64/ncall.S,
+				libkxld/engine/emex64/opcode.c,
 				libkxld/kxfcn.c,
 				libkxld/linker/call.c,
 				libkxld/linker/export.c,
@@ -1189,32 +1167,6 @@
 			);
 			target = 8FDD845B305C4E9200949118 /* Broadpatch */;
 		};
-		8FEA134230E224D10096A03C /* Exceptions for "Frameworks" folder in "libemex64aarch64blender" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				libemex64aarch64blender/api/posix.c,
-				libemex64aarch64blender/api/posix.h,
-				libemex64aarch64blender/engine/bitbolt.h,
-				libemex64aarch64blender/engine/core.c,
-				libemex64aarch64blender/engine/core.h,
-				libemex64aarch64blender/engine/ncall.h,
-				libemex64aarch64blender/engine/ncall.S,
-				libemex64aarch64blender/engine/opcode.c,
-				libemex64aarch64blender/engine/opcode.h,
-				libemex64aarch64blender/engine/type.h,
-			);
-			privateHeaders = (
-				libemex64aarch64blender/api/posix.h,
-				libemex64aarch64blender/engine/ncall.h,
-			);
-			publicHeaders = (
-				libemex64aarch64blender/engine/bitbolt.h,
-				libemex64aarch64blender/engine/core.h,
-				libemex64aarch64blender/engine/opcode.h,
-				libemex64aarch64blender/engine/type.h,
-			);
-			target = 8FEA132730E222DA0096A03C /* libemex64aarch64blender */;
-		};
 		8FF32E1A3036F5F500C46FE4 /* Exceptions for "Frameworks" folder in "HWHook" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -1318,7 +1270,6 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				8F4DF13030E556AE00E53C78 /* Exceptions for "Frameworks" folder in "libkxld" target */,
-				8FEA134230E224D10096A03C /* Exceptions for "Frameworks" folder in "libemex64aarch64blender" target */,
 				8FDD846B305C4EA000949118 /* Exceptions for "Frameworks" folder in "Broadpatch" target */,
 				8FDD846C305C4EA000949118 /* Exceptions for "Frameworks" folder in "Copy Files" phase from "Broadpatch" target */,
 				8FF32E1A3036F5F500C46FE4 /* Exceptions for "Frameworks" folder in "HWHook" target */,
@@ -1349,7 +1300,6 @@
 				798BBD332F1D265200CBB23F /* Exceptions for "Nyxian" folder in "Nyxian" target */,
 				8F75F24130635D24004D9A49 /* Exceptions for "Nyxian" folder in "Embed Frameworks" phase from "Nyxian" target */,
 				79AA11C62F7FFF12002FEAF2 /* Exceptions for "Nyxian" folder in "nxtool" target */,
-				8F4DF0E330E5244D00E53C78 /* Exceptions for "Nyxian" folder in "libemex64aarch64blender" target */,
 				8F2530EE309A17020058F953 /* Exceptions for "Nyxian" folder in "LiveProcessLegacy" target */,
 				8F2525293096E0250058F953 /* Exceptions for "Nyxian" folder in "libpatchfind" target */,
 				8F75DDB33063446F004D9A49 /* Exceptions for "Nyxian" folder in "SuperSlot" target */,
@@ -1431,7 +1381,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				8FB0F61030E61CEC00DDBC61 /* liblibemex64aarch64blender.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1468,13 +1417,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		8FEA132630E222DA0096A03C /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		8FF32DEA3036F59E00C46FE4 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -1505,7 +1447,6 @@
 			files = (
 				8FDD846E305C4EF200949118 /* libBroadpatch.dylib in Frameworks */,
 				793FCD242E6730740011B3F5 /* libarchive.tbd in Frameworks */,
-				8FCC6F8A30E271D50039DB0C /* liblibemex64aarch64blender.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1556,7 +1497,6 @@
 				8F2525373096F2100058F953 /* librecoveryksurface.dylib */,
 				8F2525703096F3F40058F953 /* librecoveryrtpatch.dylib */,
 				8F2530D3309A15BE0058F953 /* LiveProcessLegacy.framework */,
-				8FEA132830E222DA0096A03C /* liblibemex64aarch64blender.a */,
 				8F726C3D30E35BAE00E746BF /* eltest */,
 				8F4DF11330E5563100E53C78 /* liblibkxld.a */,
 			);
@@ -1580,13 +1520,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		8F2530CE309A15BE0058F953 /* Headers */ = {
-			isa = PBXHeadersBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		8FEA132430E222DA0096A03C /* Headers */ = {
 			isa = PBXHeadersBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -1755,7 +1688,6 @@
 			buildRules = (
 			);
 			dependencies = (
-				8FB0F61230E61CEC00DDBC61 /* PBXTargetDependency */,
 			);
 			name = libkxld;
 			packageProductDependencies = (
@@ -1838,25 +1770,6 @@
 			productReference = 8FDD845C305C4E9200949118 /* libBroadpatch.dylib */;
 			productType = "com.apple.product-type.library.static";
 		};
-		8FEA132730E222DA0096A03C /* libemex64aarch64blender */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 8FEA132930E222DA0096A03C /* Build configuration list for PBXNativeTarget "libemex64aarch64blender" */;
-			buildPhases = (
-				8FEA132430E222DA0096A03C /* Headers */,
-				8FEA132530E222DA0096A03C /* Sources */,
-				8FEA132630E222DA0096A03C /* Frameworks */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			name = libemex64aarch64blender;
-			packageProductDependencies = (
-			);
-			productName = libemex64aarch64blender;
-			productReference = 8FEA132830E222DA0096A03C /* liblibemex64aarch64blender.a */;
-			productType = "com.apple.product-type.library.static";
-		};
 		8FF32DEC3036F59E00C46FE4 /* HWHook */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 8FF32DF43036F59E00C46FE4 /* Build configuration list for PBXNativeTarget "HWHook" */;
@@ -1935,7 +1848,6 @@
 				8FB3BE8C303131D800DB3ABC /* PBXTargetDependency */,
 				8FDD8470305C4EF200949118 /* PBXTargetDependency */,
 				8F75F71B30635DBB004D9A49 /* PBXTargetDependency */,
-				8FCC6F8C30E271D50039DB0C /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				AF9916DB2DC8C42200DDF895 /* Nyxian */,
@@ -2002,9 +1914,6 @@
 					8FDD845B305C4E9200949118 = {
 						CreatedOnToolsVersion = 27.0;
 					};
-					8FEA132730E222DA0096A03C = {
-						CreatedOnToolsVersion = 27.0;
-					};
 					8FF32DEC3036F59E00C46FE4 = {
 						CreatedOnToolsVersion = 27.0;
 					};
@@ -2040,8 +1949,8 @@
 			targets = (
 				AF9916D82DC8C42200DDF895 /* Nyxian */,
 				8F4DF11230E5563100E53C78 /* libkxld */,
+				8F726C3C30E35BAE00E746BF /* eltest */,
 				79AA11BB2F7FFE24002FEAF2 /* nxtool */,
-				8FEA132730E222DA0096A03C /* libemex64aarch64blender */,
 				B131FA82D732FCD187DD75FB /* LiveProcess */,
 				8FDD845B305C4E9200949118 /* Broadpatch */,
 				8FF32DEC3036F59E00C46FE4 /* HWHook */,
@@ -2054,7 +1963,6 @@
 				8F2525673096F3F40058F953 /* librecoveryrtpatch */,
 				8FF647BF3054E61900E1E610 /* bootstrapd */,
 				8FF648073056786A00E1E610 /* MobileDevelopmentService */,
-				8F726C3C30E35BAE00E746BF /* eltest */,
 			);
 		};
 /* End PBXProject section */
@@ -2198,13 +2106,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		8FEA132530E222DA0096A03C /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		8FF32DE93036F59E00C46FE4 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -2314,24 +2215,10 @@
 			target = 8F4DF11230E5563100E53C78 /* libkxld */;
 			targetProxy = 8FB0F60830E60C0B00DDBC61 /* PBXContainerItemProxy */;
 		};
-		8FB0F61230E61CEC00DDBC61 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			platformFilters = (
-				ios,
-				macos,
-			);
-			target = 8FEA132730E222DA0096A03C /* libemex64aarch64blender */;
-			targetProxy = 8FB0F61130E61CEC00DDBC61 /* PBXContainerItemProxy */;
-		};
 		8FB3BE8C303131D800DB3ABC /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = B131FA82D732FCD187DD75FB /* LiveProcess */;
 			targetProxy = 8FB3BE8B303131D800DB3ABC /* PBXContainerItemProxy */;
-		};
-		8FCC6F8C30E271D50039DB0C /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 8FEA132730E222DA0096A03C /* libemex64aarch64blender */;
-			targetProxy = 8FCC6F8B30E271D50039DB0C /* PBXContainerItemProxy */;
 		};
 		8FDD8470305C4EF200949118 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -3175,44 +3062,6 @@
 			};
 			name = Release;
 		};
-		8FEA132A30E222DA0096A03C /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = L4A6CKH3TV;
-				EXECUTABLE_PREFIX = lib;
-				HEADER_SEARCH_PATHS = "$(SRCROOT)/Nyxian";
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
-				MACOSX_DEPLOYMENT_TARGET = 12.0;
-				OTHER_CFLAGS = "-march=armv8-a+lse";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = macosx;
-				SKIP_INSTALL = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
-				SUPPORTS_MACCATALYST = NO;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Debug;
-		};
-		8FEA132B30E222DA0096A03C /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = L4A6CKH3TV;
-				EXECUTABLE_PREFIX = lib;
-				HEADER_SEARCH_PATHS = "$(SRCROOT)/Nyxian";
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
-				MACOSX_DEPLOYMENT_TARGET = 12.0;
-				OTHER_CFLAGS = "-march=armv8-a+lse";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = macosx;
-				SKIP_INSTALL = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
-				SUPPORTS_MACCATALYST = NO;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Release;
-		};
 		8FF32DF53036F59E00C46FE4 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -3852,15 +3701,6 @@
 			buildConfigurations = (
 				8FDD8464305C4E9200949118 /* Debug */,
 				8FDD8465305C4E9200949118 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		8FEA132930E222DA0096A03C /* Build configuration list for PBXNativeTarget "libemex64aarch64blender" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				8FEA132A30E222DA0096A03C /* Debug */,
-				8FEA132B30E222DA0096A03C /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

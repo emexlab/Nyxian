@@ -24,7 +24,7 @@
 #include "call.h"
 #include "validation.h"
 #include "kextthread.h"
-#include <Frameworks/libemex64aarch64blender/engine/core.h>
+#include "../engine/emex64/core.h"
 
 int KXCallNative(uintptr_t fn,
                  char **argv,
