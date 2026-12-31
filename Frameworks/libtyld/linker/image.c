@@ -49,43 +49,43 @@ DEFINE_KOBJECT_MAIN_EVENT_HANDLER(kxld_image)
         case KOBJECT_EVENT_SNAPSHOT:
             kpanic("attempting to copy or snapshot a kxld image object is illegal");
         case KOBJECT_EVENT_INIT:
-            image_info->safeToUnmap = true;
+            image_info->kernel_extension.safe_to_unmap = true;
             return 0;
         case KOBJECT_EVENT_DEINIT:
-            if(image_info->mod != NULL)
+            if(image_info->kernel_extension.mod != NULL)
             {
-                if(!(image_info->mod->flags & KMOD_FLAG_PERSISTENT))
+                if(!(image_info->kernel_extension.mod->flags & KMOD_FLAG_PERSISTENT))
                 {
-                    if(image_info->isStarted && image_info->mod->start)
+                    if(image_info->kernel_extension.is_started && image_info->kernel_extension.mod->start)
                     {
-                        kern_return_t kr = image_info->mod->stop();
+                        kern_return_t kr = image_info->kernel_extension.mod->stop();
                         if(kr != KERN_SUCCESS)
                         {
-                            kpanic("kext '%s' failed to stop: %s", image_info->mod->identifier, mach_error_string(kr));
+                            kpanic("kext '%s' failed to stop: %s", image_info->kernel_extension.mod->identifier, mach_error_string(kr));
                         }
                     }
-                    if(image_info->isInitialized && image_info->mod->deinit)
+                    if(image_info->kernel_extension.is_initialized && image_info->kernel_extension.mod->deinit)
                     {
-                        kern_return_t kr = image_info->mod->deinit();
+                        kern_return_t kr = image_info->kernel_extension.mod->deinit();
                         if(kr != KERN_SUCCESS)
                         {
-                            kpanic("kext '%s' failed to deinitialize: %s", image_info->mod->identifier, mach_error_string(kr));
+                            kpanic("kext '%s' failed to deinitialize: %s", image_info->kernel_extension.mod->identifier, mach_error_string(kr));
                         }
                     }
                     kern_return_t kr = KXUnregisterKext(image_info);
                     if(kr != KERN_SUCCESS && kr != KERN_NOT_FOUND)
                     {
-                        kpanic("kext '%s' failed to unregister: %s", image_info->mod->identifier, mach_error_string(kr));
+                        kpanic("kext '%s' failed to unregister: %s", image_info->kernel_extension.mod->identifier, mach_error_string(kr));
                     }
                 }
                 
                 /* must come after, cause it may need a dependency to deinitialize */
-                if(image_info->dependenciesResolved)
+                if(image_info->kernel_extension.dependencies_resolved)
                 {
-                    for(uint32_t i = 0; i < image_info->mod->dependency_count; i++)
+                    for(uint32_t i = 0; i < image_info->kernel_extension.mod->dependency_count; i++)
                     {
                         kxld_image_info_t *depImageInfo;
-                        kern_return_t kr = KXGetRegisteredKextForIdentifier(image_info->mod->dependencies[i].identifier, &depImageInfo);
+                        kern_return_t kr = KXGetRegisteredKextForIdentifier(image_info->kernel_extension.mod->dependencies[i].identifier, &depImageInfo);
                         if(kr != KERN_SUCCESS)
                         {
                             kpanic("failed to find previously resolvable dependency that was reference incremented");
@@ -95,9 +95,9 @@ DEFINE_KOBJECT_MAIN_EVENT_HANDLER(kxld_image)
                 }
                 
                 /* then unmap */
-                if(image_info->base != NULL && image_info->safeToUnmap)
+                if(image_info->object.base != NULL && image_info->kernel_extension.safe_to_unmap)
                 {
-                    munmap(image_info->base, image_info->len);
+                    munmap(image_info->object.base, image_info->object.length);
                 }
             }
             [[fallthrough]];    /* this is C23, fallthrough needs marking lol, apple fix your standard warn flags */

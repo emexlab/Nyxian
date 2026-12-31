@@ -173,7 +173,7 @@ LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMPotect, (void *address,
 }
 
 LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (LCMachO *machObject,
-                                                         int mode,
+                                                         int rtld_flags,
                                                          kxld_image_info_t *image))
 {
     /* how much memory does this kext need? */
@@ -213,18 +213,18 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (LCMachO *machObject,
     }
     
     /* allocating the memory needed by the segments of the kext (aka address space reservation) */
-    image->len = vmEnd - vmStart;
-    image->base = TYLDMapperMMAP(NULL, image->len, TYLDMapperMMAPProtectionGetInitial(), TYLDMapperMMAPFlagsGetInitial(), -1, 0);
-    if(image->base == MAP_FAILED)
+    image->object.length = vmEnd - vmStart;
+    image->object.base = TYLDMapperMMAP(NULL, image->object.length, TYLDMapperMMAPProtectionGetInitial(), TYLDMapperMMAPFlagsGetInitial(), -1, 0);
+    if(image->object.base == MAP_FAILED)
     {
         return false;
     }
     
     /* calculating slide of kext */
-    image->slide = (intptr_t)image->base - (intptr_t)vmStart;
+    image->object.slide = (intptr_t)image->object.base - (intptr_t)vmStart;
     
     /* now mapping executable memory on iOS the valid way */
-    image->sliceOffset = (uint8_t*)machObject->header - (uint8_t*)machObject->map;
+    image->object.slice_offset = (uint8_t*)machObject->header - (uint8_t*)machObject->map;
     ptr = ((const uint8_t *)machObject->header) + sizeof(struct mach_header_64);
     for(uint32_t i = 0; i < ncmds; i++)
     {
@@ -241,10 +241,14 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (LCMachO *machObject,
             }
             
             /* now a lot of math ^^ */
-            void *addr = (void *)(sc->vmaddr + image->slide);
-            off_t fileOff = image->sliceOffset + sc->fileoff;
+            void *addr = (void *)(sc->vmaddr + image->object.slide);
+            off_t fileOff = image->object.slice_offset + sc->fileoff;
             int prot = TYLDMapperMMAPProtectionFromVMProtection((int)sc->initprot);
-            int flags = TYLDMapperMMAPFlagsGetForProtection(prot, mode);
+            if(image->execution_environment.use_emulator)
+            {
+                prot &= ~PROT_EXEC;
+            }
+            int flags = TYLDMapperMMAPFlagsGetForProtection(prot, rtld_flags);
             
             /* the everything part */
             if(sc->filesize > 0)
@@ -284,15 +288,15 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (LCMachO *machObject,
         ptr += lc->cmdsize;
     }
     
-    image->header = image->base;
+    image->object.header = image->object.base;
     
     return true;
 }
 
 LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectResealDataConst, (kxld_image_info_t *image_info))
 {
-    const uint8_t *ptr = ((const uint8_t *)image_info->header) + sizeof(struct mach_header_64);
-    uint64_t ncmds = image_info->header->ncmds;
+    const uint8_t *ptr = ((const uint8_t *)image_info->object.header) + sizeof(struct mach_header_64);
+    uint64_t ncmds = image_info->object.header->ncmds;
     for(uint32_t i = 0; i < ncmds; i++)
     {
         const struct load_command *lc = (const struct load_command *)ptr;
@@ -301,7 +305,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectResealDataConst, (kxld_image_
             const struct segment_command_64 *sc = (struct segment_command_64*)lc;
             if(!(sc->initprot & VM_PROT_WRITE) && strncmp(sc->segname, "__DATA_CONST", 16) == 0)
             {
-                void *addr = (void *)((uintptr_t)image_info->slide + sc->vmaddr);
+                void *addr = (void *)((uintptr_t)image_info->object.slide + sc->vmaddr);
                 if(TYLDMapperMPotect(addr, sc->vmsize, PROT_READ) != 0)
                 {
                     fprintf(stderr, "reseal __DATA_CONST failed: %s\n", strerror(errno));

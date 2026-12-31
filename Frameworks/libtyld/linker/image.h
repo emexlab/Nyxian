@@ -25,6 +25,8 @@
 #include "../obj/kobject.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdint.h>
+#include <stdbool.h>
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/mman.h>
@@ -112,18 +114,46 @@ typedef struct kinfo_mod {
 typedef struct {
     kobject_header_t object_header;
     
-    char path[MAXPATHLEN];
-    intptr_t slide;
-    off_t sliceOffset;
-    void *base;
-    uint64_t len;
-    struct mach_header_64 *header;
-    kinfo_mod_t *mod;
+    struct {
+        /*
+         * when emulating or the executable is not
+         * signed in a way XNU likes it this flag
+         * will prevent mapping it as executable.
+         */
+        bool use_emulator;
+    } execution_environment;
     
-    bool isInitialized;
-    bool isStarted;
-    bool safeToUnmap;
-    bool dependenciesResolved;
+    struct {
+        /*
+         * the exact path in the virtual file system
+         * the mach object mapped into virtual memory
+         * origined from, this may not apply anymore
+         * later.
+         */
+        char path[MAXPATHLEN];
+        
+        /* the runpath of this mach object */
+        char rpath[MAXPATHLEN];         /* s0n */
+        
+        /* the directory the mach object origined from. */
+        char loader_path[MAXPATHLEN];   /* s0n */
+    } identity;
+    
+    struct {
+        void *base;
+        struct mach_header_64 *header;
+        intptr_t slide;
+        off_t slice_offset;
+        uint64_t length;
+    } object;
+    
+    struct {
+        kinfo_mod_t *mod;
+        bool is_initialized;
+        bool is_started;
+        bool safe_to_unmap;
+        bool dependencies_resolved;
+    } kernel_extension;
 } kxld_image_info_t;
 
 DEFINE_KOBJECT_MAIN_EVENT_HANDLER(kxld_image);

@@ -26,8 +26,8 @@
 
 static bool KXImageHasObjC(kxld_image_info_t *image_info)
 {
-    const uint8_t *ptr = (const uint8_t *)image_info->header + sizeof(struct mach_header_64);
-    uint32_t ncmds = image_info->header->ncmds;
+    const uint8_t *ptr = (const uint8_t *)image_info->object.header + sizeof(struct mach_header_64);
+    uint32_t ncmds = image_info->object.header->ncmds;
     for(uint32_t i = 0; i < ncmds; i++)
     {
         const struct load_command *lc = (const struct load_command *)ptr;
@@ -39,7 +39,7 @@ static bool KXImageHasObjC(kxld_image_info_t *image_info)
             {
                 if(strncmp(sects[s].sectname, "__objc_", 7) == 0)
                 {
-                    image_info->safeToUnmap = false;
+                    image_info->kernel_extension.safe_to_unmap = false;
                     return true;
                 }
             }
@@ -69,8 +69,8 @@ LIBKERN_DEFINE_PATCHABLE(bool, KXRegisterObjCImage, (kxld_image_info_t *image_in
         return true;
     }
     
-    const struct mach_header *mh = (const struct mach_header *)image_info->header;
-    const char * const paths[1] = { image_info->path };
+    const struct mach_header *mh = (const struct mach_header *)image_info->object.header;
+    const char * const paths[1] = { image_info->identity.path };
     const struct mach_header * const mhdrs[1] = { mh };
     
     objc_map(1, paths, mhdrs);

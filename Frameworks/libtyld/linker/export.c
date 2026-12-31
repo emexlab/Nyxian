@@ -63,13 +63,13 @@ static bool KXWalkExportTrie(kxld_image_info_t *image_info,
             uint64_t addrOffset = readULEB(&p, end);
             prefix[prefixLen] = '\0';
             void *addr = (void *)((uintptr_t)slide + addrOffset);
-            if(image_info->mod && image_info->mod->flags & KMOD_FLAG_OVERRIDE_CORE)
+            if(image_info->kernel_extension.mod && image_info->kernel_extension.mod->flags & KMOD_FLAG_OVERRIDE_CORE)
             {
-                KXRegisterExportCore(prefix, addr, image_info->header->cputype);
+                KXRegisterExportCore(prefix, addr, image_info->object.header->cputype);
             }
             else
             {
-                KXRegisterExport(prefix, addr, image_info->header->cputype);
+                KXRegisterExport(prefix, addr, image_info->object.header->cputype);
             }
         }
     }
@@ -99,8 +99,8 @@ LIBKERN_DEFINE_PATCHABLE(bool, KXRegisterKextExports, (kxld_image_info_t *image_
     const struct linkedit_data_command *exportsTrieCmd = NULL;
     const struct dyld_info_command *dyldInfoCmd    = NULL;
     
-    const uint8_t *ptr = (const uint8_t *)image_info->header + sizeof(struct mach_header_64);
-    uint32_t ncmds = image_info->header->ncmds;
+    const uint8_t *ptr = (const uint8_t *)image_info->object.header + sizeof(struct mach_header_64);
+    uint32_t ncmds = image_info->object.header->ncmds;
     for(uint32_t i = 0; i < ncmds; i++)
     {
         const struct load_command *lc = (const struct load_command *)ptr;
@@ -135,10 +135,10 @@ LIBKERN_DEFINE_PATCHABLE(bool, KXRegisterKextExports, (kxld_image_info_t *image_
         return true;
     }
     
-    const uint8_t *fb = (const uint8_t *)image_info->base + image_info->sliceOffset;
+    const uint8_t *fb = (const uint8_t *)image_info->object.base + image_info->object.slice_offset;
     const uint8_t *trieStart = fb + trieOff;
     const uint8_t *trieEnd = trieStart + trieSize;
     
     char prefix[NAME_MAX];
-    return KXWalkExportTrie(image_info, trieStart, trieStart, trieEnd, prefix, 0, image_info->slide);
+    return KXWalkExportTrie(image_info, trieStart, trieStart, trieEnd, prefix, 0, image_info->object.slide);
 }

@@ -250,7 +250,7 @@ LIBKERN_DEFINE_PATCHABLE(void *, KXResolve, (const char *name,
 LIBKERN_DEFINE_PATCHABLE(kern_return_t, KXRegisterKext, (kxld_image_info_t *image_info))
 {
     os_unfair_lock_lock(&g_kext_symbol_lock);
-    uint64_t key = KXSymbolKey(image_info->mod ? image_info->mod->identifier : image_info->path);
+    uint64_t key = KXSymbolKey(image_info->kernel_extension.mod ? image_info->kernel_extension.mod->identifier : image_info->identity.path);
     kxld_image_info_t *found = radix_lookup(&g_kext_identity_tree, key);
     if(found != NULL)
     {
@@ -265,7 +265,7 @@ LIBKERN_DEFINE_PATCHABLE(kern_return_t, KXRegisterKext, (kxld_image_info_t *imag
 LIBKERN_DEFINE_PATCHABLE(kern_return_t, KXUnregisterKext, (kxld_image_info_t *image_info))
 {
     os_unfair_lock_lock(&g_kext_symbol_lock);
-    uint64_t key = KXSymbolKey(image_info->mod->identifier);
+    uint64_t key = KXSymbolKey(image_info->kernel_extension.mod->identifier);
     kxld_image_info_t *found = radix_remove(&g_kext_identity_tree, key);
     if(found == NULL)
     {

@@ -78,19 +78,6 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen_with_fd, (int fd,
     }
     
     /*
-     * checking if tyld and XNU both agree on
-     * the integrity of this mach object
-     * file before doing anything with it.
-     */
-    if(!KXValidateCodeSignature(machO))
-    {
-        LCUnmapMachO(machO);
-        os_unfair_lock_unlock(&g_tyld_lock);
-        errno = EPERM;
-        return NULL;
-    }
-    
-    /*
      * this is the object that holds the lifecycle
      * of the mach object in it's hands =3
      */
@@ -103,8 +90,22 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen_with_fd, (int fd,
         return NULL;
     }
     
+    /*
+     * checking if tyld and XNU both agree on
+     * the integrity of this mach object
+     * file before doing anything with it.
+     */
+    if(!TYLDMachObjectValidate(machO, image_info))
+    {
+        LCUnmapMachO(machO);
+        kobject_release(image_info);
+        os_unfair_lock_unlock(&g_tyld_lock);
+        errno = EPERM;
+        return NULL;
+    }
+    
     /* we need the path obviously */
-    if(fcntl(machO->fd, F_GETPATH, image_info->path) != 0)
+    if(fcntl(machO->fd, F_GETPATH, image_info->identity.path) != 0)
     {
         LCUnmapMachO(machO);
         kobject_release(image_info);
@@ -123,7 +124,7 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen_with_fd, (int fd,
         return NULL;
     }
     
-    if(image_info->header->filetype == MH_KEXT_BUNDLE)
+    if(image_info->object.header->filetype == MH_KEXT_BUNDLE)
     {
         /*
          * we gotta get kmod first
@@ -131,7 +132,7 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen_with_fd, (int fd,
          * look for LC_MAIN.
          */
         KXLocateKmod(image_info);
-        if(image_info->mod == NULL)
+        if(image_info->kernel_extension.mod == NULL)
         {
             kobject_release(image_info);
             os_unfair_lock_unlock(&g_tyld_lock);
@@ -139,25 +140,25 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen_with_fd, (int fd,
         }
         
         /* resolve dependencies versions */
-        for(int64_t i = 0; i < (int64_t)image_info->mod->dependency_count; i++)
+        for(int64_t i = 0; i < (int64_t)image_info->kernel_extension.mod->dependency_count; i++)
         {
             {
                 kxld_image_info_t *depImageInfo;
-                kern_return_t kr = KXGetRegisteredKextForIdentifier(image_info->mod->dependencies[i].identifier, &depImageInfo);
+                kern_return_t kr = KXGetRegisteredKextForIdentifier(image_info->kernel_extension.mod->dependencies[i].identifier, &depImageInfo);
                 if(kr != KERN_SUCCESS)
                 {
                     goto revert;
                 }
                 
-                if(depImageInfo->mod->version < image_info->mod->dependencies[i].min_version ||
-                   depImageInfo->mod->version > image_info->mod->dependencies[i].max_version)
+                if(depImageInfo->kernel_extension.mod->version < image_info->kernel_extension.mod->dependencies[i].min_version ||
+                   depImageInfo->kernel_extension.mod->version > image_info->kernel_extension.mod->dependencies[i].max_version)
                 {
                     goto revert;
                 }
                 
                 /* so the kext knows on what version this dependency is */
-                image_info->mod->dependencies[i].min_version = depImageInfo->mod->version;
-                image_info->mod->dependencies[i].max_version = depImageInfo->mod->version;
+                image_info->kernel_extension.mod->dependencies[i].min_version = depImageInfo->kernel_extension.mod->version;
+                image_info->kernel_extension.mod->dependencies[i].max_version = depImageInfo->kernel_extension.mod->version;
                 if(kobject_retain(depImageInfo) != KERN_SUCCESS)
                 {
                     goto revert;
@@ -170,7 +171,7 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen_with_fd, (int fd,
                 for(; i >= 0; i--)
                 {
                     kxld_image_info_t *depImageInfo;
-                    kern_return_t kr = KXGetRegisteredKextForIdentifier(image_info->mod->dependencies[i].identifier, &depImageInfo);
+                    kern_return_t kr = KXGetRegisteredKextForIdentifier(image_info->kernel_extension.mod->dependencies[i].identifier, &depImageInfo);
                     if(kr != KERN_SUCCESS)
                     {
                         fprintf(stderr, "failed to find previously resolvable dependency that was reference incremented.");
@@ -183,7 +184,7 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen_with_fd, (int fd,
                 return NULL;
             }
         }
-        image_info->dependenciesResolved = true;
+        image_info->kernel_extension.dependencies_resolved = true;
     }
     
     /*
@@ -193,7 +194,7 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen_with_fd, (int fd,
      */
     if(flags & RTLD_NODELETE)
     {
-        image_info->mod->flags |= KMOD_FLAG_PERSISTENT;
+        image_info->kernel_extension.mod->flags |= KMOD_FLAG_PERSISTENT;
     }
     
     /*
@@ -232,7 +233,7 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen_with_fd, (int fd,
      * for objectivec classes, but only
      * for arm64(native)
      */
-    if(image_info->header->cputype == CPU_TYPE_ARM64 &&
+    if(image_info->object.header->cputype == CPU_TYPE_ARM64 &&
        !KXRegisterObjCImage(image_info))
     {
         kobject_release(image_info);

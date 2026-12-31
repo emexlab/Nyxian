@@ -44,7 +44,7 @@ kern_return_t kxopen_pseudo(const char *identifier,
         kobject_release(image_info);
         return KERN_RESOURCE_SHORTAGE;
     }
-    image_info->mod = pseudo_mod;
+    image_info->kernel_extension.mod = pseudo_mod;
     
     strlcpy((char*)pseudo_mod->identifier, identifier, sizeof(pseudo_mod->identifier));
     pseudo_mod->magic = KSURFACE_KMOD_MAGIC;

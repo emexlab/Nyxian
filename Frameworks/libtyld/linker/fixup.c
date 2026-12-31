@@ -72,7 +72,7 @@ static bool KXApplyRebases(kxld_image_info_t *ii,
     const uint8_t *p = start;
     uint32_t segIdx = 0;
     uint64_t segOff = 0;
-    intptr_t slide = ii->slide;
+    intptr_t slide = ii->object.slide;
     
     #define REBASE_SLOT()                                              \
         do {                                                           \
@@ -161,7 +161,7 @@ static bool KXApplyBinds(kxld_image_info_t *ii,
     int64_t addend = 0;
     uint32_t segIdx = 0;
     uint64_t segOff = 0;
-    bool unresolvedAllowed = ii->mod && ii->mod->flags & KMOD_FLAG_ALLOW_UNRESOLVED;
+    bool unresolvedAllowed = ii->kernel_extension.mod && ii->kernel_extension.mod->flags & KMOD_FLAG_ALLOW_UNRESOLVED;
     
 #define BIND_SLOT()                                                     \
     do {                                                                \
@@ -169,7 +169,7 @@ static bool KXApplyBinds(kxld_image_info_t *ii,
         {                                                               \
             return false;                                               \
         }                                                               \
-        void *addr = KXResolve(symName, ii->header->cputype);           \
+        void *addr = KXResolve(symName, ii->object.header->cputype);    \
         if(!addr && !weak)                                              \
         {                                                               \
             if(!unresolvedAllowed)                                      \
@@ -264,7 +264,7 @@ static bool KXApplyDyldInfoFixups(kxld_image_info_t *image_info,
                                   const struct dyld_info_command *di,
                                   const uint64_t *segBase, uint32_t segCount)
 {
-    const uint8_t *fb = (const uint8_t *)image_info->base + image_info->sliceOffset;
+    const uint8_t *fb = (const uint8_t *)image_info->object.base + image_info->object.slice_offset;
     
     if(di->rebase_size && !KXApplyRebases(image_info, fb + di->rebase_off, fb + di->rebase_off + di->rebase_size, segBase, segCount))
     {
@@ -292,13 +292,13 @@ static bool KXApplyDyldInfoFixups(kxld_image_info_t *image_info,
 static bool KXApplyChainedFixups(kxld_image_info_t *image_info,
                                  const struct linkedit_data_command *chainedFixupsCmd)
 {
-    const uint8_t *fileBase = image_info->base;
+    const uint8_t *fileBase = image_info->object.base;
     
-    const struct dyld_chained_fixups_header *hdr = (const void *)(fileBase + image_info->sliceOffset + chainedFixupsCmd->dataoff);
+    const struct dyld_chained_fixups_header *hdr = (const void *)(fileBase + image_info->object.slice_offset + chainedFixupsCmd->dataoff);
     const struct dyld_chained_starts_in_image *starts = (const void *)((const uint8_t *)hdr + hdr->starts_offset);
     const struct dyld_chained_import *imports = (const void *)((const uint8_t *)hdr + hdr->imports_offset);
     const char *symbolPool = (const char *)((const uint8_t *)hdr + hdr->symbols_offset);
-    bool unresolvedAllowed = image_info->mod->flags & KMOD_FLAG_ALLOW_UNRESOLVED;
+    bool unresolvedAllowed = image_info->kernel_extension.mod->flags & KMOD_FLAG_ALLOW_UNRESOLVED;
     
     for(uint32_t segIdx = 0; segIdx < starts->seg_count; segIdx++)
     {
@@ -322,7 +322,7 @@ static bool KXApplyChainedFixups(kxld_image_info_t *image_info,
                 continue;
             }
             
-            uintptr_t pageAddr = (uintptr_t)image_info->slide + seg->segment_offset + (uintptr_t)pageIdx * seg->page_size;
+            uintptr_t pageAddr = (uintptr_t)image_info->object.slide + seg->segment_offset + (uintptr_t)pageIdx * seg->page_size;
             uintptr_t cursor = pageAddr + start;
             for(;;)
             {
@@ -338,7 +338,7 @@ static bool KXApplyChainedFixups(kxld_image_info_t *image_info,
                     }
                     const struct dyld_chained_import *imp = &imports[b->ordinal];
                     const char *name = symbolPool + imp->name_offset;
-                    void *addr = KXResolve(name, image_info->header->cputype);
+                    void *addr = KXResolve(name, image_info->object.header->cputype);
                     if(!addr && !imp->weak_import)
                     {
                         if(!unresolvedAllowed)
@@ -351,7 +351,7 @@ static bool KXApplyChainedFixups(kxld_image_info_t *image_info,
                 }
                 else
                 {
-                    *(uint64_t *)cursor = ((uint64_t)r->target + image_info->slide) | ((uint64_t)r->high8 << 56);
+                    *(uint64_t *)cursor = ((uint64_t)r->target + image_info->object.slide) | ((uint64_t)r->high8 << 56);
                 }
                 
                 if(r->next == 0)
@@ -374,8 +374,8 @@ LIBKERN_DEFINE_PATCHABLE(bool, KXApplyFixups, (kxld_image_info_t *image_info))
     uint64_t segBase[64];
     uint32_t segCount = 0;
     
-    const uint8_t *ptr = (const uint8_t *)image_info->header + sizeof(struct mach_header_64);
-    uint32_t ncmds = image_info->header->ncmds;
+    const uint8_t *ptr = (const uint8_t *)image_info->object.header + sizeof(struct mach_header_64);
+    uint32_t ncmds = image_info->object.header->ncmds;
     
     for(uint32_t i = 0; i < ncmds; i++)
     {
@@ -395,7 +395,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, KXApplyFixups, (kxld_image_info_t *image_info))
                 const struct segment_command_64 *sc = (const struct segment_command_64 *)lc;
                 if(segCount < 64)
                 {
-                    segBase[segCount++] = (uint64_t)image_info->slide + sc->vmaddr;
+                    segBase[segCount++] = (uint64_t)image_info->object.slide + sc->vmaddr;
                 }
                 break;
             }

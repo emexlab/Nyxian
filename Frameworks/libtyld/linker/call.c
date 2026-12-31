@@ -85,38 +85,38 @@ bool KXMachOExecutionKickstart(kxld_image_info_t *image_info)
     }
     
     /* execute MK_KEXT_BUNDLE's mod if available */
-    if(image_info->header->filetype == MH_KEXT_BUNDLE)
+    if(image_info->object.header->filetype == MH_KEXT_BUNDLE)
     {
-        if(image_info->mod == NULL)
+        if(image_info->kernel_extension.mod == NULL)
         {
             return false;
         }
         
         /* now lets initialize the kext it self */
-        if(image_info->mod->init)
+        if(image_info->kernel_extension.mod->init)
         {
-            kern_return_t kr = KXCallEntry(image_info->header->cputype, (uintptr_t)image_info->mod->init, NULL, 0);
+            kern_return_t kr = KXCallEntry(image_info->object.header->cputype, (uintptr_t)image_info->kernel_extension.mod->init, NULL, 0);
             if(kr != KERN_SUCCESS)
             {
                 return false;
             }
             else
             {
-                image_info->isInitialized = true;
+                image_info->kernel_extension.is_initialized = true;
             }
         }
         
-        if(image_info->mod->start)
+        if(image_info->kernel_extension.mod->start)
         {
             pthread_t thread;
             if(pthread_create(&thread, NULL, ksurface_kext_thread, (void*)image_info) != 0)
             {
                 return false;
             }
-            image_info->isStarted = true;
+            image_info->kernel_extension.is_started = true;
             pthread_detach(thread);
         }
-        else if(!(image_info->mod->flags & KMOD_FLAG_PERSISTENT))
+        else if(!(image_info->kernel_extension.mod->flags & KMOD_FLAG_PERSISTENT))
         {
             /* did its modifications, but KMOD_FLAG_PERSISTENT is disabled */
             kobject_release(image_info);
@@ -126,8 +126,8 @@ bool KXMachOExecutionKickstart(kxld_image_info_t *image_info)
     else
     {
         /* call all constructors */
-        if(image_info->header->filetype == MH_EXECUTE ||
-           image_info->header->filetype == MH_DYLIB)
+        if(image_info->object.header->filetype == MH_EXECUTE ||
+           image_info->object.header->filetype == MH_DYLIB)
         {
             /* s0n tm */
         }
@@ -136,10 +136,10 @@ bool KXMachOExecutionKickstart(kxld_image_info_t *image_info)
          * call the entry if it is a executable which
          * is necessary since executables have those.
          */
-        if(image_info->header->filetype == MH_EXECUTE)
+        if(image_info->object.header->filetype == MH_EXECUTE)
         {
             /* find the entry */
-            const struct mach_header_64 *header = (struct mach_header_64 *)image_info->header;
+            const struct mach_header_64 *header = (struct mach_header_64 *)image_info->object.header;
             const struct load_command *cmd = (const struct load_command *) ((uintptr_t)header + sizeof(struct mach_header_64));
             uintptr_t fn = 0x0;
             for(uint32_t i = 0; i < header->ncmds; i++)
@@ -160,7 +160,7 @@ bool KXMachOExecutionKickstart(kxld_image_info_t *image_info)
                 return false;
             }
             
-            return KXCallEntry(image_info->header->cputype, fn, NULL, 0);
+            return KXCallEntry(image_info->object.header->cputype, fn, NULL, 0);
         }
     }
     

@@ -41,7 +41,8 @@ struct linkedit_data_command* findSignatureCommand(struct mach_header_64* header
     return codeSignCommand;
 }
 
-LIBKERN_DEFINE_PATCHABLE(bool, KXValidateCodeSignature, (LCMachO *machO))
+LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectValidate, (LCMachO *machO,
+                                                        kxld_image_info_t *image))
 {
     /*
      * must be a 64bit header for now later
@@ -111,8 +112,13 @@ LIBKERN_DEFINE_PATCHABLE(bool, KXValidateCodeSignature, (LCMachO *machO))
         if(fcntl(machO->fd, F_ADDFILESIGS_RETURN, &siginfo) == -1 ||
            fcntl(machO->fd, F_CHECK_LV, &checkInfo) == -1)
         {
-            goto out_denied;
+            goto just_use_a_emulator_duh;
         }
+    }
+    else
+just_use_a_emulator_duh:
+    {
+        image->execution_environment.use_emulator = true;
     }
     
     return true;

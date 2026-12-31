@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include "image.h"
 #include "LCMachO.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -36,4 +37,4 @@
 
 extern struct linkedit_data_command* findSignatureCommand(struct mach_header_64* header);
 
-bool KXValidateCodeSignature(LCMachO *machO);
+bool TYLDMachObjectValidate(LCMachO *machO, kxld_image_info_t *image);
