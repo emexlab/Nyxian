@@ -189,7 +189,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (LCMachO *machObject,
             const struct segment_command_64 *sc = (const struct segment_command_64 *)ptr;
             
             /* skip __PAGEZERO and zero size segments */
-            if(strcmp(sc->segname, "__PAGEZERO") == 0 || sc->vmsize == 0)
+            if(strcmp(sc->segname, SEG_PAGEZERO) == 0 || sc->vmsize == 0)
             {
                 ptr += lc->cmdsize;
                 continue;
@@ -234,7 +234,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (LCMachO *machObject,
             const struct segment_command_64 *sc = (const struct segment_command_64 *)ptr;
             
             /* skip __PAGEZERO and zero size segments */
-            if(strcmp(sc->segname, "__PAGEZERO") == 0 || sc->vmsize == 0)
+            if(strcmp(sc->segname, SEG_PAGEZERO) == 0 || sc->vmsize == 0)
             {
                 ptr += lc->cmdsize;
                 continue;

@@ -37,6 +37,7 @@
 #include "../linker/export.h"
 #include "../linker/objc.h"
 #include "../linker/init.h"
+#include "../linker/InfoPopulate.h"
 
 static os_unfair_lock g_tyld_lock = OS_UNFAIR_LOCK_INIT;
 
@@ -87,6 +88,15 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen_with_fd, (int fd,
         LCUnmapMachO(machO);
         os_unfair_lock_unlock(&g_tyld_lock);
         errno = ENOMEM;
+        return NULL;
+    }
+    
+    if(!TYLDInfoPopulate(machO, image_info))
+    {
+        LCUnmapMachO(machO);
+        kobject_release(image_info);
+        os_unfair_lock_unlock(&g_tyld_lock);
+        errno = EPERM;
         return NULL;
     }
     
