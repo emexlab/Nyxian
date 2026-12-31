@@ -21,7 +21,7 @@
 
 #pragma once
 
-#include "tyld_ecall.h"
+#include "core.h"
 
 #define EMEX64_CALL_ARGS        6
 

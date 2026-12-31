@@ -9,7 +9,7 @@
 #if defined(__APPLE__)
 #include <pthread/qos.h>
 #endif /* __APPLE__ */
-#include "tyld_ecall.h"
+#include "core.h"
 #include "opcode.h"
 #include "bitbolt.h"
 #include "../call.h"

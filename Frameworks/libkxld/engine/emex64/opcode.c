@@ -30,7 +30,7 @@
 #include <math.h>
 #include <dlfcn.h>
 #include "opcode.h"
-#include "tyld_ecall.h"
+#include "core.h"
 #include "../mask.h"
 
 #define DEFINE_EMEX64_ARITHMETIC_OP(act)                                                                                                    \

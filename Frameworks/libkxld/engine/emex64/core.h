@@ -25,7 +25,6 @@
 #include <stdbool.h>
 #include <pthread.h>
 #include "type.h"
-#include "../call.h"
 
 #define EMEX64_MAX_ARGS             16
 #define EMEX64_MAX_ILEN             (1 + EMEX64_MAX_ARGS * 9)
@@ -102,5 +101,3 @@ typedef struct emex64_opfunc_entry {
     uint8_t minargs;
     uint8_t maxargs;
 } emex64_opfunc_entry_t;
-
-int tyld_ecall_emex64(uint64_t target, TYLDArbitaryFrame *frame);
