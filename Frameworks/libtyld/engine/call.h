@@ -34,9 +34,10 @@ typedef enum: uint8_t {
 } TYLDValueKind;
 
 typedef enum: uint8_t {
-    kTYLDValueFlagSigned =  1u << 0,
-    kTYLDValueFlagHFA_F32 = 1u << 1,
-    kTYLDValueFlagHFA_F64 = 1u << 2,
+    kTYLDValueFlagSigned =          1u << 0,
+    kTYLDValueFlagHFA_F32 =         1u << 1,
+    kTYLDValueFlagHFA_F64 =         1u << 2,
+    kTYLDValueFlagIndirectReturn =  1u << 3,
 } TYLDValueFlags;
 
 typedef enum: uint8_t {

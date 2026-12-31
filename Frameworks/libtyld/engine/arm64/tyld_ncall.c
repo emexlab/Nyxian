@@ -224,24 +224,25 @@ int tyld_ncall_arm64(uint64_t raw_target,
     };
     
     uint32_t ngrn = 0, nsrn = 0;
-    size_t ret_hfa_elem = 0, ret_hfa_count = 0;
-    bool ret_is_hfa = (frame->ret.kind == kTYLDValueStruct) &&
-    get_hfa(frame->ret.flags, frame->ret.size, &ret_hfa_elem, &ret_hfa_count);
-    void *sret_buf = NULL;
+    size_t ret_hfa_elem = 0;
+    size_t ret_hfa_count = 0;
+
+    bool force_indirect = (frame->ret.flags & kTYLDValueFlagIndirectReturn) != 0;
+    bool ret_is_hfa = frame->ret.kind == kTYLDValueStruct && !force_indirect && get_hfa(frame->ret.flags, frame->ret.size, &ret_hfa_elem, &ret_hfa_count);
+    bool ret_is_indirect = frame->ret.kind == kTYLDValueStruct && (force_indirect || (!ret_is_hfa && frame->ret.size > 16));
     
-    if(frame->ret.kind == kTYLDValueStruct)
+    void *sret_buf = NULL;
+
+    if(frame->ret.kind == kTYLDValueStruct && (ret_is_indirect || frame->ret.size > 16))
     {
-        if(frame->ret.size > 16)
+        sret_buf = frame->ret.value.buf;
+        if(!sret_buf)
         {
-            sret_buf = frame->ret.value.buf;
-            if(!sret_buf)
-            {
-                return -1;
-            }
-            if(!ret_is_hfa)
-            {
-                af.x[8] = (uint64_t)(uintptr_t)sret_buf;
-            }
+            return -1;
+        }
+        if(ret_is_indirect)
+        {
+            af.x[8] = (uint64_t)(uintptr_t)sret_buf;
         }
     }
     
