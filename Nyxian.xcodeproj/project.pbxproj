@@ -780,6 +780,7 @@
 				libtyld/engine/emex64/tyld_ecall.c,
 				libtyld/engine/ncall.S,
 				libtyld/engine/tyld_dispatch.c,
+				libtyld/engine/tyld_server.c,
 				libtyld/linker/call.c,
 				libtyld/linker/export.c,
 				libtyld/linker/fixup.c,
@@ -2858,6 +2859,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				HEADER_SEARCH_PATHS = "$(SRCROOT)";
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				OTHER_LDFLAGS = "-Wl,-force_load,$(BUILT_PRODUCTS_DIR)/libtyld.a";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 			};
@@ -2871,6 +2873,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				HEADER_SEARCH_PATHS = "$(SRCROOT)";
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				OTHER_LDFLAGS = "-Wl,-force_load,$(BUILT_PRODUCTS_DIR)/libtyld.a";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 			};
