@@ -33,14 +33,14 @@
 static inline void __e64push(e64core_t core,
                              uint64_t value)
 {
-    *(uint64_t*)(core->rl[kE64RegisterSP]) = value;
-    core->rl[kE64RegisterSP] -= 8;
+    *(uint64_t*)(core->registers[kE64RegisterSP]) = value;
+    core->registers[kE64RegisterSP] -= 8;
 }
 
 static inline uint64_t __e64pop(e64core_t core)
 {
-    core->rl[kE64RegisterSP] += 8;
-    return *(uint64_t*)(core->rl[kE64RegisterSP]);
+    core->registers[kE64RegisterSP] += 8;
+    return *(uint64_t*)(core->registers[kE64RegisterSP]);
 }
 
 /* core */

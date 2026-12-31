@@ -33,14 +33,6 @@
 #define E64_NATIVE_ARM64            UINT64_C(0xAA64000000000000)
 #define E64_ADDRESS_MASK            UINT64_C(0x0000FFFFFFFFFFFF)
 
-#define EMEX64_PAC_CACHE_ENTRIES    128
-#define EMEX64_FAST_PAGES           256
-
-#define emex64_instruction_faulted(core) \
-    ((core)->cr_state.crexc.exception != kE64ExceptionNone && (core)->trap.exception_at_start == kE64ExceptionNone)
-
-#define EMEX64_FETCH_PAGES 64
-
 typedef union {
     uint64_t u64;
     uint32_t u32;
@@ -51,12 +43,19 @@ typedef union {
 } fpreg_t;
 
 typedef struct e64core {
-    /* a array of all (control) registers */
-    uint64_t rl[kE64RegisterMAX + 1];
-    uint64_t erl[kE64RegisterExtendedMAX + 1];
-    fpreg_t frl[kE64FloatingRegisterMAX + 1];
+    /*
+     * a array of all register files the core
+     * has.
+     */
+    uint64_t registers[kE64RegisterMAX + 1];
+    uint64_t extended_registers[kE64RegisterExtendedMAX + 1];
+    fpreg_t floating_point_registers[kE64FloatingRegisterMAX + 1];
 
-    /* data of currently decoding or decoded operation */
+    /*
+     * currently decoding or decoded operation
+     * it gives the instruction the program
+     * counter is on rn meaning.
+     */
     struct {
         /*
          * the instruction cache holds all bytes a instruction
@@ -70,14 +69,14 @@ typedef struct e64core {
          * a cache so they can like registers be used inside
          * the parameter pointer array.
          */
-        uint8_t inscache[EMEX64_MAX_ILEN + 8];
-        uint64_t immcache[EMEX64_MAX_ARGS];
+        uint8_t instruction_cache[EMEX64_MAX_ILEN + 8];
+        uint64_t immediate_cache[EMEX64_MAX_ARGS];
 
         /*
-         * lenght of decoded instruction so that the cpu
+         * size of decoded instruction so that the cpu
          * can correctly increment the program counter.
          */
-        uint8_t ilen;
+        size_t instruction_size;
 
         /*
          * the opcode it self, so the cpu knows what to
@@ -85,7 +84,7 @@ typedef struct e64core {
          * how to decode the instruction.
          */
         E64Opcode opcode;
-        const struct emex64_opfunc_entry *opce;
+        const struct emex64_opfunc_entry *opcode_entry;
 
         /*
          * pointer array for parameters, at emulation we
@@ -93,10 +92,9 @@ typedef struct e64core {
          * each parameter into this array.. register
          * immediate, etc.
          */
-        uint8_t param_cnt;
-        uint64_t **param;
+        size_t param_count;
+        uint64_t *param[EMEX64_MAX_ARGS];
         E64ParameterCoding param_coding[EMEX64_MAX_ARGS];
-        uint64_t *param_store[EMEX64_MAX_ARGS];
     } op;
 } *e64core_t;
 

@@ -32,41 +32,41 @@
 #include "opcode.h"
 #include "core.h"
 
-#define DEFINE_EMEX64_ARITHMETIC_OP(act)                                                                                                \
-    *(core->op.param[0]) = *(core->op.param[core->op.param_cnt - 2]) act *(core->op.param[core->op.param_cnt - 1]);                     \
+#define DEFINE_EMEX64_ARITHMETIC_OP(act)                                                                                                    \
+    *(core->op.param[0]) = *(core->op.param[core->op.param_count - 2]) act *(core->op.param[core->op.param_count - 1]);                     \
 
-#define DEFINE_EMEX64_SIGNED_ARITHMETIC_OP(act)                                                                                         \
-    *(core->op.param[0]) = (int64_t)*(core->op.param[core->op.param_cnt - 2]) act (int64_t)*(core->op.param[core->op.param_cnt - 1]);   \
+#define DEFINE_EMEX64_SIGNED_ARITHMETIC_OP(act)                                                                                             \
+    *(core->op.param[0]) = (int64_t)*(core->op.param[core->op.param_count - 2]) act (int64_t)*(core->op.param[core->op.param_count - 1]);   \
 
-#define DEFINE_EMEX64_ARITHMETIC_OP_ZERO_BAD(act)                                                                                       \
-    uint64_t *operand[2] = { core->op.param[core->op.param_cnt - 2], core->op.param[core->op.param_cnt - 1] };                          \
-    if(*operand[1] == 0)                                                                                                                \
-    {                                                                                                                                   \
-        __builtin_trap();                                                                                                               \
-        return;                                                                                                                         \
-    }                                                                                                                                   \
+#define DEFINE_EMEX64_ARITHMETIC_OP_ZERO_BAD(act)                                                                                           \
+    uint64_t *operand[2] = { core->op.param[core->op.param_count - 2], core->op.param[core->op.param_count - 1] };                          \
+    if(*operand[1] == 0)                                                                                                                    \
+    {                                                                                                                                       \
+        __builtin_trap();                                                                                                                   \
+        return;                                                                                                                             \
+    }                                                                                                                                       \
     *(core->op.param[0]) = *operand[0] act *operand[1];
 
-#define DEFINE_EMEX64_SIGNED_ARITHMETIC_OP_ZERO_BAD(act)                                                                                \
-    uint64_t *operand[2] = { core->op.param[core->op.param_cnt - 2], core->op.param[core->op.param_cnt - 1] };                          \
-    if(*operand[1] == 0)                                                                                                                \
-    {                                                                                                                                   \
-        __builtin_trap();                                                                                                               \
-        return;                                                                                                                         \
-    }                                                                                                                                   \
+#define DEFINE_EMEX64_SIGNED_ARITHMETIC_OP_ZERO_BAD(act)                                                                                    \
+    uint64_t *operand[2] = { core->op.param[core->op.param_count - 2], core->op.param[core->op.param_count - 1] };                          \
+    if(*operand[1] == 0)                                                                                                                    \
+    {                                                                                                                                       \
+        __builtin_trap();                                                                                                                   \
+        return;                                                                                                                             \
+    }                                                                                                                                       \
     *(core->op.param[0]) = (int64_t)*operand[0] act (int64_t)*operand[1];
 
-#define EMEX64_DW_A         ((uint32_t)*(core->op.param[core->op.param_cnt - 2]))
-#define EMEX64_DW_B         ((uint32_t)*(core->op.param[core->op.param_cnt - 1]))
+#define EMEX64_DW_A         ((uint32_t)*(core->op.param[core->op.param_count - 2]))
+#define EMEX64_DW_B         ((uint32_t)*(core->op.param[core->op.param_count - 1]))
 #define EMEX64_DW_ZEXT(v)   ((uint64_t)(uint32_t)(v))
 #define EMEX64_DW_SEXT(v)   ((uint64_t)(int64_t)(int32_t)(uint32_t)(v))
 
 #pragma STDC FENV_ACCESS    ON
 
 #define DST         (core->op.param[0])
-#define SRC_A       (core->op.param[core->op.param_cnt - 2])
-#define SRC_B       (core->op.param[core->op.param_cnt - 1])
-#define SRC_LAST    (core->op.param[core->op.param_cnt - 1])
+#define SRC_A       (core->op.param[core->op.param_count - 2])
+#define SRC_B       (core->op.param[core->op.param_count - 1])
+#define SRC_LAST    (core->op.param[core->op.param_count - 1])
 
 #define FPU_BINARY(name, T, get, put, expr)                                 \
 void e64##name(e64core_t core)                                              \
@@ -95,7 +95,7 @@ void e64##name(e64core_t core)                                              \
         cf = (a == b) * kE64CompareFlagZ | isless(a, b) * kE64CompareFlagL | isgreater(a, b) * kE64CompareFlagG; \
     }                                                                       \
     fpu_end(core, rm, 0);                                                   \
-    core->rl[kE64RegisterCF] = cf;                                          \
+    core->registers[kE64RegisterCF] = cf;                                   \
 }
 
 #define FPU_FROM_INT(name, IT, T, put)                                      \
@@ -204,7 +204,7 @@ void e64movz(e64core_t core)
 
 void e64push(e64core_t core)
 {
-    for(uint8_t i = 0; i < core->op.param_cnt; i++)
+    for(uint8_t i = 0; i < core->op.param_count; i++)
     {
         __e64push(core, *(core->op.param[i]));
     }
@@ -212,7 +212,7 @@ void e64push(e64core_t core)
 
 void e64pop(e64core_t core)
 {
-    for(uint8_t i = 0; i < core->op.param_cnt; i++)
+    for(uint8_t i = 0; i < core->op.param_count; i++)
     {
         *(core->op.param[i]) = __e64pop(core);
     }
@@ -289,7 +289,7 @@ void e64stq(e64core_t core)
 
 void e64clr(e64core_t core)
 {
-    for(uint8_t i = 0; i < core->op.param_cnt; i++)
+    for(uint8_t i = 0; i < core->op.param_count; i++)
     {
         *(core->op.param[i]) = 0;
     }
@@ -343,7 +343,7 @@ void e64clar(e64core_t core)
 {
     for(uint8_t index = kE64RegisterR0; index < kE64RegisterMAX; index++)
     {
-        core->rl[index] = 0;
+        core->registers[index] = 0;
     }
 }
 
@@ -608,7 +608,7 @@ void e64mod(e64core_t core)
 
 void e64not(e64core_t core)
 {
-    for(uint8_t i = 0; i < core->op.param_cnt; i++)
+    for(uint8_t i = 0; i < core->op.param_count; i++)
     {
         *(core->op.param[i]) = ~*(core->op.param[i]);
     }
@@ -616,7 +616,7 @@ void e64not(e64core_t core)
 
 void e64neg(e64core_t core)
 {
-    for(uint8_t i = 0; i < core->op.param_cnt; i++)
+    for(uint8_t i = 0; i < core->op.param_count; i++)
     {
         *(core->op.param[i]) = -*(core->op.param[i]);
     }
@@ -655,14 +655,14 @@ void e64sar(e64core_t core)
 void e64ror(e64core_t core)
 {
     uint64_t v = *core->op.param[0];
-    uint64_t n = (core->op.param_cnt == 2) ? (*core->op.param[1] & 63) : 1;
+    uint64_t n = (core->op.param_count == 2) ? (*core->op.param[1] & 63) : 1;
     *core->op.param[0] = (v >> n) | (v << (64 - n));
 }
 
 void e64rol(e64core_t core)
 {
     int64_t v = *core->op.param[0];
-    uint64_t n = (core->op.param_cnt == 2) ? (*core->op.param[1] & 63) : 1;
+    uint64_t n = (core->op.param_count == 2) ? (*core->op.param[1] & 63) : 1;
     *core->op.param[0] = (v << n) | (v >> (64 - n));
 }
 
@@ -672,8 +672,8 @@ __attribute__((target("bmi2")))
 void e64pdep(e64core_t core)
 {
     uint64_t *dest = core->op.param[0];
-    uint64_t src = *core->op.param[core->op.param_cnt - 2];
-    uint64_t mask = *core->op.param[core->op.param_cnt - 1];
+    uint64_t src = *core->op.param[core->op.param_count - 2];
+    uint64_t mask = *core->op.param[core->op.param_count - 1];
     
 #if defined(__x86_64__)
     if(__builtin_cpu_supports("bmi2"))
@@ -711,8 +711,8 @@ __attribute__((target("bmi2")))
 void e64pext(e64core_t core)
 {
     uint64_t *dest = core->op.param[0];
-    uint64_t src = *core->op.param[core->op.param_cnt - 2];
-    uint64_t mask = *core->op.param[core->op.param_cnt - 1];
+    uint64_t src = *core->op.param[core->op.param_count - 2];
+    uint64_t mask = *core->op.param[core->op.param_count - 1];
     
 #if defined(__x86_64__)
     if(__builtin_cpu_supports("bmi2"))
@@ -761,8 +761,8 @@ void e64bswapq(e64core_t core)
 
 void e64sext(e64core_t core)
 {
-    uint64_t v = *core->op.param[core->op.param_cnt - 2];
-    uint64_t n = *core->op.param[core->op.param_cnt - 1] & 63;
+    uint64_t v = *core->op.param[core->op.param_count - 2];
+    uint64_t n = *core->op.param[core->op.param_count - 1] & 63;
     if(n != 0)
     {
         v = (uint64_t)((int64_t)(v << (64 - n)) >> (64 - n));
@@ -772,60 +772,60 @@ void e64sext(e64core_t core)
 
 void e64clz(e64core_t core)
 {
-    uint64_t v = *core->op.param[core->op.param_cnt - 1];
+    uint64_t v = *core->op.param[core->op.param_count - 1];
     *core->op.param[0] = v ? (uint64_t)__builtin_clzll(v) : 64;
 }
 
 void e64ctz(e64core_t core)
 {
-    uint64_t v = *core->op.param[core->op.param_cnt - 1];
+    uint64_t v = *core->op.param[core->op.param_count - 1];
     *core->op.param[0] = v ? (uint64_t)__builtin_ctzll(v) : 64;
 }
 
 void e64popcnt(e64core_t core)
 {
-    *core->op.param[0] = (uint64_t)__builtin_popcountll(*core->op.param[core->op.param_cnt - 1]);
+    *core->op.param[0] = (uint64_t)__builtin_popcountll(*core->op.param[core->op.param_count - 1]);
 }
 
 void e64mulh(e64core_t core)
 {
-    __int128 p = (__int128)(int64_t)*core->op.param[core->op.param_cnt - 2] * (__int128)(int64_t)*core->op.param[core->op.param_cnt - 1];
+    __int128 p = (__int128)(int64_t)*core->op.param[core->op.param_count - 2] * (__int128)(int64_t)*core->op.param[core->op.param_count - 1];
     *core->op.param[0] = (uint64_t)(p >> 64);
 }
 
 void e64umulh(e64core_t core)
 {
-    unsigned __int128 p = (unsigned __int128)*core->op.param[core->op.param_cnt - 2] * (unsigned __int128)*core->op.param[core->op.param_cnt - 1];
+    unsigned __int128 p = (unsigned __int128)*core->op.param[core->op.param_count - 2] * (unsigned __int128)*core->op.param[core->op.param_count - 1];
     *core->op.param[0] = (uint64_t)(p >> 64);
 }
 
 void e64adc(e64core_t core)
 {
-    uint64_t a = *core->op.param[core->op.param_cnt - 2];
-    uint64_t b = *core->op.param[core->op.param_cnt - 1];
-    uint64_t cf = core->rl[kE64RegisterCF];
+    uint64_t a = *core->op.param[core->op.param_count - 2];
+    uint64_t b = *core->op.param[core->op.param_count - 1];
+    uint64_t cf = core->registers[kE64RegisterCF];
     uint64_t sum;
     bool carry = __builtin_add_overflow(a, b, &sum);
     carry |= __builtin_add_overflow(sum, (cf & kE64CompareFlagC) ? 1 : 0, &sum);
-    core->rl[kE64RegisterCF] = (cf & ~(uint64_t)kE64CompareFlagC) | (carry ? kE64CompareFlagC : 0);
+    core->registers[kE64RegisterCF] = (cf & ~(uint64_t)kE64CompareFlagC) | (carry ? kE64CompareFlagC : 0);
     *core->op.param[0] = sum;
 }
 
 void e64sbb(e64core_t core)
 {
-    uint64_t a = *core->op.param[core->op.param_cnt - 2];
-    uint64_t b = *core->op.param[core->op.param_cnt - 1];
-    uint64_t cf = core->rl[kE64RegisterCF];
+    uint64_t a = *core->op.param[core->op.param_count - 2];
+    uint64_t b = *core->op.param[core->op.param_count - 1];
+    uint64_t cf = core->registers[kE64RegisterCF];
     uint64_t diff;
     bool borrow = __builtin_sub_overflow(a, b, &diff);
     borrow |= __builtin_sub_overflow(diff, (cf & kE64CompareFlagC) ? 1 : 0, &diff);
-    core->rl[kE64RegisterCF] = (cf & ~(uint64_t)kE64CompareFlagC) | (borrow ? kE64CompareFlagC : 0);
+    core->registers[kE64RegisterCF] = (cf & ~(uint64_t)kE64CompareFlagC) | (borrow ? kE64CompareFlagC : 0);
     *core->op.param[0] = diff;
 }
 
 void e64inc(e64core_t core)
 {
-    for(uint8_t i = 0; i < core->op.param_cnt; i++)
+    for(uint8_t i = 0; i < core->op.param_count; i++)
     {
         (*core->op.param[i])++;
     }
@@ -833,7 +833,7 @@ void e64inc(e64core_t core)
 
 void e64dec(e64core_t core)
 {
-    for(uint8_t i = 0; i < core->op.param_cnt; i++)
+    for(uint8_t i = 0; i < core->op.param_count; i++)
     {
         (*core->op.param[i])--;
     }
@@ -871,22 +871,22 @@ void e64imuld(e64core_t core)
 
 void e64shld(e64core_t core)
 {
-    *(core->op.param[0]) = EMEX64_DW_ZEXT((uint64_t)EMEX64_DW_A << (*(core->op.param[core->op.param_cnt - 1]) & 63));
+    *(core->op.param[0]) = EMEX64_DW_ZEXT((uint64_t)EMEX64_DW_A << (*(core->op.param[core->op.param_count - 1]) & 63));
 }
 
 void e64ishld(e64core_t core)
 {
-    *(core->op.param[0]) = EMEX64_DW_SEXT((uint64_t)EMEX64_DW_A << (*(core->op.param[core->op.param_cnt - 1]) & 63));
+    *(core->op.param[0]) = EMEX64_DW_SEXT((uint64_t)EMEX64_DW_A << (*(core->op.param[core->op.param_count - 1]) & 63));
 }
 
 void e64shrd(e64core_t core)
 {
-    *(core->op.param[0]) = EMEX64_DW_ZEXT((uint64_t)EMEX64_DW_A >> (*(core->op.param[core->op.param_cnt - 1]) & 63));
+    *(core->op.param[0]) = EMEX64_DW_ZEXT((uint64_t)EMEX64_DW_A >> (*(core->op.param[core->op.param_count - 1]) & 63));
 }
 
 void e64sard(e64core_t core)
 {
-    *(core->op.param[0]) = EMEX64_DW_SEXT((int64_t)(int32_t)EMEX64_DW_A >> (*(core->op.param[core->op.param_cnt - 1]) & 63));
+    *(core->op.param[0]) = EMEX64_DW_SEXT((int64_t)(int32_t)EMEX64_DW_A >> (*(core->op.param[core->op.param_count - 1]) & 63));
 }
 
 void e64divd(e64core_t core)
@@ -948,20 +948,20 @@ static inline uint64_t emex64_branch_pc(uint64_t pc,
 
 void e64b(e64core_t core)
 {
-    core->op.ilen = 0;
-    core->rl[kE64RegisterPC] = emex64_branch_pc(core->rl[kE64RegisterPC], *(core->op.param[0]), core->op.param_coding[0]);
+    core->op.instruction_size = 0;
+    core->registers[kE64RegisterPC] = emex64_branch_pc(core->registers[kE64RegisterPC], *(core->op.param[0]), core->op.param_coding[0]);
 }
 
 void e64cmp(e64core_t core)
 {
     int64_t a = (int64_t)*(core->op.param[0]);
     int64_t b = (int64_t)*(core->op.param[1]);
-    core->rl[kE64RegisterCF] = (a == b) * kE64CompareFlagZ | (a <  b) * kE64CompareFlagL | (a >  b) * kE64CompareFlagG;
+    core->registers[kE64RegisterCF] = (a == b) * kE64CompareFlagZ | (a <  b) * kE64CompareFlagL | (a >  b) * kE64CompareFlagG;
 }
 
 void e64be(e64core_t core)
 {
-    if(core->rl[kE64RegisterCF] & kE64CompareFlagZ)
+    if(core->registers[kE64RegisterCF] & kE64CompareFlagZ)
     {
         e64b(core);
     }
@@ -969,7 +969,7 @@ void e64be(e64core_t core)
 
 void e64bne(e64core_t core)
 {
-    if(!(core->rl[kE64RegisterCF] & kE64CompareFlagZ))
+    if(!(core->registers[kE64RegisterCF] & kE64CompareFlagZ))
     {
         e64b(core);
     }
@@ -977,7 +977,7 @@ void e64bne(e64core_t core)
 
 void e64blt(e64core_t core)
 {
-    if(core->rl[kE64RegisterCF] & kE64CompareFlagL)
+    if(core->registers[kE64RegisterCF] & kE64CompareFlagL)
     {
         e64b(core);
     }
@@ -985,7 +985,7 @@ void e64blt(e64core_t core)
 
 void e64bgt(e64core_t core)
 {
-    if(core->rl[kE64RegisterCF] & kE64CompareFlagG)
+    if(core->registers[kE64RegisterCF] & kE64CompareFlagG)
     {
         e64b(core);
     }
@@ -993,7 +993,7 @@ void e64bgt(e64core_t core)
 
 void e64ble(e64core_t core)
 {
-    if(core->rl[kE64RegisterCF] & (kE64CompareFlagL | kE64CompareFlagZ))
+    if(core->registers[kE64RegisterCF] & (kE64CompareFlagL | kE64CompareFlagZ))
     {
         e64b(core);
     }
@@ -1001,7 +1001,7 @@ void e64ble(e64core_t core)
 
 void e64bge(e64core_t core)
 {
-    if(core->rl[kE64RegisterCF] & (kE64CompareFlagG | kE64CompareFlagZ))
+    if(core->registers[kE64RegisterCF] & (kE64CompareFlagG | kE64CompareFlagZ))
     {
         e64b(core);
     }
@@ -1011,8 +1011,8 @@ void e64bz(e64core_t core)
 {
     if(*(core->op.param[0]) == 0)
     {
-        core->op.ilen = 0;
-        core->rl[kE64RegisterPC] = emex64_branch_pc(core->rl[kE64RegisterPC], *(core->op.param[1]), core->op.param_coding[1]);
+        core->op.instruction_size = 0;
+        core->registers[kE64RegisterPC] = emex64_branch_pc(core->registers[kE64RegisterPC], *(core->op.param[1]), core->op.param_coding[1]);
     }
 }
 
@@ -1020,64 +1020,64 @@ void e64bnz(e64core_t core)
 {
     if(*(core->op.param[0]) != 0)
     {
-        core->op.ilen = 0;
-        core->rl[kE64RegisterPC] = emex64_branch_pc(core->rl[kE64RegisterPC], *(core->op.param[1]), core->op.param_coding[1]);
+        core->op.instruction_size = 0;
+        core->registers[kE64RegisterPC] = emex64_branch_pc(core->registers[kE64RegisterPC], *(core->op.param[1]), core->op.param_coding[1]);
     }
 }
 
 void e64blw(e64core_t core)
 {
     uint64_t param_imm[32] = {};
-    for(uint8_t i = 0; i < core->op.param_cnt; i++)
+    for(uint8_t i = 0; i < core->op.param_count; i++)
     {
         param_imm[i] = *(core->op.param[i]);
     }
     
-    __e64push(core, core->rl[kE64RegisterPC] + core->op.ilen);
-    __e64push(core, core->rl[kE64RegisterFP]);
-    __e64push(core, core->rl[kE64RegisterCF]);
-    __e64push(core, core->rl[kE64RegisterFPC]);
-    __e64push(core, core->rl[kE64RegisterR0]);
-    __e64push(core, core->rl[kE64RegisterR1]);
-    __e64push(core, core->rl[kE64RegisterR2]);
-    __e64push(core, core->rl[kE64RegisterR3]);
-    __e64push(core, core->rl[kE64RegisterR4]);
-    __e64push(core, core->rl[kE64RegisterR5]);
-    __e64push(core, core->rl[kE64RegisterR6]);
-    __e64push(core, core->rl[kE64RegisterR7]);
-    __e64push(core, core->rl[kE64RegisterR8]);
-    __e64push(core, core->rl[kE64RegisterR9]);
+    __e64push(core, core->registers[kE64RegisterPC] + core->op.instruction_size);
+    __e64push(core, core->registers[kE64RegisterFP]);
+    __e64push(core, core->registers[kE64RegisterCF]);
+    __e64push(core, core->registers[kE64RegisterFPC]);
+    __e64push(core, core->registers[kE64RegisterR0]);
+    __e64push(core, core->registers[kE64RegisterR1]);
+    __e64push(core, core->registers[kE64RegisterR2]);
+    __e64push(core, core->registers[kE64RegisterR3]);
+    __e64push(core, core->registers[kE64RegisterR4]);
+    __e64push(core, core->registers[kE64RegisterR5]);
+    __e64push(core, core->registers[kE64RegisterR6]);
+    __e64push(core, core->registers[kE64RegisterR7]);
+    __e64push(core, core->registers[kE64RegisterR8]);
+    __e64push(core, core->registers[kE64RegisterR9]);
     
-    for(uint8_t i = 1; i < core->op.param_cnt && i <= (kE64RegisterR9 - kE64RegisterR0 + 1); i++)
+    for(uint8_t i = 1; i < core->op.param_count && i <= (kE64RegisterR9 - kE64RegisterR0 + 1); i++)
     {
-        core->rl[(kE64RegisterR0 - 1) + i] = param_imm[i];
+        core->registers[(kE64RegisterR0 - 1) + i] = param_imm[i];
     }
     
-    core->rl[kE64RegisterFP] = core->rl[kE64RegisterSP];
+    core->registers[kE64RegisterFP] = core->registers[kE64RegisterSP];
     
-    core->op.ilen = 0;
-    core->rl[kE64RegisterPC] = emex64_branch_pc(core->rl[kE64RegisterPC], param_imm[0], core->op.param_coding[0]);
+    core->op.instruction_size = 0;
+    core->registers[kE64RegisterPC] = emex64_branch_pc(core->registers[kE64RegisterPC], param_imm[0], core->op.param_coding[0]);
 }
 
 void e64wret(e64core_t core)
 {
-    core->rl[kE64RegisterSP] = core->rl[kE64RegisterFP];
+    core->registers[kE64RegisterSP] = core->registers[kE64RegisterFP];
     
-    core->rl[kE64RegisterR9] = __e64pop(core);
-    core->rl[kE64RegisterR8] = __e64pop(core);
-    core->rl[kE64RegisterR7] = __e64pop(core);
-    core->rl[kE64RegisterR6] = __e64pop(core);
-    core->rl[kE64RegisterR5] = __e64pop(core);
-    core->rl[kE64RegisterR4] = __e64pop(core);
-    core->rl[kE64RegisterR3] = __e64pop(core);
-    core->rl[kE64RegisterR2] = __e64pop(core);
-    core->rl[kE64RegisterR1] = __e64pop(core);
-    core->rl[kE64RegisterR0] = __e64pop(core);
-    core->rl[kE64RegisterFPC] = __e64pop(core);
-    core->rl[kE64RegisterCF] = __e64pop(core);
-    core->rl[kE64RegisterFP] = __e64pop(core);
-    core->rl[kE64RegisterPC] = __e64pop(core);
-    core->op.ilen = 0;
+    core->registers[kE64RegisterR9] = __e64pop(core);
+    core->registers[kE64RegisterR8] = __e64pop(core);
+    core->registers[kE64RegisterR7] = __e64pop(core);
+    core->registers[kE64RegisterR6] = __e64pop(core);
+    core->registers[kE64RegisterR5] = __e64pop(core);
+    core->registers[kE64RegisterR4] = __e64pop(core);
+    core->registers[kE64RegisterR3] = __e64pop(core);
+    core->registers[kE64RegisterR2] = __e64pop(core);
+    core->registers[kE64RegisterR1] = __e64pop(core);
+    core->registers[kE64RegisterR0] = __e64pop(core);
+    core->registers[kE64RegisterFPC] = __e64pop(core);
+    core->registers[kE64RegisterCF] = __e64pop(core);
+    core->registers[kE64RegisterFP] = __e64pop(core);
+    core->registers[kE64RegisterPC] = __e64pop(core);
+    core->op.instruction_size = 0;
 }
 
 void e64iret(e64core_t core)
@@ -1088,25 +1088,25 @@ void e64iret(e64core_t core)
 
 void e64bl(e64core_t core)
 {
-    __e64push(core, core->rl[kE64RegisterPC] + core->op.ilen);
-    __e64push(core, core->rl[kE64RegisterFP]);
-    core->rl[kE64RegisterFP] = core->rl[kE64RegisterSP];
-    core->op.ilen = 0;
-    core->rl[kE64RegisterPC] = emex64_branch_pc(core->rl[kE64RegisterPC], *(core->op.param[0]), core->op.param_coding[0]);
+    __e64push(core, core->registers[kE64RegisterPC] + core->op.instruction_size);
+    __e64push(core, core->registers[kE64RegisterFP]);
+    core->registers[kE64RegisterFP] = core->registers[kE64RegisterSP];
+    core->op.instruction_size = 0;
+    core->registers[kE64RegisterPC] = emex64_branch_pc(core->registers[kE64RegisterPC], *(core->op.param[0]), core->op.param_coding[0]);
 }
 
 void e64ret(e64core_t core)
 {
-    core->rl[kE64RegisterSP] = core->rl[kE64RegisterFP];
-    core->rl[kE64RegisterFP] = __e64pop(core);
-    core->rl[kE64RegisterPC] = __e64pop(core);
-    core->op.ilen = 0;
+    core->registers[kE64RegisterSP] = core->registers[kE64RegisterFP];
+    core->registers[kE64RegisterFP] = __e64pop(core);
+    core->registers[kE64RegisterPC] = __e64pop(core);
+    core->op.instruction_size = 0;
 }
 
 void e64bla(e64core_t core)
 {
     uint64_t arg[EMEX64_CALL_ARGS];
-    uint8_t count = core->op.param_cnt - 1;
+    uint8_t count = core->op.param_count - 1;
     for(uint8_t i = 0; i < count; i++)
     {
         arg[i] = *(core->op.param[i + 1]);
@@ -1116,7 +1116,7 @@ void e64bla(e64core_t core)
     
     for(uint8_t i = 0; i < count; i++)
     {
-        core->rl[kE64RegisterR0 + i] = arg[i];
+        core->registers[kE64RegisterR0 + i] = arg[i];
     }
 }
 
@@ -1124,8 +1124,8 @@ void e64bbz(e64core_t core)
 {
     if((*(core->op.param[0]) & *(core->op.param[1])) == 0)
     {
-        core->op.ilen = 0;
-        core->rl[kE64RegisterPC] = emex64_branch_pc(core->rl[kE64RegisterPC], *(core->op.param[2]), core->op.param_coding[2]);
+        core->op.instruction_size = 0;
+        core->registers[kE64RegisterPC] = emex64_branch_pc(core->registers[kE64RegisterPC], *(core->op.param[2]), core->op.param_coding[2]);
     }
 }
 
@@ -1133,8 +1133,8 @@ void e64bbnz(e64core_t core)
 {
     if((*(core->op.param[0]) & *(core->op.param[1])) != 0)
     {
-        core->op.ilen = 0;
-        core->rl[kE64RegisterPC] = emex64_branch_pc(core->rl[kE64RegisterPC], *(core->op.param[2]), core->op.param_coding[2]);
+        core->op.instruction_size = 0;
+        core->registers[kE64RegisterPC] = emex64_branch_pc(core->registers[kE64RegisterPC], *(core->op.param[2]), core->op.param_coding[2]);
     }
 }
 
@@ -1142,8 +1142,8 @@ void e64cblt(e64core_t core)
 {
     if((int64_t)*(core->op.param[0]) < (int64_t)*(core->op.param[1]))
     {
-        core->op.ilen = 0;
-        core->rl[kE64RegisterPC] = emex64_branch_pc(core->rl[kE64RegisterPC], *(core->op.param[2]), core->op.param_coding[2]);
+        core->op.instruction_size = 0;
+        core->registers[kE64RegisterPC] = emex64_branch_pc(core->registers[kE64RegisterPC], *(core->op.param[2]), core->op.param_coding[2]);
     }
 }
 
@@ -1152,8 +1152,8 @@ static inline void __emex64_branch_if(e64core_t core,
 {
     if(taken)
     {
-        core->op.ilen = 0;
-        core->rl[kE64RegisterPC] = emex64_branch_pc(core->rl[kE64RegisterPC], *(core->op.param[2]), core->op.param_coding[2]);
+        core->op.instruction_size = 0;
+        core->registers[kE64RegisterPC] = emex64_branch_pc(core->registers[kE64RegisterPC], *(core->op.param[2]), core->op.param_coding[2]);
     }
 }
 
@@ -1278,7 +1278,7 @@ static const int kHostRounding[4] = {
 
 static inline unsigned fpu_begin(e64core_t core)
 {
-    unsigned rm = (unsigned)(core->rl[kE64RegisterFPC] & E64_FPC_RM_MASK);
+    unsigned rm = (unsigned)(core->registers[kE64RegisterFPC] & E64_FPC_RM_MASK);
     if(rm != E64_FPC_RM_NEAREST)
     {
         fesetround(kHostRounding[rm]);
@@ -1302,7 +1302,7 @@ static inline void fpu_end(e64core_t core,
     if(ex & FE_OVERFLOW) flags |= E64_FPC_OF;
     if(ex & FE_UNDERFLOW) flags |= E64_FPC_UF;
     if(ex & FE_INEXACT) flags |= E64_FPC_NX;
-    core->rl[kE64RegisterFPC] |= flags;
+    core->registers[kE64RegisterFPC] |= flags;
 }
 
 static inline double get_d(const uint64_t *p)

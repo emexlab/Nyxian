@@ -219,23 +219,21 @@ static __attribute__((noinline)) void __e64core_dexecute(e64core_t core,
                                                          uint64_t pc)
 {
     /* fetch! */
-    memcpy(core->op.inscache, (void*)pc, EMEX64_MAX_ILEN);
+    memcpy(core->op.instruction_cache, (void*)pc, EMEX64_MAX_ILEN);
     
     /* decode! */
-    bitbolt_t bb = { core->op.inscache, 0, 0, 0 };
+    bitbolt_t bb = { core->op.instruction_cache, 0, 0, 0 };
     
-    E64Opcode opcode = (uint8_t)bb_read(&bb, 8);
-    if(opcode > kE64OpcodeMAX)
+    core->op.opcode = (uint8_t)bb_read(&bb, 8);
+    if(core->op.opcode > kE64OpcodeMAX)
     {
         /* bad instruction */
         __builtin_trap();
     }
     
-    core->op.opcode = opcode;
-    core->op.opce = &kE64OpfuncTable[opcode];
-    core->op.param = core->op.param_store;
+    core->op.opcode_entry = &kE64OpfuncTable[core->op.opcode];
     
-    uint8_t maxarg = core->op.opce->maxargs;
+    uint8_t maxarg = core->op.opcode_entry->maxargs;
     uint8_t i = 0;
     bool offsetMode = false;
     bool offsetAdd = false;
@@ -250,13 +248,13 @@ static __attribute__((noinline)) void __e64core_dexecute(e64core_t core,
                 /* a the weekend reference lol */
                 goto escape_from_la;
             case kE64ParameterCodingReg:
-                core->op.param[i] = &(core->rl[(uint8_t)bb_read(&bb, 4)]);
+                core->op.param[i] = &(core->registers[(uint8_t)bb_read(&bb, 4)]);
                 break;
             case kE64ParameterCodingRegExtended:
-                core->op.param[i] = &(core->erl[(uint8_t)bb_read(&bb, 4)]);
+                core->op.param[i] = &(core->extended_registers[(uint8_t)bb_read(&bb, 4)]);
                 break;
             case kE64ParameterCodingRegFloat:
-                core->op.param[i] = &(core->frl[(uint8_t)bb_read(&bb, 4)].u64);
+                core->op.param[i] = &(core->floating_point_registers[(uint8_t)bb_read(&bb, 4)].u64);
                 break;
             case kE64ParameterCodingAddr64:
                 bb_align(&bb);
@@ -266,16 +264,16 @@ static __attribute__((noinline)) void __e64core_dexecute(e64core_t core,
             case kE64ParameterCodingImm16:
             case kE64ParameterCodingImm32:
             case kE64ParameterCodingImm64:
-                core->op.immcache[i] = bb_read(&bb, kImmBits[coding]);
-                core->op.param[i] = &(core->op.immcache[i]);
+                core->op.immediate_cache[i] = bb_read(&bb, kImmBits[coding]);
+                core->op.param[i] = &(core->op.immediate_cache[i]);
                 break;
             case kE64ParameterCodingRegImmInc:
-                core->op.immcache[i] = core->rl[(uint8_t)bb_read(&bb, 4)]++;
-                core->op.param[i] = &(core->op.immcache[i]);
+                core->op.immediate_cache[i] = core->registers[(uint8_t)bb_read(&bb, 4)]++;
+                core->op.param[i] = &(core->op.immediate_cache[i]);
                 break;
             case kE64ParameterCodingRegImmDec:
-                core->op.immcache[i] = core->rl[(uint8_t)bb_read(&bb, 4)]--;
-                core->op.param[i] = &(core->op.immcache[i]);
+                core->op.immediate_cache[i] = core->registers[(uint8_t)bb_read(&bb, 4)]--;
+                core->op.param[i] = &(core->op.immediate_cache[i]);
                 break;
             case kE64ParameterCodingOffsetAdd:
             case kE64ParameterCodingOffsetSub:
@@ -299,16 +297,16 @@ static __attribute__((noinline)) void __e64core_dexecute(e64core_t core,
             if(--offsetI <= 0)
             {
                 /* forcing operand to be offsetted to be a intermediate and giving it the offset */
-                core->op.immcache[i - 2] = *core->op.param[i - 1];
+                core->op.immediate_cache[i - 2] = *core->op.param[i - 1];
                 if(offsetAdd)
                 {
-                    core->op.immcache[i - 2] += *core->op.param[i];
+                    core->op.immediate_cache[i - 2] += *core->op.param[i];
                 }
                 else
                 {
-                    core->op.immcache[i - 2] -= *core->op.param[i];
+                    core->op.immediate_cache[i - 2] -= *core->op.param[i];
                 }
-                core->op.param[i - 2] = &(core->op.immcache[i - 2]);    /* overriding the operand with the offsetted one */
+                core->op.param[i - 2] = &(core->op.immediate_cache[i - 2]); /* overriding the operand with the offsetted one */
                 
                 /* offsets aren't counted as operands */
                 i -= 2;
@@ -337,34 +335,34 @@ escape_from_la:
      *
      * we had sex in the studio~~ nobody's watching~~   (the weekend escape from la reference xD)
      */
-    core->op.param_cnt = i;
-    core->op.ilen = (uint32_t)((bb.pos + 7u) >> 3);
-    if(core->op.ilen > EMEX64_MAX_ILEN)
+    core->op.param_count = i;
+    core->op.instruction_size = (size_t)((bb.pos + 7u) >> 3);
+    if(core->op.instruction_size > EMEX64_MAX_ILEN)
     {
         /* faulting is bad */
         __builtin_trap();
     }
     
-    if(i < core->op.opce->minargs)
+    if(i < core->op.opcode_entry->minargs)
     {
         /* bad instruction */
         __builtin_trap();
     }
     
     /* execution */
-    core->op.opce->func(core);
-    core->rl[kE64RegisterPC] += core->op.ilen;
+    core->op.opcode_entry->func(core);
+    core->registers[kE64RegisterPC] += (uint64_t)core->op.instruction_size;
 }
 
 static void e64core_native_dispatch(e64core_t core)
 {
     e64_native_frame_t frame = {0};
-    frame.target = core->rl[kE64RegisterPC] & E64_ADDRESS_MASK;
+    frame.target = core->registers[kE64RegisterPC] & E64_ADDRESS_MASK;
     for(unsigned int i = 0; i < 8; i++)
     {
-        frame.x[i] = core->rl[kE64RegisterR0 + i];
+        frame.x[i] = core->registers[kE64RegisterR0 + i];
     }
-    uint64_t fp = core->rl[kE64RegisterFP];
+    uint64_t fp = core->registers[kE64RegisterFP];
     uint64_t caller_fp = *(uint64_t *)(fp + 8);
     uint64_t caller_sp = fp + 16;
     if(!caller_fp || caller_fp < caller_sp)
@@ -391,13 +389,13 @@ static void e64core_native_dispatch(e64core_t core)
     frame.stack_size = stack_size;
     e64_native_call(&frame);
     free(stack_args);
-    core->rl[kE64RegisterRR] = frame.x[0];
+    core->registers[kE64RegisterRR] = frame.x[0];
     e64ret(core);
 }
 
 static inline void __e64core_execute_instruction_at_pc(e64core_t core)
 {
-    uint64_t pc = core->rl[kE64RegisterPC];
+    uint64_t pc = core->registers[kE64RegisterPC];
     if((pc & E64_NATIVE_MASK) == E64_NATIVE_ARM64)
     {
         e64core_native_dispatch(core);
@@ -452,8 +450,8 @@ uint64_t e64_fn_call(uintptr_t fn,
     
     /* bootstrapping core */
     uintptr_t sp_alloc_ptr = 0x0;
-    core->rl[kE64RegisterSP] = __e64_stack_create(EMEX64_PAGE_SIZE * 4, &sp_alloc_ptr);
-    core->rl[kE64RegisterFP] = E64_NATIVE_ARM64;    /* marker */
+    core->registers[kE64RegisterSP] = __e64_stack_create(EMEX64_PAGE_SIZE * 4, &sp_alloc_ptr);
+    core->registers[kE64RegisterFP] = E64_NATIVE_ARM64; /* marker */
     
     if(sp_alloc_ptr == 0x0)
     {
@@ -467,19 +465,19 @@ uint64_t e64_fn_call(uintptr_t fn,
 #endif /* __APPLE__ */
     
     /* emulated call to the function */
-    __e64push(core, core->rl[kE64RegisterPC] + core->op.ilen);
-    __e64push(core, core->rl[kE64RegisterFP]);
-    core->rl[kE64RegisterFP] = core->rl[kE64RegisterSP];
-    core->op.ilen = 0;
-    core->rl[kE64RegisterPC] = fn;
+    __e64push(core, core->registers[kE64RegisterPC] + (uint64_t)core->op.instruction_size);
+    __e64push(core, core->registers[kE64RegisterFP]);
+    core->registers[kE64RegisterFP] = core->registers[kE64RegisterSP];
+    core->op.instruction_size = 0;
+    core->registers[kE64RegisterPC] = fn;
     
     /* executing function */
-    while(core->rl[kE64RegisterFP] != E64_NATIVE_ARM64)
+    while(core->registers[kE64RegisterFP] != E64_NATIVE_ARM64)
     {
         __e64core_execute_instruction_at_pc(core);
     }
 
-    uint64_t ret = core->rl[kE64RegisterRR];
+    uint64_t ret = core->registers[kE64RegisterRR];
     
     /* unstrapping core */
     __e64_stack_destroy(sp_alloc_ptr);
