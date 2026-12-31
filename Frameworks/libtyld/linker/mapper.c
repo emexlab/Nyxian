@@ -25,6 +25,16 @@
 #include "mapper.h"
 #include "../api/tyopen.h"
 
+LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPProtectionGetInitial, (void))
+{
+    return PROT_NONE;
+}
+
+LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPFlagsGetInitial, (void))
+{
+    return MAP_ANON | MAP_PRIVATE;
+}
+
 LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPProtectionFromVMProtection, (vm_prot_t vm_prot))
 {
     int prot = 0;
@@ -46,16 +56,6 @@ LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPProtectionFromVMProtection, (vm_prot
         prot &= ~PROT_WRITE;
     }
     return prot;
-}
-
-LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPProtectionGetInitial, (void))
-{
-    return PROT_NONE;
-}
-
-LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPFlagsGetInitial, (void))
-{
-    return MAP_ANON | MAP_PRIVATE;;
 }
 
 LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPFlagsGetForProtection, (int prot,
