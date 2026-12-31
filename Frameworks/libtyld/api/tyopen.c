@@ -95,7 +95,7 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen_with_fd, (int fd,
      * the integrity of this mach object
      * file before doing anything with it.
      */
-    if(!TYLDMachObjectValidate(machO, image_info))
+    if(!TYLDMachObjectValidate(machO, flags, image_info))
     {
         LCUnmapMachO(machO);
         kobject_release(image_info);

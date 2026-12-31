@@ -20,9 +20,11 @@
  * See LICENSE for the full license terms.
  */
 
-#include "validation.h"
 #include <errno.h>
 #include <Frameworks/Broadpatch/Broadpatch.h>
+#include "validation.h"
+#include "../tyld.h"
+#include "../engine/mask.h"
 
 struct linkedit_data_command* findSignatureCommand(struct mach_header_64* header)
 {
@@ -41,7 +43,21 @@ struct linkedit_data_command* findSignatureCommand(struct mach_header_64* header
     return codeSignCommand;
 }
 
+LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectCPUTypeNeedsEmulator, (LCMachO *machO))
+{
+    switch(machO->header->cputype)
+    {
+        case CPU_TYPE_ARM64:
+            return kTYLDAddressArchNative != kTYLDAddressArchARM64;
+        case CPU_TYPE_EMEX64:
+            return kTYLDAddressArchNative != kTYLDAddressArchEmex64;
+        default:
+            return true;
+    }
+}
+
 LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectValidate, (LCMachO *machO,
+                                                        int rtld_flags,
                                                         kxld_image_info_t *image))
 {
     /*
@@ -80,50 +96,48 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectValidate, (LCMachO *machO,
         return false;
     }
     
-    /*
-     * if it is emex64 then we can skip code
-     * signature checks. Emex64 is emulated
-     * in the future if it is arbitary code
-     * execution we will use a multi emulation
-     * userspace engine for all those cpu types
-     * extending libkxld slowly, but for now
-     * we will make it emex64 only.
-     */
-    if(machO->header->cputype != CPU_TYPE_EMEX64)
+    /* trying to locate the link edit data command */
+    off_t sliceOffset = (uint8_t*)machO->header - (uint8_t*)machO->map;
+    struct linkedit_data_command* linkEditDataCommand = findSignatureCommand(machO->header);
+    if(sliceOffset < 0 ||
+       linkEditDataCommand == NULL ||
+       linkEditDataCommand->datasize == 0 ||
+       linkEditDataCommand->dataoff > machO->size ||
+       linkEditDataCommand->datasize > machO->size - linkEditDataCommand->dataoff)
     {
-        /* trying to locate the link edit data command */
-        off_t sliceOffset = (uint8_t*)machO->header - (uint8_t*)machO->map;
-        struct linkedit_data_command* linkEditDataCommand = findSignatureCommand(machO->header);
-        if(sliceOffset < 0 ||
-           linkEditDataCommand == NULL ||
-           linkEditDataCommand->datasize == 0 ||
-           linkEditDataCommand->dataoff > machO->size ||
-           linkEditDataCommand->datasize > machO->size - linkEditDataCommand->dataoff)
+        if(rtld_flags & RTLD_CS_STRICT)
         {
             errno = ENOEXEC;
             return false;
         }
         
-        /* binary must be signed, otherwise no execution */
-        fsignatures_t siginfo = { .fs_file_start = sliceOffset, .fs_blob_start = (void*)(long)(linkEditDataCommand->dataoff), .fs_blob_size = linkEditDataCommand->datasize };
-        fchecklv_t checkInfo = { .lv_file_start = sliceOffset, 0 }; /* the rest is zero by default */
-        
-        /* checking if apple likes the executable */
-        if(fcntl(machO->fd, F_ADDFILESIGS_RETURN, &siginfo) == -1 ||
-           fcntl(machO->fd, F_CHECK_LV, &checkInfo) == -1)
-        {
-            goto just_use_a_emulator_duh;
-        }
-    }
-    else
-just_use_a_emulator_duh:
-    {
+        /* if apple says no TYLD can say yes =3 */
         image->execution_environment.use_emulator = true;
+        goto out_success;
     }
     
-    return true;
+    /* binary must be signed, otherwise no execution */
+    fsignatures_t siginfo = { .fs_file_start = sliceOffset, .fs_blob_start = (void*)(long)(linkEditDataCommand->dataoff), .fs_blob_size = linkEditDataCommand->datasize };
+    fchecklv_t checkInfo = { .lv_file_start = sliceOffset, 0 }; /* the rest is zero by default */
     
-out_denied:
-    errno = EPERM;
-    return false;
+    /* checking if apple likes the executable */
+    if(fcntl(machO->fd, F_ADDFILESIGS_RETURN, &siginfo) == -1 ||
+       fcntl(machO->fd, F_CHECK_LV, &checkInfo) == -1)
+    {
+        if(rtld_flags & RTLD_CS_STRICT)
+        {
+            errno = EPERM;
+            return false;
+        }
+        
+        /* if apple says no TYLD can say yes =3 */
+        image->execution_environment.use_emulator = true;
+        goto out_success;
+    }
+    
+just_use_a_emulator_duh:
+    image->execution_environment.use_emulator = TYLDMachObjectCPUTypeNeedsEmulator(machO);
+    
+out_success:
+    return true;
 }

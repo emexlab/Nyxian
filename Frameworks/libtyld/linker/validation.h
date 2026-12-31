@@ -35,6 +35,4 @@
 
 #define CPU_TYPE_EMEX64         ((cpu_type_t)(25 | CPU_ARCH_ABI64))
 
-extern struct linkedit_data_command* findSignatureCommand(struct mach_header_64* header);
-
-bool TYLDMachObjectValidate(LCMachO *machO, kxld_image_info_t *image);
+bool TYLDMachObjectValidate(LCMachO *machO, int rtld_flags, kxld_image_info_t *image);
