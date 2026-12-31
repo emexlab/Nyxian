@@ -7,14 +7,73 @@
 
 #include <stdlib.h>
 #if defined(__APPLE__)
-#include <CoreFoundation/CFRunLoop.h>
 #include <pthread/qos.h>
 #endif /* __APPLE__ */
 #include "core.h"
 #include "opcode.h"
 #include "bitbolt.h"
-#include "ncall.h"
+#include "../call.h"
 #include "../mask.h"
+
+#define E64_INT_ARG_COUNT   8u
+#define E64_FP_ARG_COUNT    8u
+#define E64_STACK_BYTES     ((size_t)(EMEX64_PAGE_SIZE * 4))
+
+static inline bool e64_extend_int(const TYLDCallArgument *callArgument,
+                                  uint64_t *out)
+{
+    bool is_signed = (callArgument->valueFlags & kTYLDValueFlagSigned) != 0;
+    switch(callArgument->size)
+    {
+        case 1:
+        {
+            uint8_t  v = 0;
+            memcpy(&v,callArgument->value.bytes, 1);
+            *out = is_signed ? (uint64_t)(int64_t)(int8_t)v : v; return true;
+        }
+        case 2:
+        {
+            uint16_t v = 0;
+            memcpy(&v, callArgument->value.bytes, 2);
+            *out = is_signed ? (uint64_t)(int64_t)(int16_t)v : v;
+            return true;
+        }
+        case 4:
+        {
+            uint32_t v = 0;
+            memcpy(&v, callArgument->value.bytes, 4);
+            *out = is_signed ? (uint64_t)(int64_t)(int32_t)v : v;
+            return true;
+        }
+        case 8:
+        {
+            uint64_t v = 0;
+            memcpy(&v, callArgument->value.bytes, 8);
+            *out = v;
+            return true;
+        }
+        default:
+            return false;
+    }
+}
+
+static inline bool e64_untag_guest_ptr(uint64_t tagged,
+                                       uint64_t *out)
+{
+    uint64_t raw = tagged & kTYLDAddressPointerMask;
+    if(raw == 0)
+    {
+        *out = 0;
+        return true;
+    }
+    TYLDAddressArchFlavour arch = kTYLDAddressArchDecode(tagged);
+    if(arch == kTYLDAddressArchEmex64 || arch == 0)
+    {
+        *out = raw;
+        return true;
+    }
+    return false;
+}
 
 const emex64_opfunc_entry_t kE64OpfuncTable[] = {
     /* core operations */
@@ -32,8 +91,8 @@ const emex64_opfunc_entry_t kE64OpfuncTable[] = {
     [kE64OpcodeLDD] = { .func = e64ldd, .minargs = 2, .maxargs = 2 },
     [kE64OpcodeLDQ] = { .func = e64ldq, .minargs = 2, .maxargs = 2 },
     [kE64OpcodeSTB] = { .func = e64stb, .minargs = 2, .maxargs = 2 },
-    [kE64OpcodeSTW] = { .func = e64std, .minargs = 2, .maxargs = 2 },
-    [kE64OpcodeSTD] = { .func = e64stw, .minargs = 2, .maxargs = 2 },
+    [kE64OpcodeSTW] = { .func = e64stw, .minargs = 2, .maxargs = 2 },
+    [kE64OpcodeSTD] = { .func = e64std, .minargs = 2, .maxargs = 2 },
     [kE64OpcodeSTQ] = { .func = e64stq, .minargs = 2, .maxargs = 2 },
 
     /* arithmetic operations */
@@ -357,41 +416,8 @@ escape_from_la:
 
 static void e64core_native_dispatch(e64core_t core)
 {
-    e64_native_frame_t frame = {0};
-    frame.target = core->registers[kE64RegisterPC] & kTYLDAddressPointerMask;
-    for(unsigned int i = 0; i < 8; i++)
-    {
-        frame.x[i] = core->registers[kE64RegisterR0 + i];
-    }
-    uint64_t fp = core->registers[kE64RegisterFP];
-    uint64_t caller_fp = *(uint64_t *)(fp + 8);
-    uint64_t caller_sp = fp + 16;
-    if(!caller_fp || caller_fp < caller_sp)
-    {
-        abort();
-    }
-    size_t stack_bytes = caller_fp - caller_sp;
-    if(stack_bytes > EMEX64_PAGE_SIZE * 4)
-    {
-        abort();
-    }
-    size_t stack_size = (stack_bytes + 15) & ~(size_t)15;
-    void *stack_args = NULL;
-    if(stack_size)
-    {
-        stack_args = calloc(1, stack_size);
-        if (!stack_args)
-        {
-            abort();
-        }
-        memcpy(stack_args, (const void *)(uintptr_t)(caller_sp + 8), stack_bytes);
-    }
-    frame.stack_data = stack_args;
-    frame.stack_size = stack_size;
-    e64_native_call(&frame);
-    free(stack_args);
-    core->registers[kE64RegisterRR] = frame.x[0];
-    e64ret(core);
+    TYLDArbitaryFrame frame = { 0 };
+    /* to be continued */
 }
 
 static inline void __e64core_execute_instruction_at_pc(e64core_t core)
@@ -439,52 +465,219 @@ static void __e64_stack_destroy(uintptr_t stack_allocation_ptr)
 
 #include <stdio.h>
 
-uint64_t e64_fn_call(uintptr_t fn,
-                     uint64_t args[8])
+int tyld_ecall_emex64(uint64_t target,
+                      TYLDArbitaryFrame *frame)
 {
+    /*
+     * validating arbitary call frame before
+     * touching it.
+     */
+    if(!frame || (frame->argc > 0 && !frame->args))
+    {
+        return -1;
+    }
+    uint64_t raw_target = target & kTYLDAddressPointerMask;
+    if(raw_target == 0x0)
+    {
+        return -1;
+    }
+    
+    /*
+     * stage overflow stack args before creating
+     * the core.
+     */
+    uint64_t inline_stack[16];
+    uint64_t *stack_args = inline_stack;
+    size_t stack_cap = sizeof(inline_stack) / sizeof(inline_stack[0]);
+    size_t stack_count = 0;
+    
     /* creating core */
     e64core_t core = __e64core_create();
     if(core == NULL)
     {
-        return (uint64_t)(int)-1;
+        return -1;
     }
     
-    /* bootstrapping core */
+    /* bootstrapping stack */
     uintptr_t sp_alloc_ptr = 0x0;
-    core->registers[kE64RegisterSP] = __e64_stack_create(EMEX64_PAGE_SIZE * 4, &sp_alloc_ptr);
-    core->registers[kE64RegisterFP] = UINT64_MAX;   /* marker */
-    
-    if(sp_alloc_ptr == 0x0)
+    uintptr_t sp_top = __e64_stack_create(E64_STACK_BYTES, &sp_alloc_ptr);
+    if(sp_alloc_ptr == 0x0 || sp_top == 0x0)
     {
         free(core);
-        return 0x0;
+        return -1;
+    }
+    core->registers[kE64RegisterSP] = sp_top;
+    core->registers[kE64RegisterFP] = UINT64_MAX;
+    
+    /*
+     * bootstrapping arguments onto
+     * core.
+     */
+    size_t int_idx = 0;
+    size_t fp_idx = 0;
+    for(uint32_t i = 0; i < frame->argc; i++)
+    {
+        const TYLDCallArgument *callArgument = &frame->args[i];
+        uint64_t word = 0;
+        switch(callArgument->valueKind)
+        {
+            case kTYLDValueInteger:
+            {
+                if(!e64_extend_int(callArgument, &word))
+                {
+                    __e64_stack_destroy(sp_alloc_ptr);
+                    free(core);
+                    return -1;
+                }
+                goto place_int;
+            }
+            case kTYLDValuePointer:
+            {
+                uint64_t tagged = 0;
+                if(callArgument->size != 8)
+                {
+                    __e64_stack_destroy(sp_alloc_ptr);
+                    free(core);
+                    return -1;
+                }
+                memcpy(&tagged, callArgument->value.bytes, 8);
+                if(!e64_untag_guest_ptr(tagged, &word))
+                {
+                    __e64_stack_destroy(sp_alloc_ptr);
+                    free(core);
+                    return -1;
+                }
+                goto place_int;
+            }
+            case kTYLDValueFloat:
+            {
+                if(callArgument->size != 4 && callArgument->size != 8)
+                {
+                    __e64_stack_destroy(sp_alloc_ptr);
+                    free(core);
+                    return -1;
+                }
+                memcpy(&word, callArgument->value.bytes, callArgument->size);
+                if(fp_idx < E64_FP_ARG_COUNT)
+                {
+                    core->floating_point_registers[fp_idx++].u64 = word;
+                    break;
+                }
+                (void)fp_idx;
+                goto place_int;
+            }
+            default:
+                __e64_stack_destroy(sp_alloc_ptr);
+                free(core);
+                return -1;
+        }
+    place_int:
+            if(int_idx < E64_INT_ARG_COUNT)
+            {
+                core->registers[kE64RegisterR0 + int_idx++] = word;
+            }
+            else
+            {
+                if(stack_count == stack_cap)
+                {
+                    size_t new_cap = stack_cap * 2;
+                    uint64_t *p = (stack_args == inline_stack) ? malloc(new_cap * sizeof(uint64_t)) : realloc(stack_args, new_cap * sizeof(uint64_t));
+                    if(!p)
+                    {
+                        __e64_stack_destroy(sp_alloc_ptr);
+                        free(core);
+                        return -1;
+                    }
+                    if(stack_args == inline_stack)
+                    {
+                        memcpy(p, inline_stack, stack_count * sizeof(uint64_t));
+                    }
+                    stack_args = p;
+                    stack_cap = new_cap;
+                }
+                stack_args[stack_count++] = word;
+            }
     }
     
-#if defined(__APPLE__)
-    /* for safety */
-    pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
-#endif /* __APPLE__ */
+    if((stack_count + 2) * sizeof(uint64_t) >= E64_STACK_BYTES)
+    {
+        __e64_stack_destroy(sp_alloc_ptr);
+        free(core);
+        return -1;
+    }
+    
+    /*
+     * bootstrapping arguments that overflow
+     * directly onto stack memory.
+     */
+    for(size_t i = stack_count; i > 0; i--)
+    {
+        __e64push(core, stack_args[i - 1]);
+    }
     
     /* emulated call to the function */
-    __e64push(core, core->registers[kE64RegisterPC] + (uint64_t)core->op.instruction_size);
+    __e64push(core, 0x0);
     __e64push(core, core->registers[kE64RegisterFP]);
     core->registers[kE64RegisterFP] = core->registers[kE64RegisterSP];
     core->op.instruction_size = 0;
-    core->registers[kE64RegisterPC] = fn;
+    core->registers[kE64RegisterPC] = raw_target;
+    
+#if defined(__APPLE__)
+    qos_class_t prev_qos = QOS_CLASS_UNSPECIFIED;
+    int prev_rel_prio = 0;
+    bool restore_qos = (pthread_get_qos_class_np(pthread_self(), &prev_qos, &prev_rel_prio) == 0);
+    pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
+#endif /* defined(__APPLE__) */
     
     /* executing function */
     while(core->registers[kE64RegisterFP] != UINT64_MAX)
     {
         __e64core_execute_instruction_at_pc(core);
     }
-
+    
+#if defined(__APPLE__)
+    if(restore_qos)
+    {
+        pthread_set_qos_class_self_np(prev_qos, prev_rel_prio);
+    }
+#endif /* defined(__APPLE__) */
+    
+    /* writing back the return value */
+    TYLDReturnArgument *returnArgument = &frame->ret;
     uint64_t ret = core->registers[kE64RegisterRR];
+    switch(returnArgument->kind)
+    {
+        case kTYLDValueVoid:
+            break;
+        case kTYLDValueInteger:
+        case kTYLDValuePointer:
+            if(returnArgument->size > 8)
+            {
+                __e64_stack_destroy(sp_alloc_ptr);
+                free(core);
+                return -1;
+            }
+            memset(returnArgument->value.bytes, 0, 16);
+            memcpy(returnArgument->value.bytes, &ret, returnArgument->size);
+            break;
+        case kTYLDValueFloat:
+            if(returnArgument->size != 4 && returnArgument->size != 8)
+            {
+                __e64_stack_destroy(sp_alloc_ptr);
+                free(core);
+                return -1;
+            }
+            memset(returnArgument->value.bytes, 0, 16);
+            memcpy(returnArgument->value.bytes, &core->floating_point_registers[0].u64, returnArgument->size);
+            break;
+        default:
+            __e64_stack_destroy(sp_alloc_ptr);
+            free(core);
+            return -1;
+    }
     
-    /* unstrapping core */
+    /* unstrapping emulation environment */
     __e64_stack_destroy(sp_alloc_ptr);
-    
-    /* destroy core */
     free(core);
-    
-    return (int)ret;
+    return 0;
 }

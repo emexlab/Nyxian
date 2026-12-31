@@ -25,52 +25,56 @@
 #include "validation.h"
 #include "kextthread.h"
 #include "../engine/emex64/core.h"
+#include "../engine/call.h"
 
-int KXCallNative(uintptr_t fn,
-                 char **argv,
-                 int argc)
+int KXCallEntry(cpu_type_t type,
+               uintptr_t fn,
+               char **argv,
+               int argc)
 {
-    int (*func)(char **argv, int argc) = (void*)fn;
-    return func(argv, argc);
-}
-
-int KXCallARM64(uintptr_t fn,
-                char **argv,
-                int argc)
-{
-    #if __arm64__
-    return KXCallNative(fn, argv, argc);
-    #else
-    /* no emulator */
-    return -1;
-    #endif /* __arm64__ */
-}
-
-int KXCallEMEX64(uintptr_t fn,
-                 char **argv,
-                 int argc)
-{
-    #if __emex64__
-    return KXCallNative(fn, argv, argc);
-    #else
-    return (int)e64_fn_call(fn, (uint64_t[8]){ fn, (uint64_t)argv, (uint64_t)argc });
-    #endif /* __emex64__ */
-}
-
-int KXCall(cpu_type_t type,
-           uintptr_t fn,
-           char **argv,
-           int argc)
-{
+    /* prepare arbitary frame */
+    TYLDArbitaryFrame frame = { 0 };
+    
+    /*
+     * encoding the target architecture
+     * into the call address.
+     */
     switch(type)
     {
         case CPU_TYPE_ARM64:
-            return KXCallARM64(fn, argv, argc);
+            frame.target = fn | kTYLDAddressArchEncode(kTYLDAddressArchARM64);
+            break;
         case CPU_TYPE_EMEX64:
-            return KXCallEMEX64(fn, argv, argc);
+            frame.target = fn | kTYLDAddressArchEncode(kTYLDAddressArchEmex64);
+            break;
         default:
-            return -1;
+            /* unsupported CPU type */
+            __builtin_trap();
     }
+    
+    frame.args = (TYLDCallArgument[2]){
+        {   /* argc */
+            .valueKind = kTYLDValueInteger,
+            .valueFlags = kTYLDValueFlagSigned,
+            .align = 0,
+            .size = (uint32_t)sizeof(int),
+            .value.i64 = (int64_t)argc,
+        },
+        {   /* argv */
+            .valueKind = kTYLDValuePointer,
+            .align = 0,
+            .size = sizeof(void*),
+            .value.ptr = argv,
+        },
+    };
+    frame.argc = 2;
+    
+    if(tyld_call(&frame) != 0)
+    {
+        return -1;
+    }
+    
+    return (int)frame.ret.value.i64;
 }
 
 bool KXMachOExecutionKickstart(kxld_image_info_t *image_info)
@@ -91,7 +95,7 @@ bool KXMachOExecutionKickstart(kxld_image_info_t *image_info)
         /* now lets initialize the kext it self */
         if(image_info->mod->init)
         {
-            kern_return_t kr = KXCall(image_info->header->cputype, (uintptr_t)image_info->mod->init, NULL, 0);
+            kern_return_t kr = KXCallEntry(image_info->header->cputype, (uintptr_t)image_info->mod->init, NULL, 0);
             if(kr != KERN_SUCCESS)
             {
                 return false;
@@ -156,7 +160,7 @@ bool KXMachOExecutionKickstart(kxld_image_info_t *image_info)
                 return false;
             }
             
-            return KXCall(image_info->header->cputype, fn, NULL, 0);
+            return KXCallEntry(image_info->header->cputype, fn, NULL, 0);
         }
     }
     

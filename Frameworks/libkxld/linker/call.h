@@ -25,14 +25,7 @@
 #include <stdbool.h>
 #include "image.h"
 
-/* native caller */
-int KXCallNative(uintptr_t fn, char **argv, int argc);
-
-/* architecture specific caller */
-int KXCallARM64(uintptr_t fn, char **argv, int argc);
-int KXCallEMEX64(uintptr_t fn, char **argv, int argc);
-
 /* everything caller */
-int KXCall(cpu_type_t type, uintptr_t fn, char **argv, int argc);
+int KXCallEntry(cpu_type_t type, uintptr_t fn, char **argv, int argc);
 
 bool KXMachOExecutionKickstart(kxld_image_info_t *image_info);

@@ -774,8 +774,9 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				libkxld/engine/emex64/core.c,
-				libkxld/engine/emex64/ncall.S,
 				libkxld/engine/emex64/opcode.c,
+				libkxld/engine/ncall.S,
+				libkxld/engine/tyld_dispatch.c,
 				libkxld/kxfcn.c,
 				libkxld/linker/call.c,
 				libkxld/linker/export.c,

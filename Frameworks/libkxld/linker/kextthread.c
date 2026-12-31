@@ -30,7 +30,7 @@ LIBKERN_DEFINE_PATCHABLE(void *, ksurface_kext_thread, (void *ii))
 {
     /* invoking kextension start */
     kxld_image_info_t *image_info = (kxld_image_info_t*)ii;
-    KXCall(image_info->header->cputype, (uintptr_t)image_info->mod->start, NULL, 0);
+    KXCallEntry(image_info->header->cputype, (uintptr_t)image_info->mod->start, NULL, 0);
     image_info->isStarted = false;  /* because it stopped */
     if(!(image_info->mod->flags & KMOD_FLAG_PERSISTENT))
     {
