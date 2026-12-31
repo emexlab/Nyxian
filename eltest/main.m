@@ -19,13 +19,15 @@
  * along with EmexLoader. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include <stdio.h>
 #import <Foundation/Foundation.h>
-#import <Frameworks/libemex64aarch64blender/linker/dlopen.h>
+#import <Frameworks/libkxld/linker/kxopen.h>
 
-int main(int argc, const char * argv[]) {
-    if(e64_dlopen("/Users/catelyn/Documents/GitHub/meow/emexOS/test/test.so", RTLD_BOOTSTRAP) == NULL)
+int main(int argc, const char * argv[])
+{
+    kxld_image_info_t *meow;
+    if(kxopen("/Users/catelyn/Documents/GitHub/meow/emexOS/test/test", KXLD_DEFAULT, &meow) != KERN_SUCCESS)
     {
-        fprintf(stderr, "%s\n", e64_dlerror());
         return EXIT_FAILURE;
     }
     return EXIT_SUCCESS;

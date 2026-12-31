@@ -221,7 +221,7 @@ LIBKERN_DEFINE_PATCHABLE(kern_return_t, kxopen_with_fd, (int fd,
     }
     
 #if KSURFACE_KEXT_ALLOW_CONSTRUCTORS
-    if(!kxld_vtable->KXRunInitializers(image_info))
+    if(!KXRunInitializers(image_info))
     {
         goto out_failure_destroy;
     }
