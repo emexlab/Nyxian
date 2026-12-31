@@ -221,8 +221,9 @@ LIBKERN_DEFINE_PATCHABLE(void *, KXResolve, (const char *name,
                 os_unfair_lock_unlock(&g_kext_symbol_lock);
                 return NULL;
             }
+            void *addr = symbol->addr;
             os_unfair_lock_unlock(&g_kext_symbol_lock);
-            return symbol->addr;
+            return addr;
         }
         case CPU_TYPE_EMEX64:
         {
@@ -234,13 +235,17 @@ LIBKERN_DEFINE_PATCHABLE(void *, KXResolve, (const char *name,
              * emulation engine directly inside of
              * libkxld.
              */
+            void *addr = NULL;
             if(symbol->type == CPU_TYPE_ARM64)
             {
-                os_unfair_lock_unlock(&g_kext_symbol_lock);
-                return (void*)((uintptr_t)symbol->addr | (uintptr_t)kTYLDAddressArchEncode(kTYLDAddressArchARM64));
+                addr = (void*)((uintptr_t)symbol->addr | (uintptr_t)kTYLDAddressArchEncode(kTYLDAddressArchARM64));
+            }
+            else
+            {
+                addr = symbol->addr;
             }
             os_unfair_lock_unlock(&g_kext_symbol_lock);
-            return symbol->addr;
+            return addr;
         }
         default:
             return NULL;
