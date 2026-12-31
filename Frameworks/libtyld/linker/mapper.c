@@ -130,6 +130,16 @@ LIBKERN_DEFINE_PATCHABLE(void *, TYLDMapperMMAP, (void *address,
     }
     
     /*
+     * don't allow JIT mappings(writable and executable
+     * at the same time to ever exist even by accident
+     * nobody shall create them here).
+     */
+    if((prot & (PROT_WRITE | PROT_EXEC)) == (PROT_WRITE | PROT_EXEC))
+    {
+        return MAP_FAILED;
+    }
+    
+    /*
      * don't allow a unaligned allocation ever
      * to happen.
      */
@@ -144,6 +154,17 @@ LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMPotect, (void *address,
                                                   size_t length,
                                                   int prot))
 {
+    /*
+     * don't allow JIT mappings(writable and executable
+     * at the same time to ever exist even by accident
+     * nobody shall create them here).
+     */
+    if((prot & (PROT_WRITE | PROT_EXEC)) == (PROT_WRITE | PROT_EXEC))
+    {
+        errno = EPERM;
+        return -1;
+    }
+    
     /*
      * this is mostly just a wrapper for people
      * who love to patch lol.
