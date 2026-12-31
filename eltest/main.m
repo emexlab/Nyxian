@@ -22,9 +22,23 @@
 #include <stdio.h>
 #import <Foundation/Foundation.h>
 #import <Frameworks/libtyld/tyld.h>
+#import <Frameworks/Broadpatch/Broadpatch.h>
+
+LIBKERN_PATCH(void *, TYLDMapperMMAP, (void *address,
+                                       size_t length,
+                                       int prot,
+                                       int flags,
+                                       int fd,
+                                       off_t offset),
+{
+    printf("mmap: (address = %p, length = %zu, prot = %d, flags = %d, fd = %d, offset = %lld)\n", address, length, prot, flags, fd, offset);
+    return LIBKERN_ORIG(TYLDMapperMMAP)(address, length, prot, flags, fd, offset);
+});
 
 int main(int argc, const char * argv[])
 {
+    LIBKERN_INSTALL_PATCH(TYLDMapperMMAP);
+    
     void *handle = tyopen("/Users/catelyn/Documents/GitHub/meow/emexOS/test/test", RTLD_LAZY | RTLD_MAP_PRIVATE);
     if(handle == NULL)
     {
