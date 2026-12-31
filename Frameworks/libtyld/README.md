@@ -7,6 +7,7 @@ Currently arm64 and emex64 are supported, but only emex64 has a userspace emulat
 #### Linker
 - [ ] Complete the revamp(meaning to drop that stupid `KX` prefixes).
 - [x] Add argv and argc passing by using a constructor in init.
+- [ ] Dyagnostics (and `tyerror`).
 - [ ] Add proper Handles support.
 - [ ] `rpath` and `loader_path` support.
 - [ ] Finding dependencies based on `rpath` and `loader_path`.
