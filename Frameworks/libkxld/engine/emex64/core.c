@@ -14,6 +14,7 @@
 #include "opcode.h"
 #include "bitbolt.h"
 #include "ncall.h"
+#include "../mask.h"
 
 const emex64_opfunc_entry_t kE64OpfuncTable[] = {
     /* core operations */
@@ -357,7 +358,7 @@ escape_from_la:
 static void e64core_native_dispatch(e64core_t core)
 {
     e64_native_frame_t frame = {0};
-    frame.target = core->registers[kE64RegisterPC] & E64_ADDRESS_MASK;
+    frame.target = core->registers[kE64RegisterPC] & kTYLDAddressPointerMask;
     for(unsigned int i = 0; i < 8; i++)
     {
         frame.x[i] = core->registers[kE64RegisterR0 + i];
@@ -396,7 +397,7 @@ static void e64core_native_dispatch(e64core_t core)
 static inline void __e64core_execute_instruction_at_pc(e64core_t core)
 {
     uint64_t pc = core->registers[kE64RegisterPC];
-    if((pc & E64_NATIVE_MASK) == E64_NATIVE_ARM64)
+    if(kTYLDAddressArchDecode(pc) == kTYLDAddressArchNative)
     {
         e64core_native_dispatch(core);
         return;
@@ -451,7 +452,7 @@ uint64_t e64_fn_call(uintptr_t fn,
     /* bootstrapping core */
     uintptr_t sp_alloc_ptr = 0x0;
     core->registers[kE64RegisterSP] = __e64_stack_create(EMEX64_PAGE_SIZE * 4, &sp_alloc_ptr);
-    core->registers[kE64RegisterFP] = E64_NATIVE_ARM64; /* marker */
+    core->registers[kE64RegisterFP] = UINT64_MAX;   /* marker */
     
     if(sp_alloc_ptr == 0x0)
     {
@@ -472,7 +473,7 @@ uint64_t e64_fn_call(uintptr_t fn,
     core->registers[kE64RegisterPC] = fn;
     
     /* executing function */
-    while(core->registers[kE64RegisterFP] != E64_NATIVE_ARM64)
+    while(core->registers[kE64RegisterFP] != UINT64_MAX)
     {
         __e64core_execute_instruction_at_pc(core);
     }

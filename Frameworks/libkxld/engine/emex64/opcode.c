@@ -31,6 +31,7 @@
 #include <dlfcn.h>
 #include "opcode.h"
 #include "core.h"
+#include "../mask.h"
 
 #define DEFINE_EMEX64_ARITHMETIC_OP(act)                                                                                                    \
     *(core->op.param[0]) = *(core->op.param[core->op.param_count - 2]) act *(core->op.param[core->op.param_count - 1]);                     \
@@ -225,7 +226,7 @@ static inline uint64_t __e64_load_unsigned(uintptr_t addr,
      * from the address we need to strip
      * away aarch64 tag's.
      */
-    addr &= E64_ADDRESS_MASK;
+    addr &= kTYLDAddressPointerMask;
     
     /* the load it self */
     uint64_t value;
@@ -261,7 +262,7 @@ static inline void __e64_store_unsigned(uintptr_t addr,
      * from the address we need to strip
      * away aarch64 tag's.
      */
-    addr &= E64_ADDRESS_MASK;
+    addr &= kTYLDAddressPointerMask;
     
     /* the store it self */
     memcpy((void*)addr, (void*)&value, n);

@@ -29,10 +29,6 @@
 #define EMEX64_MAX_ARGS             16
 #define EMEX64_MAX_ILEN             (1 + EMEX64_MAX_ARGS * 9)
 
-#define E64_NATIVE_MASK             UINT64_C(0xFFFF000000000000)
-#define E64_NATIVE_ARM64            UINT64_C(0xAA64000000000000)
-#define E64_ADDRESS_MASK            UINT64_C(0x0000FFFFFFFFFFFF)
-
 typedef union {
     uint64_t u64;
     uint32_t u32;

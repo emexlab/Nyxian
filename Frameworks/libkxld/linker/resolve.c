@@ -25,7 +25,7 @@
 #include "radix.h"
 #include "validation.h"
 #include <Frameworks/Broadpatch/Broadpatch.h>
-#include "../engine/emex64/core.h"
+#include "../engine/mask.h"
 #include <sys/sysctl.h>
 #include <dlfcn.h>
 #include <os/lock.h>
@@ -237,7 +237,7 @@ LIBKERN_DEFINE_PATCHABLE(void *, KXResolve, (const char *name,
             if(symbol->type == CPU_TYPE_ARM64)
             {
                 os_unfair_lock_unlock(&g_kext_symbol_lock);
-                return (void*)((uintptr_t)symbol->addr | (uintptr_t)E64_NATIVE_ARM64);
+                return (void*)((uintptr_t)symbol->addr | (uintptr_t)kTYLDAddressArchEncode(kTYLDAddressArchARM64));
             }
             os_unfair_lock_unlock(&g_kext_symbol_lock);
             return symbol->addr;
