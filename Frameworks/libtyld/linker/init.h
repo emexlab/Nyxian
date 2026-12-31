@@ -25,7 +25,6 @@
 #include <stdbool.h>
 #include "image.h"
 
-/* everything caller */
-int KXCallEntry(cpu_type_t type, uintptr_t fn, char **argv, int argc);
+int TYLDCallEntry(cpu_type_t type, uintptr_t fn);
 
-bool KXMachOExecutionKickstart(kxld_image_info_t *image_info);
+bool TYLDMachOExecutionKickstart(kxld_image_info_t *image_info);

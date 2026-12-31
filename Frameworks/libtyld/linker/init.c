@@ -21,16 +21,18 @@
  */
 
 #include <assert.h>
-#include "call.h"
+#include <Frameworks/Broadpatch/Broadpatch.h>
+#include "init.h"
 #include "validation.h"
 #include "kextthread.h"
 #include "../engine/emex64/core.h"
 #include "../engine/call.h"
 
-int KXCallEntry(cpu_type_t type,
-               uintptr_t fn,
-               char **argv,
-               int argc)
+static int __argc = 0;
+static char **__argv = NULL;
+
+int TYLDCallEntry(cpu_type_t type,
+                  uintptr_t fn)
 {
     /* prepare arbitary frame */
     TYLDArbitaryFrame frame = { 0 };
@@ -58,13 +60,13 @@ int KXCallEntry(cpu_type_t type,
             .valueFlags = kTYLDValueFlagSigned,
             .align = 0,
             .size = (uint32_t)sizeof(int),
-            .value.i64 = (int64_t)argc,
+            .value.i64 = (int64_t)__argc,
         },
         {   /* argv */
             .valueKind = kTYLDValuePointer,
             .align = 0,
             .size = sizeof(void*),
-            .value.ptr = argv,
+            .value.ptr = __argv,
         },
     };
     frame.argc = 2;
@@ -77,7 +79,7 @@ int KXCallEntry(cpu_type_t type,
     return (int)frame.ret.value.i64;
 }
 
-bool KXMachOExecutionKickstart(kxld_image_info_t *image_info)
+LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachOExecutionKickstart, (kxld_image_info_t *image_info))
 {
     if(image_info == NULL)
     {
@@ -95,7 +97,7 @@ bool KXMachOExecutionKickstart(kxld_image_info_t *image_info)
         /* now lets initialize the kext it self */
         if(image_info->kernel_extension.mod->init)
         {
-            kern_return_t kr = KXCallEntry(image_info->object.header->cputype, (uintptr_t)image_info->kernel_extension.mod->init, NULL, 0);
+            kern_return_t kr = TYLDCallEntry(image_info->object.header->cputype, (uintptr_t)image_info->kernel_extension.mod->init);
             if(kr != KERN_SUCCESS)
             {
                 return false;
@@ -160,9 +162,17 @@ bool KXMachOExecutionKickstart(kxld_image_info_t *image_info)
                 return false;
             }
             
-            return KXCallEntry(image_info->object.header->cputype, fn, NULL, 0);
+            return TYLDCallEntry(image_info->object.header->cputype, fn);
         }
     }
     
     return true;
+}
+
+__attribute__((constructor))
+static void __tyld_init_bootstrap(int argc, char **argv)
+{
+    /* lets hope we do not need to copy those */
+    __argc = argc;
+    __argv = argv;
 }

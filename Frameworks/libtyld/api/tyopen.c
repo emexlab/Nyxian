@@ -36,7 +36,7 @@
 #include "../linker/fixup.h"
 #include "../linker/export.h"
 #include "../linker/objc.h"
-#include "../linker/call.h"
+#include "../linker/init.h"
 
 static os_unfair_lock g_tyld_lock = OS_UNFAIR_LOCK_INIT;
 
@@ -259,7 +259,7 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen_with_fd, (int fd,
      * also if it is a kext bundle
      * bootstrap the kext.
      */
-    if(!KXMachOExecutionKickstart(image_info))
+    if(!TYLDMachOExecutionKickstart(image_info))
     {
         kobject_release(image_info);
         os_unfair_lock_unlock(&g_tyld_lock);

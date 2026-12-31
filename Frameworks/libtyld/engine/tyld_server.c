@@ -242,7 +242,7 @@ static void *__tyld_server_loop(void *ctx)
 }
 
 __attribute__((constructor))
-void __tyld_server_constructor(void)
+static void __tyld_server_constructor(void)
 {
     /*
      * the problem trying to solve is the problem
