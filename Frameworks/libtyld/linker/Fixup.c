@@ -20,7 +20,7 @@
  * See LICENSE for the full license terms.
  */
 
-#include "fixup.h"
+#include "Fixup.h"
 #include "resolve.h"
 #include <Frameworks/Broadpatch/Broadpatch.h>
 #include <mach-o/fixup-chains.h>

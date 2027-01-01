@@ -20,7 +20,7 @@
  * See LICENSE for the full license terms.
  */
 
-#include "objc.h"
+#include "ObjC.h"
 #include <Frameworks/Broadpatch/Broadpatch.h>
 #include <dlfcn.h>
 

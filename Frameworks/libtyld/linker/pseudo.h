@@ -22,6 +22,6 @@
 
 #pragma once
 
-#include "image.h"
+#include "Image.h"
 
 kern_return_t TYLDOpenPseudo(const char *identifier, uint32_t version, uint64_t flag, kxld_image_info_t **out_image_info);

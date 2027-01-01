@@ -167,7 +167,6 @@ static void *__tyld_server_loop(void *ctx)
         mach_msg_return_t mr = mach_msg(&(request.v.Head), MACH_RCV_MSG | MACH_RCV_TIMEOUT, 0, sizeof(request), __tyld_server_exception_port, 1000, MACH_PORT_NULL);
         if(mr != MACH_MSG_SUCCESS)
         {
-            fprintf(stderr, "libtyld: failed to receive exception message: %s\n", mach_error_string(mr));
             continue;   /* TODO: stop when the reason is a broken port or sum */
         }
         

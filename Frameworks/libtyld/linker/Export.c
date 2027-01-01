@@ -20,7 +20,7 @@
  * See LICENSE for the full license terms.
  */
 
-#include "export.h"
+#include "Export.h"
 #include "resolve.h"
 #include <Frameworks/Broadpatch/Broadpatch.h>
 

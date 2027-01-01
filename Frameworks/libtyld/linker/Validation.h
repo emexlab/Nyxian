@@ -20,21 +20,19 @@
  * See LICENSE for the full license terms.
  */
 
-#include <pthread.h>
-#include <Frameworks/Broadpatch/Broadpatch.h>
-#include "kextthread.h"
-#include "image.h"
-#include "init.h"
+#pragma once
 
-LIBKERN_DEFINE_PATCHABLE(void *, TYLDKextThread, (void *ii))
-{
-    /* invoking kextension start */
-    kxld_image_info_t *image_info = (kxld_image_info_t*)ii;
-    TYLDCallEntry(image_info->object.header->cputype, (uintptr_t)image_info->kernel_extension.mod->start);
-    image_info->kernel_extension.is_started = false;  /* because it stopped */
-    if(!(image_info->kernel_extension.mod->flags & KMOD_FLAG_PERSISTENT))
-    {
-        kobject_release(image_info);
-    }
-    return NULL;
-}
+#include "Image.h"
+#include "File.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <sys/param.h>
+#include <mach-o/loader.h>
+#include <mach-o/ldsyms.h>
+
+#define CPU_TYPE_EMEX64         ((cpu_type_t)(25 | CPU_ARCH_ABI64))
+
+bool TYLDMachObjectValidate(TYLDFile *file, int rtld_flags, kxld_image_info_t *image);

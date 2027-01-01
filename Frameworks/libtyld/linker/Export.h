@@ -22,7 +22,14 @@
 
 #pragma once
 
-#include "image.h"
-#include <stdbool.h>
+#include "Image.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <sys/param.h>
+#include <mach-o/loader.h>
+#include <mach-o/ldsyms.h>
 
-bool TYLDApplyFixups(kxld_image_info_t *image_info);
+bool TYLDRegisterKextExports(kxld_image_info_t *image_info);

@@ -20,7 +20,7 @@
  * See LICENSE for the full license terms.
  */
 
-#include "kmod.h"
+#include "KMod.h"
 #include <stdbool.h>
 #include <Frameworks/Broadpatch/Broadpatch.h>
 

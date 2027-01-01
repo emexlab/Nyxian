@@ -20,7 +20,7 @@
  * See LICENSE for the full license terms.
  */
 
-#include "image.h"
+#include "Image.h"
 #include "resolve.h"
 #include <os/lock.h>
 

@@ -22,7 +22,7 @@
 
 #include <errno.h>
 #include <Frameworks/Broadpatch/Broadpatch.h>
-#include "mapper.h"
+#include "Mapper.h"
 #include "../api/tyopen.h"
 #include <sys/stat.h>
 
@@ -111,10 +111,10 @@ LIBKERN_DEFINE_PATCHABLE(void *, TYLDMapperMMAP, (void *address,
                                                   size_t length,
                                                   int prot,
                                                   int flags,
-                                                  int fd,
+                                                  TYLDFile *file,
                                                   off_t offset))
 {
-    if(fd >= 0)
+    if(file != NULL)
     {
         /*
          * don't allow none file fd's since
@@ -122,7 +122,7 @@ LIBKERN_DEFINE_PATCHABLE(void *, TYLDMapperMMAP, (void *address,
          * else fishy to be mapped as a mach object.
          */
         struct stat st;
-        if(fstat(fd, &st) != 0 ||
+        if(fstat(file->fileDescriptor, &st) != 0 ||
            !S_ISREG(st.st_mode))
         {
             return MAP_FAILED;
@@ -147,7 +147,7 @@ LIBKERN_DEFINE_PATCHABLE(void *, TYLDMapperMMAP, (void *address,
     {
         return MAP_FAILED;
     }
-    return mmap(address, length, prot, flags, fd, offset);
+    return mmap(address, length, prot, flags, file ? file->fileDescriptor : -1, offset);
 }
 
 LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMPotect, (void *address,
@@ -203,7 +203,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (TYLDFile *file,
              */
             if((sc->vmaddr & ((uint64_t)vm_page_size - 1)) != 0)
             {
-                return -1;
+                return false;
             }
             
             vmStart = MIN(vmStart, sc->vmaddr);
@@ -216,11 +216,16 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (TYLDFile *file,
     image->object.length = vmEnd - vmStart;
     if(file->header->flags & MH_PIE || file->header->filetype == MH_DYLIB)
     {
-        image->object.base = TYLDMapperMMAP(NULL, image->object.length, TYLDMapperMMAPProtectionGetInitial(), TYLDMapperMMAPFlagsGetInitial(), -1, 0);
+        image->object.base = TYLDMapperMMAP(NULL, image->object.length, TYLDMapperMMAPProtectionGetInitial(), TYLDMapperMMAPFlagsGetInitial(), NULL, 0);
     }
     else
     {
-        image->object.base = TYLDMapperMMAP(NULL, image->object.length, TYLDMapperMMAPProtectionGetInitial(), TYLDMapperMMAPFlagsGetInitial(), -1, 0);
+        /*
+         * non MH_PIE means we allocate the mach object
+         * at virtual address space start defined by
+         * the mach object.
+         */
+        image->object.base = TYLDMapperMMAP((void*)vmStart, image->object.length, TYLDMapperMMAPProtectionGetInitial(), TYLDMapperMMAPFlagsGetInitial(), NULL, 0);
     }
     if(image->object.base == MAP_FAILED)
     {
@@ -265,7 +270,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (TYLDFile *file,
                  * executable, even if the executable is not entirely mapped.
                  * which is crazy.
                  */
-                void *r = TYLDMapperMMAP(addr, sc->filesize, prot, flags, file->fileDescriptor, fileOff);
+                void *r = TYLDMapperMMAP(addr, sc->filesize, prot, flags, file, fileOff);
                 if(r == MAP_FAILED)
                 {
                     return false;
@@ -284,7 +289,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (TYLDFile *file,
                 
                 if(bssEnd > bssStart)
                 {
-                    void *r = TYLDMapperMMAP((void *)bssStart, bssEnd - bssStart, prot, MAP_PRIVATE | MAP_FIXED | MAP_ANON, -1, 0);
+                    void *r = TYLDMapperMMAP((void *)bssStart, bssEnd - bssStart, prot, MAP_PRIVATE | MAP_FIXED | MAP_ANON, file, 0);
                     if(r == MAP_FAILED)
                     {
                         return false;

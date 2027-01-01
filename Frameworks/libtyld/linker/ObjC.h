@@ -23,7 +23,7 @@
 #pragma once
 
 #include "File.h"
-#include "image.h"
+#include "Image.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -33,14 +33,4 @@
 #include <mach-o/loader.h>
 #include <mach-o/ldsyms.h>
 
-extern int TYLDMapperMMAPProtectionGetInitial(void);
-extern int TYLDMapperMMAPFlagsGetInitial(void);
-
-extern int TYLDMapperMMAPProtectionFromVMProtection(vm_prot_t vm_prot);
-extern int TYLDMapperMMAPFlagsGetForProtection(int prot, int rtld_flags);
-
-extern void *TYLDMapperMMAP(void *address, size_t length, int prot, int flags, int fd, off_t offset);
-extern int TYLDMapperMPotect(void *address, size_t length, int prot);
-
-extern bool TYLDMapperMachObjectMap(TYLDFile *file, int rtld_flags, kxld_image_info_t *image);
-extern bool TYLDMapperMachObjectResealDataConst(kxld_image_info_t *image);
+bool TYLDRegisterObjCImage(kxld_image_info_t *image_info);

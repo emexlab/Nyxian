@@ -23,7 +23,7 @@
 #pragma once
 
 #include "File.h"
-#include "image.h"
+#include "Image.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>

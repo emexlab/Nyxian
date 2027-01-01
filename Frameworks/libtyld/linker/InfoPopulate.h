@@ -23,6 +23,6 @@
 #pragma once
 
 #include "File.h"
-#include "image.h"
+#include "Image.h"
 
 bool TYLDInfoPopulate(TYLDFile *file, kxld_image_info_t *image_info);

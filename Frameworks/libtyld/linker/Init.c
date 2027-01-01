@@ -22,9 +22,9 @@
 
 #include <assert.h>
 #include <Frameworks/Broadpatch/Broadpatch.h>
-#include "init.h"
+#include "Init.h"
 #include "validation.h"
-#include "kextthread.h"
+#include "KextThread.h"
 #include "../engine/emex64/core.h"
 #include "../engine/call.h"
 

@@ -28,15 +28,15 @@
 #include <Frameworks/Broadpatch/Broadpatch.h>
 #include "tyopen.h"
 #include "../linker/File.h"
-#include "../linker/validation.h"
-#include "../linker/image.h"
-#include "../linker/mapper.h"
-#include "../linker/kmod.h"
+#include "../linker/Validation.h"
+#include "../linker/Image.h"
+#include "../linker/Mapper.h"
+#include "../linker/KMod.h"
 #include "../linker/resolve.h"
-#include "../linker/fixup.h"
-#include "../linker/export.h"
-#include "../linker/objc.h"
-#include "../linker/init.h"
+#include "../linker/Fixup.h"
+#include "../linker/Export.h"
+#include "../linker/ObjC.h"
+#include "../linker/Init.h"
 #include "../linker/InfoPopulate.h"
 
 static os_unfair_lock g_tyld_lock = OS_UNFAIR_LOCK_INIT;

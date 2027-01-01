@@ -20,11 +20,21 @@
  * See LICENSE for the full license terms.
  */
 
-#pragma once
+#include <pthread.h>
+#include <Frameworks/Broadpatch/Broadpatch.h>
+#include "KextThread.h"
+#include "Image.h"
+#include "Init.h"
 
-#include <stdbool.h>
-#include "image.h"
-
-int TYLDCallEntry(cpu_type_t type, uintptr_t fn);
-
-bool TYLDMachOExecutionKickstart(kxld_image_info_t *image_info);
+LIBKERN_DEFINE_PATCHABLE(void *, TYLDKextThread, (void *ii))
+{
+    /* invoking kextension start */
+    kxld_image_info_t *image_info = (kxld_image_info_t*)ii;
+    TYLDCallEntry(image_info->object.header->cputype, (uintptr_t)image_info->kernel_extension.mod->start);
+    image_info->kernel_extension.is_started = false;  /* because it stopped */
+    if(!(image_info->kernel_extension.mod->flags & KMOD_FLAG_PERSISTENT))
+    {
+        kobject_release(image_info);
+    }
+    return NULL;
+}

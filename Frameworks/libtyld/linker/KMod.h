@@ -22,8 +22,7 @@
 
 #pragma once
 
-#include "image.h"
-#include "File.h"
+#include "Image.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -33,6 +32,4 @@
 #include <mach-o/loader.h>
 #include <mach-o/ldsyms.h>
 
-#define CPU_TYPE_EMEX64         ((cpu_type_t)(25 | CPU_ARCH_ABI64))
-
-bool TYLDMachObjectValidate(TYLDFile *file, int rtld_flags, kxld_image_info_t *image);
+bool TYLDLocateKmod(kxld_image_info_t *image_info);

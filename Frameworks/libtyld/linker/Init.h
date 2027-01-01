@@ -22,14 +22,9 @@
 
 #pragma once
 
-#include "image.h"
-#include <stdio.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <fcntl.h>
-#include <sys/mman.h>
-#include <sys/param.h>
-#include <mach-o/loader.h>
-#include <mach-o/ldsyms.h>
+#include <stdbool.h>
+#include "Image.h"
 
-bool TYLDLocateKmod(kxld_image_info_t *image_info);
+int TYLDCallEntry(cpu_type_t type, uintptr_t fn);
+
+bool TYLDMachOExecutionKickstart(kxld_image_info_t *image_info);
