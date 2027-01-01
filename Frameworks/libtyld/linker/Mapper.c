@@ -287,36 +287,6 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (TYLDFile *file,
     image->object.base = (void*)mapping.start_address;
     image->object.length = mapping.end_address - mapping.start_address;
     
-    /*
-     * We first need to allocate all memory initially needed
-     * by the mach object with the start address or without
-     * the start address.
-     */
-    if(file->header->flags & MH_PIE || file->header->filetype == MH_DYLIB)
-    {
-        /*
-         * MH_PIE means it will be at a random address
-         * which is nowadays standard, non MH_PIE will
-         * likely fail at base allocation, but we shall
-         * anyways do it.
-         */
-        image->object.base = TYLDMapperMMAP(NULL, image->object.length, TYLDMapperMMAPProtectionGetInitial(), TYLDMapperMMAPFlagsGetInitial(), NULL, 0);
-    }
-    else
-    {
-        /*
-         * non MH_PIE means we allocate the mach object
-         * at virtual address space start defined by
-         * the mach object. MAP_FIXED has to be appended
-         * in that case since yk...
-         */
-        image->object.base = TYLDMapperMMAP((void*)vmStart, image->object.length, TYLDMapperMMAPProtectionGetInitial(), TYLDMapperMMAPFlagsGetInitial() | MAP_FIXED, NULL, 0);
-    }
-    if(image->object.base == MAP_FAILED)
-    {
-        return false;
-    }
-    
     /* calculating slide of kext */
     image->object.slide = (intptr_t)image->object.base - (intptr_t)vmStart;
     
