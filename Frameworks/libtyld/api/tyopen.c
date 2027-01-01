@@ -235,8 +235,7 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen, (const char *path,
      * for objectivec classes, but only
      * for arm64(native)
      */
-    if(image_info->object.header->cputype == CPU_TYPE_ARM64 &&
-       !TYLDRegisterObjCImage(image_info))
+    if(!TYLDRegisterObjCImage(image_info))
     {
         kobject_release(image_info);
         os_unfair_lock_unlock(&g_tyld_lock);
