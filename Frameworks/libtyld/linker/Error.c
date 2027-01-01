@@ -21,7 +21,7 @@
  */
 
 #include <stdlib.h>
-#include "error.h"
+#include "Error.h"
 
 typedef struct TYLDErrorSegment {
     size_t length;
@@ -53,7 +53,8 @@ void TYLDErrorReset(void)
     }
 }
 
-bool TYLDErrorPush(const char *appendend)
+bool TYLDErrorPush(const char *fmt,
+                   ...)
 {
     return true;
 }

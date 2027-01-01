@@ -781,7 +781,7 @@
 				libtyld/engine/ncall.S,
 				libtyld/engine/tyld_dispatch.c,
 				libtyld/engine/tyld_server.c,
-				libtyld/linker/error.c,
+				libtyld/linker/Error.c,
 				libtyld/linker/Export.c,
 				libtyld/linker/File.c,
 				libtyld/linker/Fixup.c,

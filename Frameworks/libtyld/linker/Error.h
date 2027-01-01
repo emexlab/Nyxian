@@ -28,6 +28,6 @@
 
 /* TLS based stacked error API */
 void TYLDErrorReset(void);
-bool TYLDErrorPush(const char *appendend);
+bool TYLDErrorPush(const char *fmt, ...);
 void TYLDErrorPop(void);
 char *TYLDErrorGet(void);
