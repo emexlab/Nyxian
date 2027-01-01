@@ -33,8 +33,17 @@
 #include <mach-o/loader.h>
 #include <mach-o/ldsyms.h>
 
+typedef struct {
+    bool is_mapped;
+    int protection;
+    uintptr_t start_address;
+    uintptr_t end_address;
+} TYLDMapping;
+
 extern int TYLDMapperMMAPProtectionGetInitial(void);
 extern int TYLDMapperMMAPFlagsGetInitial(void);
+
+extern TYLDMapping TYLDMapperGetInitialMapping(int filetype, int flags, uintptr_t start_address, uintptr_t end_address);
 
 extern int TYLDMapperMMAPProtectionFromVMProtection(vm_prot_t vm_prot);
 extern int TYLDMapperMMAPFlagsGetForProtection(int prot, int rtld_flags);

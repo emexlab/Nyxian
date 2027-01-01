@@ -36,6 +36,70 @@ LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPFlagsGetInitial, (void))
     return MAP_ANON | MAP_PRIVATE;
 }
 
+LIBKERN_DEFINE_PATCHABLE(TYLDMapping, TYLDMapperGetInitialMapping, (int filetype,
+                                                                    int flags,
+                                                                    uintptr_t start_address,
+                                                                    uintptr_t end_address))
+{
+    /*
+     * validate the bounds givven to the symbol
+     * to make sure nothing is wrong, then we
+     * simply get the size by subtracting the
+     * end address with the start address, but
+     * that relies on the end address being
+     * bigger than the start address.
+     */
+    if(end_address < start_address)
+    {
+        return (TYLDMapping){
+            .is_mapped = false
+        };
+    }
+    size_t size = end_address - start_address;
+    
+    /*
+     * now we need to handle it differently for
+     * MH_PIE vs not MH_PIE, MH_PIE means that
+     * ASLR will place the initial mapping at
+     * a random address and non MH_PIE means
+     * that start_address passed is the initial
+     * mapping's base address.
+     *
+     * MH_DYLIB does not need MH_PIE since
+     * MH_DYLIB is the definition of needing
+     * MH_PIE xD. A dynamic library can be loaded
+     * at any base dynamically.
+     */
+    int protection = TYLDMapperMMAPProtectionGetInitial();
+    void *base_address = MAP_FAILED;
+    if(filetype == MH_DYLIB || flags & MH_PIE)
+    {
+        base_address = TYLDMapperMMAP(NULL, size, protection, TYLDMapperMMAPFlagsGetInitial(), NULL, 0);
+    }
+    else
+    {
+        base_address = TYLDMapperMMAP((void*)start_address, size, protection, TYLDMapperMMAPFlagsGetInitial() | MAP_FIXED, NULL, 0);
+    }
+    
+    /*
+     * now we check for MAP_FAILED cause of
+     * obvious reasons.
+     */
+    if(base_address == MAP_FAILED)
+    {
+        return (TYLDMapping){
+            .is_mapped = false
+        };
+    }
+    
+    return (TYLDMapping){
+        .is_mapped = true,
+        .protection = protection,
+        .start_address = (uintptr_t)base_address,
+        .end_address = (uintptr_t)base_address + size,
+    };
+}
+
 LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPProtectionFromVMProtection, (vm_prot_t vm_prot))
 {
     int prot = 0;
@@ -212,8 +276,16 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (TYLDFile *file,
         ptr += lc->cmdsize;
     }
     
+    TYLDMapping mapping = TYLDMapperGetInitialMapping(file->header->filetype, file->header->flags, vmStart, vmEnd);
+    if(!mapping.is_mapped)
+    {
+        /* self explainatory */
+        return false;
+    }
+    
     /* allocating the memory needed by the segments of the kext (aka address space reservation) */
-    image->object.length = vmEnd - vmStart;
+    image->object.base = (void*)mapping.start_address;
+    image->object.length = mapping.end_address - mapping.start_address;
     
     /*
      * We first need to allocate all memory initially needed
