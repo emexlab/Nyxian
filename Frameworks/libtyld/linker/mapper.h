@@ -22,7 +22,7 @@
 
 #pragma once
 
-#include "LCMachO.h"
+#include "File.h"
 #include "image.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -42,5 +42,5 @@ extern int TYLDMapperMMAPFlagsGetForProtection(int prot, int rtld_flags);
 extern void *TYLDMapperMMAP(void *address, size_t length, int prot, int flags, int fd, off_t offset);
 extern int TYLDMapperMPotect(void *address, size_t length, int prot);
 
-extern bool TYLDMapperMachObjectMap(LCMachO *machObject, int rtld_flags, kxld_image_info_t *image);
+extern bool TYLDMapperMachObjectMap(TYLDFile *file, int rtld_flags, kxld_image_info_t *image);
 extern bool TYLDMapperMachObjectResealDataConst(kxld_image_info_t *image);

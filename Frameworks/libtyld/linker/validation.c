@@ -43,9 +43,9 @@ struct linkedit_data_command* findSignatureCommand(struct mach_header_64* header
     return codeSignCommand;
 }
 
-LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectCPUTypeNeedsEmulator, (LCMachO *machO))
+LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectCPUTypeNeedsEmulator, (TYLDFile *file))
 {
-    switch(machO->header->cputype)
+    switch(file->header->cputype)
     {
         case CPU_TYPE_ARM64:
             return kTYLDAddressArchNative != kTYLDAddressArchARM64;
@@ -56,7 +56,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectCPUTypeNeedsEmulator, (LCMachO *mac
     }
 }
 
-LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectValidate, (LCMachO *machO,
+LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectValidate, (TYLDFile *file,
                                                         int rtld_flags,
                                                         kxld_image_info_t *image))
 {
@@ -66,7 +66,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectValidate, (LCMachO *machO,
      * a multi purpose userspace emulation
      * engine translator. showcased by emex64.
      */
-    if(machO->header->magic != MH_MAGIC_64)
+    if(file->header->magic != MH_MAGIC_64)
     {
         errno = ENOEXEC;
         return false;
@@ -76,9 +76,9 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectValidate, (LCMachO *machO,
      * allow only certain types of files like
      * executables, dylibs and kexts.
      */
-    if(!(machO->header->filetype == MH_KEXT_BUNDLE ||
-         machO->header->filetype == MH_DYLIB ||
-         machO->header->filetype == MH_EXECUTE))
+    if(!(file->header->filetype == MH_KEXT_BUNDLE ||
+         file->header->filetype == MH_DYLIB ||
+         file->header->filetype == MH_EXECUTE))
     {
         errno = ENOEXEC;
         return false;
@@ -89,21 +89,21 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectValidate, (LCMachO *machO,
      * natively, but all types supported by the
      * emulation engine.
      */
-    if(!(machO->header->cputype == CPU_TYPE_ARM64 ||
-         machO->header->cputype == CPU_TYPE_EMEX64))
+    if(!(file->header->cputype == CPU_TYPE_ARM64 ||
+         file->header->cputype == CPU_TYPE_EMEX64))
     {
         errno = ENOEXEC;
         return false;
     }
     
     /* trying to locate the link edit data command */
-    off_t sliceOffset = (uint8_t*)machO->header - (uint8_t*)machO->map;
-    struct linkedit_data_command* linkEditDataCommand = findSignatureCommand(machO->header);
+    off_t sliceOffset = (uint8_t*)file->header - (uint8_t*)file->map;
+    struct linkedit_data_command* linkEditDataCommand = findSignatureCommand(file->header);
     if(sliceOffset < 0 ||
        linkEditDataCommand == NULL ||
        linkEditDataCommand->datasize == 0 ||
-       linkEditDataCommand->dataoff > machO->size ||
-       linkEditDataCommand->datasize > machO->size - linkEditDataCommand->dataoff)
+       linkEditDataCommand->dataoff > file->size ||
+       linkEditDataCommand->datasize > file->size - linkEditDataCommand->dataoff)
     {
         if(rtld_flags & RTLD_CS_STRICT)
         {
@@ -121,8 +121,8 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectValidate, (LCMachO *machO,
     fchecklv_t checkInfo = { .lv_file_start = sliceOffset, 0 }; /* the rest is zero by default */
     
     /* checking if apple likes the executable */
-    if(fcntl(machO->fd, F_ADDFILESIGS_RETURN, &siginfo) == -1 ||
-       fcntl(machO->fd, F_CHECK_LV, &checkInfo) == -1)
+    if(fcntl(file->fileDescriptor, F_ADDFILESIGS_RETURN, &siginfo) == -1 ||
+       fcntl(file->fileDescriptor, F_CHECK_LV, &checkInfo) == -1)
     {
         if(rtld_flags & RTLD_CS_STRICT)
         {
@@ -135,6 +135,6 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectValidate, (LCMachO *machO,
         return true;
     }
     
-    image->execution_environment.use_emulator = TYLDMachObjectCPUTypeNeedsEmulator(machO);
+    image->execution_environment.use_emulator = TYLDMachObjectCPUTypeNeedsEmulator(file);
     return true;
 }

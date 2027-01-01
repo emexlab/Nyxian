@@ -23,14 +23,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
-#include <string.h>
 #include <fcntl.h>
-#include <sys/syslimits.h>
-#include <sys/stat.h>
+#include <string.h>
 #include <sys/mman.h>
-#include <mach-o/loader.h>
 #include <mach-o/fat.h>
-#include "LCMachO.h"
+#include "File.h"
 #include "validation.h"
 
 #define MH_NECESSARY_FLAGS      (MH_NOUNDEFS | MH_DYLDLINK | MH_TWOLEVEL)
@@ -53,210 +50,181 @@
 /* flags too dangerous */
 #define MH_BANNED               (MH_ALLOW_STACK_EXECUTION)
 
-LCMachO *LCMapMachO(const char *path,
-                    bool readOnly)
+TYLDFile *TYLDFileCreateWithPath(const char *path)
 {
-    LCMachO *machO = calloc(1, sizeof(LCMachO));
-    if(machO == NULL)
+    /*
+     * first we need something to
+     * compare the file to, to make
+     * sure we map what is expacted
+     * afterwards when guarding the
+     * file descriptor. We don't want
+     * any race window.
+     */
+    struct stat st;
+    if(stat(path, &st) != 0)
+    {
+        /* huh */
+        return NULL;
+    }
+    
+    /* open the stage! */
+    TYLDFile *file = calloc(1, sizeof(TYLDFile));
+    if(file == NULL)
     {
         return NULL;
     }
-    machO->fd = -1; /* so close doesnt destroy STDIN_FILENO */
     
-    /* initially opening the machO */
-    machO->ro = readOnly;
-    /* readers share the lock, only writers (re-signing) need it exclusive */
-    machO->fd = open(path, readOnly ? (O_RDONLY | O_SHLOCK) : (O_RDWR | O_EXLOCK), (mode_t)readOnly ? 0400 : 0600);
-    if(machO->fd < 0)
+    /* now we open the file initially */
+    arc4random_buf(&file->fileGuard, sizeof(file->fileGuard));
+    file->fileDescriptor = guarded_open_np(path, &file->fileGuard, GUARD_CLOSE | GUARD_DUP | GUARD_SOCKET_IPC | GUARD_FILEPORT | GUARD_WRITE, O_RDONLY | O_CLOEXEC);
+    if(file->fileDescriptor < 0)
     {
-        goto out_fail_deallocate;
+        goto out_free;
     }
     
-    machO->path = malloc(PATH_MAX);
-    if(machO->path == NULL)
+    /*
+     * now we get the current stat
+     * it must match.
+     */
+    struct stat ost;
+    if(fstat(file->fileDescriptor, &ost) != 0)
     {
-        goto out_fail_deallocate;
+        goto out_close_file_descriptor;
     }
     
-    if(fcntl(machO->fd, F_GETPATH, machO->path) != 0)
+    /* the stat must match */
+    if(st.st_ino != ost.st_ino ||
+       st.st_dev != ost.st_dev ||
+       st.st_size != ost.st_size ||
+       st.st_mode != ost.st_mode ||
+       st.st_atimespec.tv_nsec != ost.st_atimespec.tv_nsec ||
+       st.st_atimespec.tv_sec != ost.st_atimespec.tv_sec ||
+       st.st_ctimespec.tv_nsec != ost.st_ctimespec.tv_nsec ||
+       st.st_ctimespec.tv_sec != ost.st_ctimespec.tv_sec ||
+       st.st_mtimespec.tv_sec != ost.st_mtimespec.tv_sec ||
+       st.st_mtimespec.tv_nsec != ost.st_mtimespec.tv_nsec)
     {
-        goto out_fail_deallocate_path;
+        goto out_close_file_descriptor;
     }
     
-    /* getting its size and so on */
-    struct stat s = { 0 };
-    if(fstat(machO->fd, &s) != 0)
-    {
-        goto out_fail_deallocate_path;
-    }
+    /* store information for later checks */
+    file->inode = st.st_ino;
+    file->dev = st.st_dev;
+    file->size = st.st_size;
+    file->mode = st.st_mode;
+    memcpy(&file->atimespec, &st.st_atimespec, sizeof(struct timespec));
+    memcpy(&file->ctimespec, &st.st_atimespec, sizeof(struct timespec));
+    memcpy(&file->mtimespec, &st.st_atimespec, sizeof(struct timespec));
     
-    machO->size = s.st_size;
-    
-    /* initally mapping the machO */
-    machO->map = mmap(NULL, machO->size, readOnly ? PROT_READ : (PROT_READ | PROT_WRITE), readOnly ? MAP_PRIVATE : MAP_SHARED, machO->fd, 0);
-    if(machO->map == MAP_FAILED)
+    /* map mach object */
+    file->map = mmap(NULL, file->size, PROT_READ, MAP_SHARED, file->fileDescriptor, 0);
+    if(file->map == MAP_FAILED)
     {
-        goto out_fail_deallocate_path;
+        goto out_close_file_descriptor;
     }
     
     /* find the header */
-    machO->header = NULL;
-    uint32_t magic = *(uint32_t *)machO->map;
+    file->header = NULL;
+    uint32_t magic = *(uint32_t *)file->map;
     if(magic == FAT_CIGAM)
     {
         /* checking slices */
-        struct fat_header *header = (struct fat_header *)machO->map;
-        struct fat_arch *arch = (struct fat_arch *)(machO->map + sizeof(struct fat_header));
+        struct fat_header *header = (struct fat_header *)file->map;
+        struct fat_arch *arch = (struct fat_arch *)(file->map + sizeof(struct fat_header));
         for(int i = 0; i < OSSwapInt32(header->nfat_arch); i++)
         {
             if(OSSwapInt32(arch->cputype) == CPU_TYPE_ARM64)
             {
-                machO->header = (struct mach_header_64 *)(machO->map + OSSwapInt32(arch->offset));
+                file->header = (struct mach_header_64 *)(file->map + OSSwapInt32(arch->offset));
             }
             arch = (struct fat_arch *)((void *)arch + sizeof(struct fat_arch));
         }
     }
     else if(magic == MH_MAGIC_64 || magic == MH_MAGIC)
     {
-        machO->header = (struct mach_header_64 *)machO->map;
+        file->header = (struct mach_header_64 *)file->map;
     }
     
-    if(machO->header == NULL)
+    if(file->header == NULL)
     {
         /* incompatible */
-        goto out_fail_unmap;
+        goto out_unmap_file;
     }
     
-    return machO;
+    return file;
     
-out_fail_unmap:
-    munmap(machO->map, machO->size);
-out_fail_deallocate_path:
-    free(machO->path);
-out_fail_deallocate_close:
-    close(machO->fd);
-out_fail_deallocate:
-    free(machO);
+out_unmap_file:
+    munmap(file->map, file->size);
+out_close_file_descriptor:
+    guarded_close_np(file->fileDescriptor, &file->fileGuard);
+out_free:
+    free(file);
     return NULL;
 }
 
-LCMachO *LCMapMachOFromFDRO(int fd)
+void TYLDFileDestroy(TYLDFile *file)
 {
-    if(fd < 0)
+    if(file == NULL)
     {
-        return NULL;
+        /* fuck */
+        __builtin_trap();
     }
     
-    LCMachO *machO = calloc(1, sizeof(LCMachO));
-    if(machO == NULL)
-    {
-        close(fd);
-        return NULL;
-    }
-    
-    machO->path = malloc(PATH_MAX);
-    if(machO->path == NULL)
-    {
-        goto out_fail_deallocate;
-    }
-    
-    /* initially opening the machO */
-    machO->ro = true;
-    machO->fd = fd;
-    
-    if(fcntl(machO->fd, F_GETPATH, machO->path) != 0)
-    {
-        goto out_fail_deallocate_path;
-    }
-    
-    /* getting its size and so on */
-    struct stat s = {0};
-    if(fstat(machO->fd, &s) != 0)
-    {
-        goto out_fail_deallocate_path;
-    }
-    
-    machO->size = s.st_size;
-    
-    /* initally mapping the machO */
-    machO->map = mmap(NULL, machO->size, PROT_READ, MAP_SHARED, machO->fd, 0);
-    if(machO->map == MAP_FAILED)
-    {
-        goto out_fail_deallocate_path;
-    }
-    
-    /* find the header */
-    machO->header = NULL;
-    uint32_t magic = *(uint32_t *)machO->map;
-    if(magic == FAT_CIGAM)
-    {
-        /* checking slices */
-        struct fat_header *header = (struct fat_header *)machO->map;
-        struct fat_arch *arch = (struct fat_arch *)(machO->map + sizeof(struct fat_header));
-        for(int i = 0; i < OSSwapInt32(header->nfat_arch); i++)
-        {
-            if(OSSwapInt32(arch->cputype) == CPU_TYPE_ARM64)
-            {
-                machO->header = (struct mach_header_64 *)(machO->map + OSSwapInt32(arch->offset));
-            }
-            arch = (struct fat_arch *)((void *)arch + sizeof(struct fat_arch));
-        }
-    }
-    else if(magic == MH_MAGIC_64 || magic == MH_MAGIC)
-    {
-        machO->header = (struct mach_header_64 *)machO->map;
-    }
-    
-    if(machO->header == NULL)
-    {
-        /* incompatible */
-        goto out_fail_unmap;
-    }
-    
-    return machO;
-
-out_fail_unmap:
-    munmap(machO->map, machO->size);
-out_fail_deallocate_path:
-    free(machO->path);
-out_fail_deallocate:
-    free(machO);
-    close(fd);
-    return NULL;
+    guarded_close_np(file->fileDescriptor, &file->fileGuard);
+    free(file);
 }
 
-void LCUnmapMachO(LCMachO *machO)
+bool TYLDFileIsValid(TYLDFile *file)
 {
-    if(!machO->ro)
+    if(file == NULL)
     {
-        msync(machO->map, machO->size, MS_SYNC);
+        return false;
     }
-    munmap(machO->map, machO->size);
-    close(machO->fd);
-    free(machO->path);
-    free(machO);
+    
+    struct stat ost;
+    if(fstat(file->fileDescriptor, &ost) != 0)
+    {
+        return false;
+    }
+    
+    /* checking */
+    if(file->inode != ost.st_ino ||
+       file->dev != ost.st_dev ||
+       file->size != ost.st_size ||
+       file->mode != ost.st_mode ||
+       file->atimespec.tv_nsec != ost.st_atimespec.tv_nsec ||
+       file->atimespec.tv_sec != ost.st_atimespec.tv_sec ||
+       file->ctimespec.tv_nsec != ost.st_ctimespec.tv_nsec ||
+       file->ctimespec.tv_sec != ost.st_ctimespec.tv_sec ||
+       file->mtimespec.tv_nsec != ost.st_mtimespec.tv_sec ||
+       file->mtimespec.tv_sec != ost.st_mtimespec.tv_nsec)
+    {
+        return false;
+    }
+    
+    return true;
 }
 
-bool LCValidateMachOStructure(LCMachO *machO)
+bool TYLDFileValidateMachOStructure(TYLDFile *file)
 {
     /* magic must be 64bit MachO */
-    if(machO->header->magic != MH_MAGIC_64)
+    if(file->header->magic != MH_MAGIC_64)
     {
         return false;
     }
     
     /* must be a known cpu type */
-    if(machO->header->cputype != CPU_TYPE_ARM64 &&
-       machO->header->cputype != CPU_TYPE_EMEX64)
+    if(file->header->cputype != CPU_TYPE_ARM64 &&
+       file->header->cputype != CPU_TYPE_EMEX64)
     {
         return false;
     }
     
     /* must be a known file */
-    if(machO->header->filetype != MH_EXECUTE &&
-       machO->header->filetype != MH_DYLIB &&
-       machO->header->filetype != MH_BUNDLE &&
-       machO->header->filetype != MH_KEXT_BUNDLE)
+    if(file->header->filetype != MH_EXECUTE &&
+       file->header->filetype != MH_DYLIB &&
+       file->header->filetype != MH_BUNDLE &&
+       file->header->filetype != MH_KEXT_BUNDLE)
     {
         return false;
     }
@@ -267,18 +235,18 @@ bool LCValidateMachOStructure(LCMachO *machO)
      * flags by TYLD. Later more support will
      * be added.
      */
-    if(((machO->header->flags & MH_NECESSARY_FLAGS) != MH_NECESSARY_FLAGS) ||
-       (machO->header->flags & MH_BANNED) ||
-       (machO->header->flags & ~MH_SUPPORTED_FLAGS))
+    if(((file->header->flags & MH_NECESSARY_FLAGS) != MH_NECESSARY_FLAGS) ||
+       (file->header->flags & MH_BANNED) ||
+       (file->header->flags & ~MH_SUPPORTED_FLAGS))
     {
         return false;
     }
     
     /* now validate */
-    switch(machO->header->filetype)
+    switch(file->header->filetype)
     {
         case MH_EXECUTE:
-            if(machO->header->flags & MH_DYLIB_ONLY)
+            if(file->header->flags & MH_DYLIB_ONLY)
             {
                 /* dylib only is here */
                 return false;
@@ -287,7 +255,7 @@ bool LCValidateMachOStructure(LCMachO *machO)
         case MH_DYLIB:
         case MH_BUNDLE:
         case MH_KEXT_BUNDLE:
-            if(machO->header->flags & MH_EXECUTE_ONLY)
+            if(file->header->flags & MH_EXECUTE_ONLY)
             {
                 /* dylib only is here */
                 return false;
@@ -328,8 +296,8 @@ bool LCValidateMachOStructure(LCMachO *machO)
          * iterrate all commands to scan for
          * the usual commands we scan for.
          */
-        struct load_command *ptr = (void*)((uintptr_t)machO->header + (uintptr_t)sizeof(struct mach_header_64));
-        for(uint32_t index = 0; index < machO->header->ncmds; index++)
+        struct load_command *ptr = (void*)((uintptr_t)file->header + (uintptr_t)sizeof(struct mach_header_64));
+        for(uint32_t index = 0; index < file->header->ncmds; index++)
         {
             switch(ptr->cmd)
             {
@@ -387,7 +355,7 @@ bool LCValidateMachOStructure(LCMachO *machO)
         }
         
         /* now we check */
-        switch(machO->header->filetype)
+        switch(file->header->filetype)
         {
             case MH_EXECUTE:
                 if(!command.segment.pagezero ||

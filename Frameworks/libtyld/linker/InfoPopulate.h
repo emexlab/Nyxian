@@ -22,7 +22,7 @@
 
 #pragma once
 
-#include "LCMachO.h"
+#include "File.h"
 #include "image.h"
 
-bool TYLDInfoPopulate(LCMachO *machO, kxld_image_info_t *image_info);
+bool TYLDInfoPopulate(TYLDFile *file, kxld_image_info_t *image_info);

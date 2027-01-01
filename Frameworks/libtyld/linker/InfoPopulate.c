@@ -22,7 +22,7 @@
 
 #include "InfoPopulate.h"
 
-bool TYLDInfoPopulate(LCMachO *machO,
+bool TYLDInfoPopulate(TYLDFile *file,
                       kxld_image_info_t *image_info)
 {
     /*
@@ -30,8 +30,8 @@ bool TYLDInfoPopulate(LCMachO *machO,
      * LC_UUID and populate them into
      * the info image later we also expand them.
      */
-    uint64_t ncmds = machO->header->ncmds;
-    struct load_command *ptr = (void*)((uintptr_t)machO->header + (uintptr_t)sizeof(struct mach_header_64));
+    uint64_t ncmds = file->header->ncmds;
+    struct load_command *ptr = (void*)((uintptr_t)file->header + (uintptr_t)sizeof(struct mach_header_64));
     for(uint64_t index = 0; index < ncmds; index++)
     {
         switch(ptr->cmd)
@@ -67,7 +67,6 @@ bool TYLDInfoPopulate(LCMachO *machO,
             case LC_UUID:
             {
                 struct uuid_command *uuid_cmd = (struct uuid_command*)ptr;
-                
             }
             default:
                 break;

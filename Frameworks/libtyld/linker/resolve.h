@@ -22,7 +22,7 @@
 
 #pragma once
 
-#include "LCMachO.h"
+#include "File.h"
 #include "image.h"
 #include <stdio.h>
 #include <stdlib.h>

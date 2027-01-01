@@ -172,15 +172,15 @@ LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMPotect, (void *address,
     return mprotect(address, length, prot);
 }
 
-LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (LCMachO *machObject,
+LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (TYLDFile *file,
                                                          int rtld_flags,
                                                          kxld_image_info_t *image))
 {
     /* how much memory does this kext need? */
     uintptr_t vmStart = UINT64_MAX;
     uintptr_t vmEnd = 0;
-    const uint8_t *ptr = ((const uint8_t *)machObject->header) + sizeof(struct mach_header_64);
-    uint64_t ncmds = machObject->header->ncmds;
+    const uint8_t *ptr = ((const uint8_t *)file->header) + sizeof(struct mach_header_64);
+    uint64_t ncmds = file->header->ncmds;
     for(uint32_t i = 0; i < ncmds; i++)
     {
         const struct load_command *lc = (const struct load_command *)ptr;
@@ -214,7 +214,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (LCMachO *machObject,
     
     /* allocating the memory needed by the segments of the kext (aka address space reservation) */
     image->object.length = vmEnd - vmStart;
-    if(machObject->header->flags & MH_PIE || machObject->header->filetype == MH_DYLIB)
+    if(file->header->flags & MH_PIE || file->header->filetype == MH_DYLIB)
     {
         image->object.base = TYLDMapperMMAP(NULL, image->object.length, TYLDMapperMMAPProtectionGetInitial(), TYLDMapperMMAPFlagsGetInitial(), -1, 0);
     }
@@ -231,8 +231,8 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (LCMachO *machObject,
     image->object.slide = (intptr_t)image->object.base - (intptr_t)vmStart;
     
     /* now mapping executable memory on iOS the valid way */
-    image->object.slice_offset = (uint8_t*)machObject->header - (uint8_t*)machObject->map;
-    ptr = ((const uint8_t *)machObject->header) + sizeof(struct mach_header_64);
+    image->object.slice_offset = (uint8_t*)file->header - (uint8_t*)file->map;
+    ptr = ((const uint8_t *)file->header) + sizeof(struct mach_header_64);
     for(uint32_t i = 0; i < ncmds; i++)
     {
         const struct load_command *lc = (const struct load_command *)ptr;
@@ -265,7 +265,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (LCMachO *machObject,
                  * executable, even if the executable is not entirely mapped.
                  * which is crazy.
                  */
-                void *r = TYLDMapperMMAP(addr, sc->filesize, prot, flags, machObject->fd, fileOff);
+                void *r = TYLDMapperMMAP(addr, sc->filesize, prot, flags, file->fileDescriptor, fileOff);
                 if(r == MAP_FAILED)
                 {
                     return false;

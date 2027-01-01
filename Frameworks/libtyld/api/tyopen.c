@@ -27,7 +27,7 @@
 #include <os/lock.h>
 #include <Frameworks/Broadpatch/Broadpatch.h>
 #include "tyopen.h"
-#include "../linker/LCMachO.h"
+#include "../linker/File.h"
 #include "../linker/validation.h"
 #include "../linker/image.h"
 #include "../linker/mapper.h"
@@ -44,21 +44,13 @@ static os_unfair_lock g_tyld_lock = OS_UNFAIR_LOCK_INIT;
 LIBKERN_DEFINE_PATCHABLE(void *, tyopen, (const char *path,
                                           int flags))
 {
-    int fd = open(path, O_RDWR);
-    if(fd < 0)
+    TYLDFile *file = TYLDFileCreateWithPath(path);
+    if(file == NULL)
     {
         return NULL;
     }
     
-    void *handle = tyopen_with_fd(fd, flags);
-    close(fd);
-    return handle;
-}
-
-LIBKERN_DEFINE_PATCHABLE(void *, tyopen_with_fd, (int fd,
-                                                  int flags))
-{
-    if(fd < 0)
+    if(file->fileDescriptor < 0)
     {
         errno = EINVAL;
         return NULL;
@@ -67,23 +59,12 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen_with_fd, (int fd,
     os_unfair_lock_lock(&g_tyld_lock);
     
     /*
-     * map mach object first, which is the
-     * raw unlink edited mach object file.
-     */
-    LCMachO *machO = LCMapMachOFromFDRO(dup(fd));
-    if(machO == NULL)
-    {
-        os_unfair_lock_unlock(&g_tyld_lock);
-        errno = ENOMEM;
-        return NULL;
-    }
-    
-    /*
      * validating entire integrity how the mach
      * object is built from bottom to top.
      */
-    if(!LCValidateMachOStructure(machO))
+    if(!TYLDFileValidateMachOStructure(file))
     {
+        TYLDFileDestroy(file);
         os_unfair_lock_unlock(&g_tyld_lock);
         errno = EBADEXEC;   /* executable is not supported */
         return NULL;
@@ -96,15 +77,15 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen_with_fd, (int fd,
     kxld_image_info_t *image_info = NULL;
     if(kobject_allocate(&image_info, GET_KOBJECT_MAIN_EVENT_HANDLER(kxld_image)) != KERN_SUCCESS)
     {
-        LCUnmapMachO(machO);
+        TYLDFileDestroy(file);
         os_unfair_lock_unlock(&g_tyld_lock);
         errno = ENOMEM;
         return NULL;
     }
     
-    if(!TYLDInfoPopulate(machO, image_info))
+    if(!TYLDInfoPopulate(file, image_info))
     {
-        LCUnmapMachO(machO);
+        TYLDFileDestroy(file);
         kobject_release(image_info);
         os_unfair_lock_unlock(&g_tyld_lock);
         errno = EPERM;
@@ -116,9 +97,9 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen_with_fd, (int fd,
      * the integrity of this mach object
      * file before doing anything with it.
      */
-    if(!TYLDMachObjectValidate(machO, flags, image_info))
+    if(!TYLDMachObjectValidate(file, flags, image_info))
     {
-        LCUnmapMachO(machO);
+        TYLDFileDestroy(file);
         kobject_release(image_info);
         os_unfair_lock_unlock(&g_tyld_lock);
         errno = EPERM;
@@ -126,17 +107,17 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen_with_fd, (int fd,
     }
     
     /* we need the path obviously */
-    if(fcntl(machO->fd, F_GETPATH, image_info->identity.path) != 0)
+    if(fcntl(file->fileDescriptor, F_GETPATH, image_info->identity.path) != 0)
     {
-        LCUnmapMachO(machO);
+        TYLDFileDestroy(file);
         kobject_release(image_info);
         os_unfair_lock_unlock(&g_tyld_lock);
         /* caller set's errno */
         return NULL;
     }
     
-    bool success = TYLDMapperMachObjectMap(machO, flags, image_info);
-    LCUnmapMachO(machO);
+    bool success = TYLDMapperMachObjectMap(file, flags, image_info);
+    TYLDFileDestroy(file);
     if(!success)
     {
         kobject_release(image_info);

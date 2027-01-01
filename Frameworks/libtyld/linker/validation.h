@@ -23,7 +23,7 @@
 #pragma once
 
 #include "image.h"
-#include "LCMachO.h"
+#include "File.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -35,4 +35,4 @@
 
 #define CPU_TYPE_EMEX64         ((cpu_type_t)(25 | CPU_ARCH_ABI64))
 
-bool TYLDMachObjectValidate(LCMachO *machO, int rtld_flags, kxld_image_info_t *image);
+bool TYLDMachObjectValidate(TYLDFile *file, int rtld_flags, kxld_image_info_t *image);

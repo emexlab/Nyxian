@@ -22,7 +22,6 @@
 
 #pragma once
 
-#include "LCMachO.h"
 #include "image.h"
 #include <stdio.h>
 #include <stdlib.h>

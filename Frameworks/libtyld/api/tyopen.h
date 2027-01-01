@@ -28,4 +28,3 @@
 #define RTLD_CS_STRICT      ((int)0x8000)
 
 void *tyopen(const char *path, int flags);
-void *tyopen_with_fd(int fd, int flags);
