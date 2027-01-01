@@ -214,8 +214,20 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (TYLDFile *file,
     
     /* allocating the memory needed by the segments of the kext (aka address space reservation) */
     image->object.length = vmEnd - vmStart;
+    
+    /*
+     * We first need to allocate all memory initially needed
+     * by the mach object with the start address or without
+     * the start address.
+     */
     if(file->header->flags & MH_PIE || file->header->filetype == MH_DYLIB)
     {
+        /*
+         * MH_PIE means it will be at a random address
+         * which is nowadays standard, non MH_PIE will
+         * likely fail at base allocation, but we shall
+         * anyways do it.
+         */
         image->object.base = TYLDMapperMMAP(NULL, image->object.length, TYLDMapperMMAPProtectionGetInitial(), TYLDMapperMMAPFlagsGetInitial(), NULL, 0);
     }
     else
@@ -223,9 +235,10 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (TYLDFile *file,
         /*
          * non MH_PIE means we allocate the mach object
          * at virtual address space start defined by
-         * the mach object.
+         * the mach object. MAP_FIXED has to be appended
+         * in that case since yk...
          */
-        image->object.base = TYLDMapperMMAP((void*)vmStart, image->object.length, TYLDMapperMMAPProtectionGetInitial(), TYLDMapperMMAPFlagsGetInitial(), NULL, 0);
+        image->object.base = TYLDMapperMMAP((void*)vmStart, image->object.length, TYLDMapperMMAPProtectionGetInitial(), TYLDMapperMMAPFlagsGetInitial() | MAP_FIXED, NULL, 0);
     }
     if(image->object.base == MAP_FAILED)
     {
