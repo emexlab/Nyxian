@@ -276,21 +276,25 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (TYLDFile *file,
         ptr += lc->cmdsize;
     }
     
+    /*
+     * the initial mapping claims the entire memory
+     * for the actual dynamic link edited mach
+     * object.
+     */
     TYLDMapping mapping = TYLDMapperGetInitialMapping(file->header->filetype, file->header->flags, vmStart, vmEnd);
     if(!mapping.is_mapped)
     {
         /* self explainatory */
         return false;
     }
-    
-    /* allocating the memory needed by the segments of the kext (aka address space reservation) */
     image->object.base = (void*)mapping.start_address;
     image->object.length = mapping.end_address - mapping.start_address;
-    
-    /* calculating slide of kext */
     image->object.slide = (intptr_t)image->object.base - (intptr_t)vmStart;
     
-    /* now mapping executable memory on iOS the valid way */
+    /*
+     * now mapping the memory segments out of the
+     * mach object into the reserved allocation.
+     */
     image->object.slice_offset = (uint8_t*)file->header - (uint8_t*)file->map;
     ptr = ((const uint8_t *)file->header) + sizeof(struct mach_header_64);
     for(uint32_t i = 0; i < ncmds; i++)
