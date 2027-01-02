@@ -428,7 +428,7 @@ escape_from_la:
     core->registers[kE64RegisterPC] += (uint64_t)core->op.instruction_size;
 }
 
-static void e64core_dispatch(e64core_t core)
+static void e64_crossarch_call(e64core_t core)
 {
     uint64_t fp = core->registers[kE64RegisterFP];
     if(fp == 0x0 || fp == UINT64_MAX)
@@ -539,7 +539,7 @@ static inline void __e64core_execute_instruction_at_pc(e64core_t core)
     uint64_t pc = core->registers[kE64RegisterPC];
     if(kTYLDAddressArchDecode(pc))
     {
-        e64core_dispatch(core);
+        e64_crossarch_call(core);
         return;
     }
     __e64core_dexecute(core, pc);
