@@ -27,7 +27,24 @@
 #include <stddef.h>
 
 /* TLS based stacked error API */
+
+/*
+ * call this on every tyapi symbol
+ * to cleanup the errors that happened
+ * so they don't mix.
+ */
 void TYLDErrorReset(void);
+
+/*
+ * pushes one error so we can literally
+ * nicely construct the diagnostics, on
+ * failure we simply dont pop the prefix.
+ * and on failure the caller pops the prefix
+ * since the prefix is just to direct where
+ * the error message came from.
+ */
 bool TYLDErrorPush(const char *fmt, ...);
+
+
 void TYLDErrorPop(void);
 char *TYLDErrorGet(void);

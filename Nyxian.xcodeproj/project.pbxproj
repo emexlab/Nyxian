@@ -774,6 +774,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				libtyld/api/tyopen.c,
+				libtyld/api/typolicy.c,
 				libtyld/compat/posix.c,
 				libtyld/engine/arm64/tyld_ncall.c,
 				libtyld/engine/emex64/opcode.c,

@@ -26,7 +26,26 @@
 
 int main(int argc, const char * argv[])
 {
-    void *handle = tyopen("/Users/catelyn/Documents/GitHub/meow/emexOS/test/test", RTLD_LAZY | RTLD_MAP_PRIVATE);
+    char *error = dlerror();
+    printf("%s\n", error);
+
+    void *handle = dlopen("/Users/catelyn/Documents/GitHub/meow/emexOS/test/test", RTLD_LAZY);
+    error = dlerror();
+    printf("%s\n", error);
+    
+    error = dlerror();
+    printf("%s\n", error);
+    
+    /* policy for fun */
+    int policy = TYPOLICY_MAP_PRIVATE | TYPOLICY_LOCK;
+    if(typolicy(&policy, true) != 0)
+    {
+        perror("typolicy");
+        return EXIT_FAILURE;
+    }
+    
+    /* actually opening the mach object */
+    handle = tyopen("/Users/catelyn/Documents/GitHub/meow/emexOS/test/test", RTLD_LAZY);
     if(handle == NULL)
     {
         return EXIT_FAILURE;

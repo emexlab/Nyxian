@@ -21,9 +21,10 @@
  */
 
 #include <errno.h>
+#include <assert.h>
 #include <Frameworks/Broadpatch/Broadpatch.h>
 #include "Validation.h"
-#include "../tyld.h"
+#include "../api/typolicy.h"
 #include "../engine/mask.h"
 
 struct linkedit_data_command* findSignatureCommand(struct mach_header_64* header)
@@ -60,41 +61,9 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectValidate, (TYLDFile *file,
                                                         int rtld_flags,
                                                         kxld_image_info_t *image))
 {
-    /*
-     * must be a 64bit header for now later
-     * on we can also support 32bit through
-     * a multi purpose userspace emulation
-     * engine translator. showcased by emex64.
-     */
-    if(file->header->magic != MH_MAGIC_64)
-    {
-        errno = ENOEXEC;
-        return false;
-    }
-    
-    /*
-     * allow only certain types of files like
-     * executables, dylibs and kexts.
-     */
-    if(!(file->header->filetype == MH_KEXT_BUNDLE ||
-         file->header->filetype == MH_DYLIB ||
-         file->header->filetype == MH_EXECUTE))
-    {
-        errno = ENOEXEC;
-        return false;
-    }
-    
-    /*
-     * only allow known types of CPU. Not only
-     * natively, but all types supported by the
-     * emulation engine.
-     */
-    if(!(file->header->cputype == CPU_TYPE_ARM64 ||
-         file->header->cputype == CPU_TYPE_EMEX64))
-    {
-        errno = ENOEXEC;
-        return false;
-    }
+    /* we need current policy used */
+    int policy = TYPOLICY_NONE;
+    assert(typolicy(&policy, false) == 0);
     
     /* trying to locate the link edit data command */
     off_t sliceOffset = (uint8_t*)file->header - (uint8_t*)file->map;
@@ -105,7 +74,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectValidate, (TYLDFile *file,
        linkEditDataCommand->dataoff > file->size ||
        linkEditDataCommand->datasize > file->size - linkEditDataCommand->dataoff)
     {
-        if(rtld_flags & RTLD_CS_STRICT)
+        if(policy & TYPOLICY_CS_STRICT)
         {
             errno = ENOEXEC;
             return false;
@@ -124,7 +93,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectValidate, (TYLDFile *file,
     if(fcntl(file->fileDescriptor, F_ADDFILESIGS_RETURN, &siginfo) == -1 ||
        fcntl(file->fileDescriptor, F_CHECK_LV, &checkInfo) == -1)
     {
-        if(rtld_flags & RTLD_CS_STRICT)
+        if(policy & TYPOLICY_CS_STRICT)
         {
             errno = EPERM;
             return false;

@@ -23,8 +23,9 @@
 #include <errno.h>
 #include <Frameworks/Broadpatch/Broadpatch.h>
 #include "Mapper.h"
-#include "../api/tyopen.h"
+#include "../api/typolicy.h"
 #include <sys/stat.h>
+#include <assert.h>
 
 LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPProtectionGetInitial, (void))
 {
@@ -131,6 +132,10 @@ LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPProtectionFromVMProtection, (vm_prot
 LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPFlagsGetForProtection, (int prot,
                                                                     int rtld_flags))
 {
+    /* need current policy */
+    int policy = TYPOLICY_NONE;
+    assert(typolicy(&policy, false) == 0);
+    
     /*
      * AMFI allows MAP_PRIVATE and MAP_SHARED on executable pages.
      * Also interesting note, I found out that AMFI on native
@@ -142,7 +147,7 @@ LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPFlagsGetForProtection, (int prot,
      * mapping in place.
      */
     int flags = 0;
-    if(rtld_flags & RTLD_MAP_PRIVATE)
+    if(policy & TYPOLICY_MAP_PRIVATE)
     {
         /*
          * RTLD_MAP_PRIVATE means that even the executable mappings
