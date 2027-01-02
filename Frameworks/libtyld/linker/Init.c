@@ -23,6 +23,7 @@
 #include <assert.h>
 #include <Frameworks/Broadpatch/Broadpatch.h>
 #include "Init.h"
+#include "Global.h"
 #include "Validation.h"
 #include "kext/KThread.h"
 #include "../engine/emex64/core.h"
@@ -30,6 +31,7 @@
 
 static int __argc = 0;
 static char **__argv = NULL;
+extern char **environ;
 
 int TYLDCallEntry(cpu_type_t type,
                   uintptr_t fn)
@@ -54,7 +56,7 @@ int TYLDCallEntry(cpu_type_t type,
             __builtin_trap();
     }
     
-    frame.args = (TYLDCallArgument[2]){
+    frame.args = (TYLDCallArgument[4]){
         {   /* argc */
             .valueKind = kTYLDValueInteger,
             .valueFlags = kTYLDValueFlagSigned,
@@ -67,6 +69,18 @@ int TYLDCallEntry(cpu_type_t type,
             .align = 0,
             .size = sizeof(void*),
             .value.ptr = __argv,
+        },
+        {   /* environ */
+            .valueKind = kTYLDValuePointer,
+            .align = 0,
+            .size = sizeof(void*),
+            .value.ptr = environ,
+        },
+        {   /* executable path (MARK: most people don't know the funny fact that apple passes 4 args) */
+            .valueKind = kTYLDValuePointer,
+            .align = 0,
+            .size = sizeof(char*),
+            .value.ptr = TYLDGlobal->API.executable_path,
         },
     };
     frame.argc = 2;
