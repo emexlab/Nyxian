@@ -20,9 +20,19 @@
  * See LICENSE for the full license terms.
  */
 
-#include "APIGlue.h"
+#include <errno.h>
+/*
+ * Do not include the APIGlue header
+ * since that one includes some API
+ * from TYLD with the internal symbols
+ * excluded and headers in TYLD use
+ * #pragma once
+ *
+ * #include "APIGlue.h"
+ */
 #include "Error.h"
 #include "Open.h"
+#include "Policy.h"
 #include <Frameworks/Broadpatch/Broadpatch.h>
 
 LIBKERN_DEFINE_PATCHABLE(void*, tyopen, (const char *path,
@@ -39,3 +49,45 @@ LIBKERN_DEFINE_PATCHABLE(void*, tyopen, (const char *path,
     TYLDErrorReset();
     return TYLDOpen(path, flags);
 }
+
+LIBKERN_DEFINE_PATCHABLE(int, typolicy, (int *policy,
+                                         bool set_policy))
+{
+    /*
+     * the pointer must always be set
+     * by the logic of how the symbol
+     * is intended to work.
+     */
+    if(policy == NULL)
+    {
+        errno = EINVAL;
+        return -1;
+    }
+    
+    int ret = 0;
+    if(set_policy)
+    {
+        ret = TYLDPolicySetCurrent(*policy) ? 0 : -1;
+    }
+    else
+    {
+        *policy = TYLDPolicyGetCurrent();
+    }
+    
+    /*
+     * when the API denies then we just set
+     * EPERM.
+     */
+    if(ret == -1)
+    {
+        errno = EPERM;
+    }
+    
+    return 0;
+}
+
+LIBKERN_DEFINE_PATCHABLE(int, typolicy_supported, (void))
+{
+    return TYLDPolicyGetSupported();
+}
+

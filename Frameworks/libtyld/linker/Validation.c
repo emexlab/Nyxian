@@ -24,7 +24,7 @@
 #include <assert.h>
 #include <Frameworks/Broadpatch/Broadpatch.h>
 #include "Validation.h"
-#include "../api/typolicy.h"
+#include "Policy.h"
 #include "../engine/mask.h"
 
 struct linkedit_data_command* findSignatureCommand(struct mach_header_64* header)

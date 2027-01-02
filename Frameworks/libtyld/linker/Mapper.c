@@ -23,7 +23,7 @@
 #include <errno.h>
 #include <Frameworks/Broadpatch/Broadpatch.h>
 #include "Mapper.h"
-#include "../api/typolicy.h"
+#include "Policy.h"
 #include <sys/stat.h>
 #include <assert.h>
 

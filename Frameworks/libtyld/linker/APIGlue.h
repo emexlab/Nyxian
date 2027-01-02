@@ -24,4 +24,34 @@
 
 #include <dlfcn.h>
 
+/*
+ * this is so we can get the flags
+ * outside of Policy API while we
+ * don't take the internal symbols.
+ */
+#define TYLD_IS_API_GLUE 1
+#include "Policy.h"
+#undef TYLD_IS_API_GLUE
+
+/*
+ * opens mach object from virtual file
+ * system and returns a handle which
+ * you can use inside the TYLD api.
+ */
 void *tyopen(const char *path, int flags);
+
+/*
+ * when set_policy is false typolicy
+ * will instead return the current policy
+ * TYLD operates at.
+ *
+ * when setting policy make sure it is a
+ * supported policy.
+ */
+int typolicy(int *policy, bool set_policy);
+
+/*
+ * returns the current policy flags supported
+ * this is so this code can be used dynamically.
+ */
+int typolicy_supported(void);

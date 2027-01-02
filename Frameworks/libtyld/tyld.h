@@ -23,4 +23,3 @@
 #pragma once
 
 #include "linker/APIGlue.h"
-#include "api/typolicy.h"

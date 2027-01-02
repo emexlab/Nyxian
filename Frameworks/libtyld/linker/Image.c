@@ -23,7 +23,7 @@
 #include "Image.h"
 #include "resolve.h"
 #include "Panic.h"
-#include "../api/typolicy.h"
+#include "Policy.h"
 #include <assert.h>
 #include <os/lock.h>
 
@@ -45,7 +45,7 @@ DEFINE_KOBJECT_MAIN_EVENT_HANDLER(kxld_image)
             TYLDPanic("attempting to copy or snapshot a kxld image object is illegal");
         case KOBJECT_EVENT_INIT:
             image_info->kernel_extension.safe_to_unmap = true;
-            assert(typolicy(&image_info->execution_environment.policy, false) == 0);
+            image_info->execution_environment.policy = TYLDPolicyGetCurrent();
             return 0;
         case KOBJECT_EVENT_DEINIT:
             if(image_info->kernel_extension.mod != NULL)
