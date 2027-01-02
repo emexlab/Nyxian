@@ -22,17 +22,10 @@
 
 #include "Image.h"
 #include "resolve.h"
+#include "Panic.h"
 #include "../api/typolicy.h"
 #include <assert.h>
 #include <os/lock.h>
-
-[[noreturn]] static inline void kpanic(const char *fmt, ...)
-{
-    va_list args;
-    va_start(args, fmt);
-    vprintf(fmt, args);
-    __builtin_trap();
-}
 
 DEFINE_KOBJECT_MAIN_EVENT_HANDLER(kxld_image)
 {
@@ -49,7 +42,7 @@ DEFINE_KOBJECT_MAIN_EVENT_HANDLER(kxld_image)
     {
         case KOBJECT_EVENT_COPY:
         case KOBJECT_EVENT_SNAPSHOT:
-            kpanic("attempting to copy or snapshot a kxld image object is illegal");
+            TYLDPanic("attempting to copy or snapshot a kxld image object is illegal");
         case KOBJECT_EVENT_INIT:
             image_info->kernel_extension.safe_to_unmap = true;
             assert(typolicy(&image_info->execution_environment.policy, false) == 0);
@@ -64,7 +57,7 @@ DEFINE_KOBJECT_MAIN_EVENT_HANDLER(kxld_image)
                         kern_return_t kr = image_info->kernel_extension.mod->stop();
                         if(kr != KERN_SUCCESS)
                         {
-                            kpanic("kext '%s' failed to stop: %s", image_info->kernel_extension.mod->identifier, mach_error_string(kr));
+                            TYLDPanic("kext '%s' failed to stop: %s", image_info->kernel_extension.mod->identifier, mach_error_string(kr));
                         }
                     }
                     if(image_info->kernel_extension.is_initialized && image_info->kernel_extension.mod->deinit)
@@ -72,13 +65,13 @@ DEFINE_KOBJECT_MAIN_EVENT_HANDLER(kxld_image)
                         kern_return_t kr = image_info->kernel_extension.mod->deinit();
                         if(kr != KERN_SUCCESS)
                         {
-                            kpanic("kext '%s' failed to deinitialize: %s", image_info->kernel_extension.mod->identifier, mach_error_string(kr));
+                            TYLDPanic("kext '%s' failed to deinitialize: %s", image_info->kernel_extension.mod->identifier, mach_error_string(kr));
                         }
                     }
                     kern_return_t kr = KXUnregisterKext(image_info);
                     if(kr != KERN_SUCCESS && kr != KERN_NOT_FOUND)
                     {
-                        kpanic("kext '%s' failed to unregister: %s", image_info->kernel_extension.mod->identifier, mach_error_string(kr));
+                        TYLDPanic("kext '%s' failed to unregister: %s", image_info->kernel_extension.mod->identifier, mach_error_string(kr));
                     }
                 }
                 
@@ -91,7 +84,7 @@ DEFINE_KOBJECT_MAIN_EVENT_HANDLER(kxld_image)
                         kern_return_t kr = KXGetRegisteredKextForIdentifier(image_info->kernel_extension.mod->dependencies[i].identifier, &depImageInfo);
                         if(kr != KERN_SUCCESS)
                         {
-                            kpanic("failed to find previously resolvable dependency that was reference incremented");
+                            TYLDPanic("failed to find previously resolvable dependency that was reference incremented");
                         }
                         kobject_release(depImageInfo);
                     }

@@ -27,6 +27,7 @@
 #include <assert.h>
 #include <dlfcn.h>
 #include "kobject.h"
+#include "../linker/Panic.h"
 
 static inline boolean_t __kobject_init(kobject_main_event_handler_t handler,
                                        kobject_base_type_t base_type,
@@ -318,14 +319,6 @@ out_release:
     return mkr;
 }
 
-[[noreturn]] static inline void kpanic(const char *fmt, ...)
-{
-    va_list args;
-    va_start(args, fmt);
-    vprintf(fmt, args);
-    __builtin_trap();
-}
-
 kern_return_t kobject_retain(void *ptr)
 {
     /* the boring checks, that tho make sure it runs */
@@ -344,7 +337,7 @@ kern_return_t kobject_retain(void *ptr)
      */
     if(!object->memory_is_owned)
     {
-        kpanic("kernel object with type %d was attempted to retain while unowned", object->base_type);
+        TYLDPanic("kernel object with type %d was attempted to retain while unowned", object->base_type);
     }
     
     /* performing retain if valid */
@@ -416,7 +409,7 @@ void kobject_release(void *ptr)
                 }
                 break;
             default:
-                kpanic("unknown kernel object type(%d) got deinitilized", object->base_type);
+                TYLDPanic("unknown kernel object type(%d) got deinitilized", object->base_type);
                 break;
         }
     }
@@ -429,7 +422,7 @@ void kobject_release(void *ptr)
          * happens on reference underflow, by design a
          * panic cuz this never happens legitimately
          */
-        kpanic("reference underflow on kernel object @ %p with main event handler @ %p (%s)", object, info.dli_fbase, info.dli_fname);
+        TYLDPanic("reference underflow on kernel object @ %p with main event handler @ %p (%s)", object, info.dli_fbase, info.dli_fname);
     }
 }
 

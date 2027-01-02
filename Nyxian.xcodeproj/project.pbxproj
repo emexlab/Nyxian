@@ -793,6 +793,7 @@
 				libtyld/linker/KMod.c,
 				libtyld/linker/Mapper.c,
 				libtyld/linker/ObjC.c,
+				libtyld/linker/Panic.c,
 				libtyld/linker/pseudo.c,
 				libtyld/linker/radix.c,
 				libtyld/linker/resolve.c,
