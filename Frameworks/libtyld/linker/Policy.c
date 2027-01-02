@@ -22,6 +22,7 @@
 
 #include "Policy.h"
 #include "Global.h"
+#include <Frameworks/Broadpatch/Broadpatch.h>
 
 /*
  * this macro may not be a constant since
@@ -29,7 +30,7 @@
  */
 #define TYPOLICY_SUPPORTED      (TYPOLICY_LOCK | TYPOLICY_MAP_PRIVATE | TYPOLICY_CS_STRICT)
 
-int TYLDPolicyGetCurrent(void)
+LIBKERN_DEFINE_PATCHABLE(int, TYLDPolicyGetCurrent, (void))
 {
     int policy = TYPOLICY_NONE;
     os_unfair_lock_lock(&TYLDGlobal->Lock.policy);
@@ -38,7 +39,7 @@ int TYLDPolicyGetCurrent(void)
     return policy;
 }
 
-bool TYLDPolicySetCurrent(int policy)
+LIBKERN_DEFINE_PATCHABLE(bool, TYLDPolicySetCurrent, (int policy))
 {
     if(policy & ~TYPOLICY_SUPPORTED)
     {
@@ -67,7 +68,7 @@ bool TYLDPolicySetCurrent(int policy)
     return true;
 }
 
-int TYLDPolicyGetSupported(void)
+LIBKERN_DEFINE_PATCHABLE(int, TYLDPolicyGetSupported, (void))
 {
     return TYPOLICY_SUPPORTED;
 }
