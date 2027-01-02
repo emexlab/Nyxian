@@ -1,58 +1,55 @@
 /*
- * SPDX-License-Identifier: AGPL-3.0-or-later
+ * SPDX-License-Identifier: LicenseRef-EPSL-1.2
  *
- * Copyright (C) 2026 emexlab
+ * Copyright (C) 2025 - 2026 emexlab
  *
- * This file is part of emex64.
+ * This file is part of Nyxian.
  *
- * emex64 is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * Licensed under the emexLabs Public Source License, version 1.2
+ * (EPSL 1.2).
  *
- * emex64 is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU Affero General Public License for more details.
+ * Private use and modification are permitted under the license.
+ * Redistribution of source or binaries, modified or unmodified,
+ * requires prior written permission from emexLabs.
  *
- * You should have received a copy of the GNU Affero General Public License
- * along with emex64. If not, see <https://www.gnu.org/licenses/>.
+ * External deployment is subject to the source-availability
+ * requirements and other conditions of the license.
+ *
+ * Provided "AS IS", without warranty, to the extent permitted by law.
+ *
+ * See LICENSE for the full license terms.
  */
 
-#include <stdio.h>
-#include <unistd.h>
-#include <stdlib.h>
-#include <fcntl.h>
 #include <errno.h>
 #include <os/lock.h>
+#include <dlfcn.h>
 #include <Frameworks/Broadpatch/Broadpatch.h>
-#include "tyopen.h"
-#include "../linker/File.h"
-#include "../linker/Validation.h"
-#include "../linker/Image.h"
-#include "../linker/Mapper.h"
-#include "../linker/kext/KMod.h"
-#include "../linker/resolve.h"
-#include "../linker/Fixup.h"
-#include "../linker/Export.h"
-#include "../linker/ObjC.h"
-#include "../linker/Init.h"
-#include "../linker/InfoPopulate.h"
+#include "Open.h"
+#include "File.h"
+#include "Validation.h"
+#include "Image.h"
+#include "Mapper.h"
+#include "kext/KMod.h"
+#include "resolve.h"
+#include "Fixup.h"
+#include "Export.h"
+#include "ObjC.h"
+#include "Init.h"
+#include "InfoPopulate.h"
 
 static os_unfair_lock g_tyld_lock = OS_UNFAIR_LOCK_INIT;
 
-LIBKERN_DEFINE_PATCHABLE(void *, tyopen, (const char *path,
-                                          int flags))
+LIBKERN_DEFINE_PATCHABLE(void*, TYLDOpen, (const char *path,
+                                           int flags))
 {
+    /*
+     * opens the mach object safely with
+     * temper protection using apples internal
+     * file descriptor guards.
+     */
     TYLDFile *file = TYLDFileCreateWithPath(path);
     if(file == NULL)
     {
-        return NULL;
-    }
-    
-    if(file->fileDescriptor < 0)
-    {
-        errno = EINVAL;
         return NULL;
     }
     
@@ -60,13 +57,13 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen, (const char *path,
     
     /*
      * validating entire integrity how the mach
-     * object is built from bottom to top.
+     * object is built from bottom to top and
+     * the flags and so on.
      */
     if(!TYLDFileValidateMachOStructure(file))
     {
         TYLDFileDestroy(file);
         os_unfair_lock_unlock(&g_tyld_lock);
-        errno = EBADEXEC;   /* executable is not supported */
         return NULL;
     }
     
@@ -79,7 +76,6 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen, (const char *path,
     {
         TYLDFileDestroy(file);
         os_unfair_lock_unlock(&g_tyld_lock);
-        errno = ENOMEM;
         return NULL;
     }
     
@@ -88,7 +84,6 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen, (const char *path,
         TYLDFileDestroy(file);
         kobject_release(image_info);
         os_unfair_lock_unlock(&g_tyld_lock);
-        errno = EPERM;
         return NULL;
     }
     
@@ -102,7 +97,6 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen, (const char *path,
         TYLDFileDestroy(file);
         kobject_release(image_info);
         os_unfair_lock_unlock(&g_tyld_lock);
-        errno = EPERM;
         return NULL;
     }
     
@@ -122,7 +116,6 @@ LIBKERN_DEFINE_PATCHABLE(void *, tyopen, (const char *path,
     {
         kobject_release(image_info);
         os_unfair_lock_unlock(&g_tyld_lock);
-        errno = ENOEXEC;
         return NULL;
     }
     

@@ -22,15 +22,13 @@
 #include <errno.h>
 #include <os/lock.h>
 #include "typolicy.h"
+#include "../linker/Global.h"
 
 /*
  * this macro may not be a constant since
  * policy flags may change in the future.
  */
 #define TYPOLICY_SUPPORTED      (TYPOLICY_LOCK | TYPOLICY_MAP_PRIVATE | TYPOLICY_CS_STRICT)
-
-static os_unfair_lock __lock = OS_UNFAIR_LOCK_INIT;
-static int __current_policy = TYPOLICY_NONE;
 
 int typolicy(int *policy,
              bool set_policy)
@@ -56,7 +54,7 @@ int typolicy(int *policy,
         return -1;
     }
     
-    os_unfair_lock_lock(&__lock);
+    os_unfair_lock_lock(&TYLDGlobal->Lock.policy);
     
     /*
      * policy cannot be locked which
@@ -64,9 +62,9 @@ int typolicy(int *policy,
      * set with TYPOLICY_LOCK in the
      * policies.
      */
-    if(set_policy && (__current_policy & TYPOLICY_LOCK))
+    if(set_policy && (TYLDGlobal->Policy.current & TYPOLICY_LOCK))
     {
-        os_unfair_lock_unlock(&__lock);
+        os_unfair_lock_unlock(&TYLDGlobal->Lock.policy);
         errno = EPERM;
         return -1;
     }
@@ -79,11 +77,11 @@ int typolicy(int *policy,
      */
     if(set_policy)
     {
-        __current_policy = *policy;
+        TYLDGlobal->Policy.current = *policy;
     }
-    *policy = __current_policy;
+    *policy = TYLDGlobal->Policy.current;
     
-    os_unfair_lock_unlock(&__lock);
+    os_unfair_lock_unlock(&TYLDGlobal->Lock.policy);
     
     return 0;
 }

@@ -773,7 +773,6 @@
 		8F4DF13030E556AE00E53C78 /* Exceptions for "Frameworks" folder in "libtyld" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				libtyld/api/tyopen.c,
 				libtyld/api/typolicy.c,
 				libtyld/compat/posix.c,
 				libtyld/engine/arm64/tyld_ncall.c,
@@ -782,10 +781,12 @@
 				libtyld/engine/ncall.S,
 				libtyld/engine/tyld_dispatch.c,
 				libtyld/engine/tyld_server.c,
+				libtyld/linker/APIGlue.c,
 				libtyld/linker/Error.c,
 				libtyld/linker/Export.c,
 				libtyld/linker/File.c,
 				libtyld/linker/Fixup.c,
+				libtyld/linker/Global.c,
 				libtyld/linker/Image.c,
 				libtyld/linker/InfoPopulate.c,
 				libtyld/linker/Init.c,
@@ -793,6 +794,7 @@
 				libtyld/linker/kext/KThread.c,
 				libtyld/linker/Mapper.c,
 				libtyld/linker/ObjC.c,
+				libtyld/linker/Open.c,
 				libtyld/linker/Panic.c,
 				libtyld/linker/pseudo.c,
 				libtyld/linker/radix.c,

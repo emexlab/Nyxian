@@ -22,5 +22,5 @@
 
 #pragma once
 
-#include "api/tyopen.h"
+#include "linker/APIGlue.h"
 #include "api/typolicy.h"
