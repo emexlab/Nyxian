@@ -25,6 +25,7 @@
 #include <stdint.h>
 #include <os/lock.h>
 #include <mach/vm_types.h>
+#include <sys/param.h>
 
 struct TYLDGlobal {
     vm_size_t page_size;
@@ -48,7 +49,7 @@ struct TYLDGlobal {
          * using @executable_path in their
          * paths.
          */
-        const char *executable_path;
+        char executable_path[PATH_MAX];
         
         /*
          * later it will also have all images
