@@ -20,22 +20,28 @@
  * See LICENSE for the full license terms.
  */
 
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <stdarg.h>
+#include <assert.h>
+#include <Frameworks/Broadpatch/Broadpatch.h>
 #include "Error.h"
 
 typedef struct TYLDErrorSegment {
-    size_t length;
+    size_t index;
     struct TYLDErrorSegment *next;
 } TYLDErrorSegment;
 
 typedef struct {
     TYLDErrorSegment *error_segment_stack;
+    size_t length;
     char *error;
 } TYLDErrorStateMachine;
 
-_Thread_local TYLDErrorStateMachine __tyld_error_state_machine;
+_Thread_local TYLDErrorStateMachine __tyld_error_state_machine = { 0 };
 
-void TYLDErrorReset(void)
+LIBKERN_DEFINE_PATCHABLE(void, TYLDErrorReset, (void))
 {
     /* destroying error buffer */
     if(__tyld_error_state_machine.error != NULL)
@@ -51,20 +57,76 @@ void TYLDErrorReset(void)
         free(segment);
         segment = next_segment;
     }
+    
+    bzero(&__tyld_error_state_machine, sizeof(__tyld_error_state_machine));
 }
 
-bool TYLDErrorPush(const char *fmt,
-                   ...)
+LIBKERN_DEFINE_PATCHABLE(void, TYLDErrorPush,(const char *fmt,
+                                              ...))
 {
-    return true;
-}
-
-void TYLDErrorPop(void)
-{
+    /* first we need the length it self */
+    size_t length = 0;
+    
+    /* getting the length */
+    {
+        va_list args;
+        va_start(args, fmt);
+        length = (size_t)vsnprintf(NULL, 0, fmt, args) + 1;
+        va_end(args);
+    }
+    
+    /* now we (re)allocate the error buffer */
+    size_t index = __tyld_error_state_machine.length;   /* string injection index */
+    size_t full_error_length = __tyld_error_state_machine.length + length;
+    char *error = realloc(__tyld_error_state_machine.error, full_error_length + 1);
+    assert(error != NULL);
+    __tyld_error_state_machine.length = full_error_length;
+    __tyld_error_state_machine.error = error;
+    
+    /* now we place it into the buffer */
+    {
+        va_list args;
+        va_start(args, fmt);
+        if(index != 0)
+        {
+            index --;
+        }
+        vsnprintf(error + index, length, fmt, args);
+        va_end(args);
+    }
+    
+    /* now we create the stack frame */
+    TYLDErrorSegment *segment = calloc(1, sizeof(TYLDErrorSegment));
+    assert(segment != NULL);
+    segment->index = index;
+    segment->next = __tyld_error_state_machine.error_segment_stack;
+    if(__tyld_error_state_machine.error_segment_stack != NULL)
+    {
+        __tyld_error_state_machine.error_segment_stack->next = segment;
+    }
+    __tyld_error_state_machine.error_segment_stack = segment;
+    
     return;
 }
 
-char *TYLDErrorGet(void)
+LIBKERN_DEFINE_PATCHABLE(void, TYLDErrorPop, (void))
 {
-    return NULL;
+    if(__tyld_error_state_machine.error_segment_stack != NULL)
+    {
+        /* first popping the string */
+        char *error = realloc(__tyld_error_state_machine.error, __tyld_error_state_machine.error_segment_stack->index + 1);
+        error[__tyld_error_state_machine.error_segment_stack->index] = '\0';
+        __tyld_error_state_machine.error = error;
+        
+        /* next popping the stack */
+        TYLDErrorSegment *next = __tyld_error_state_machine.error_segment_stack->next;
+        free(__tyld_error_state_machine.error_segment_stack);
+        __tyld_error_state_machine.error_segment_stack = next;
+    }
+    return;
+}
+
+LIBKERN_DEFINE_PATCHABLE(char *,TYLDErrorGet, (void))
+{
+    return __tyld_error_state_machine.error;
 }

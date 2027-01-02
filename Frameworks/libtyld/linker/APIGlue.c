@@ -50,23 +50,46 @@ LIBKERN_DEFINE_PATCHABLE(void*, tyopen, (const char *path,
      * for example.
      */
     TYLDErrorReset();
+    TYLDErrorPush("tyopen(%s, 0x%04lx): tried: ", path, flags);
     
     /*
-     * opens the mach object safely with
-     * temper protection using apples internal
-     * file descriptor guards.
+     * later we will make a list of paths to try
+     * and resolve labels in it like @executable_path
+     * and @loader_path by using the libraries where
+     * the call came from.
      */
-    TYLDFile *file = TYLDFileCreateWithPath(path);
-    if(file == NULL)
+    void *handle = NULL;
     {
-        os_unfair_lock_unlock(&TYLDGlobal->Lock.api);
-        return NULL;
+        TYLDErrorPush("'%s' ", path);
+        /*
+         * opens the mach object safely with
+         * temper protection using apples internal
+         * file descriptor guards.
+         */
+        TYLDFile *file = TYLDFileCreateWithPath(path);
+        if(file == NULL)
+        {
+            TYLDErrorPush("(no such file)", path);
+            os_unfair_lock_unlock(&TYLDGlobal->Lock.api);
+            return NULL;
+        }
+        
+        /*
+         * from now on TYLD manages what error reason it is
+         * or isint, only if it is a handle it means it didn't
+         * and that we have to.
+         */
+        handle = TYLDOpenHandle(file, flags);
+        TYLDFileDestroy(file);
+        
+        if(handle != NULL)
+        {
+            TYLDErrorPush("(success)", path);
+        }
     }
     
-    void *handle = TYLDOpenHandle(file, flags);
-    TYLDFileDestroy(file);
     os_unfair_lock_unlock(&TYLDGlobal->Lock.api);
-    return handle;
+    return NULL;
 }
 
 LIBKERN_DEFINE_PATCHABLE(int, typolicy, (int *policy,

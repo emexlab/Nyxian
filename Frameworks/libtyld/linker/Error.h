@@ -43,7 +43,7 @@ void TYLDErrorReset(void);
  * since the prefix is just to direct where
  * the error message came from.
  */
-bool TYLDErrorPush(const char *fmt, ...);
+void TYLDErrorPush(const char *fmt, ...);
 
 void TYLDErrorPop(void);
 char *TYLDErrorGet(void);
