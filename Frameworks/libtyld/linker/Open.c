@@ -39,15 +39,9 @@
 
 static os_unfair_lock g_tyld_lock = OS_UNFAIR_LOCK_INIT;
 
-LIBKERN_DEFINE_PATCHABLE(void*, TYLDOpen, (const char *path,
-                                           int flags))
+LIBKERN_DEFINE_PATCHABLE(void *, TYLDOpenHandle, (TYLDFile *file,
+                                                  int flags))
 {
-    /*
-     * opens the mach object safely with
-     * temper protection using apples internal
-     * file descriptor guards.
-     */
-    TYLDFile *file = TYLDFileCreateWithPath(path);
     if(file == NULL)
     {
         return NULL;
@@ -62,7 +56,6 @@ LIBKERN_DEFINE_PATCHABLE(void*, TYLDOpen, (const char *path,
      */
     if(!TYLDFileValidateMachOStructure(file))
     {
-        TYLDFileDestroy(file);
         os_unfair_lock_unlock(&g_tyld_lock);
         return NULL;
     }
@@ -74,14 +67,12 @@ LIBKERN_DEFINE_PATCHABLE(void*, TYLDOpen, (const char *path,
     kxld_image_info_t *image_info = NULL;
     if(kobject_allocate(&image_info, GET_KOBJECT_MAIN_EVENT_HANDLER(kxld_image)) != KERN_SUCCESS)
     {
-        TYLDFileDestroy(file);
         os_unfair_lock_unlock(&g_tyld_lock);
         return NULL;
     }
     
     if(!TYLDInfoPopulate(file, image_info))
     {
-        TYLDFileDestroy(file);
         kobject_release(image_info);
         os_unfair_lock_unlock(&g_tyld_lock);
         return NULL;
@@ -94,25 +85,19 @@ LIBKERN_DEFINE_PATCHABLE(void*, TYLDOpen, (const char *path,
      */
     if(!TYLDMachObjectValidate(file, flags, image_info))
     {
-        TYLDFileDestroy(file);
         kobject_release(image_info);
         os_unfair_lock_unlock(&g_tyld_lock);
         return NULL;
     }
     
     /* we need the path obviously */
-    if(fcntl(file->fileDescriptor, F_GETPATH, image_info->identity.path) != 0)
-    {
-        TYLDFileDestroy(file);
-        kobject_release(image_info);
-        os_unfair_lock_unlock(&g_tyld_lock);
-        /* caller set's errno */
-        return NULL;
-    }
+    strlcpy(image_info->identity.path, file->path, sizeof(file->path));
     
-    bool success = TYLDMapperMachObjectMap(file, flags, image_info);
-    TYLDFileDestroy(file);
-    if(!success)
+    /*
+     * maps the mach object it self officially by
+     * its segments into virtual address space.
+     */
+    if(!TYLDMapperMachObjectMap(file, flags, image_info))
     {
         kobject_release(image_info);
         os_unfair_lock_unlock(&g_tyld_lock);

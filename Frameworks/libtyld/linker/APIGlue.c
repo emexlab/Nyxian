@@ -30,6 +30,7 @@
  *
  * #include "APIGlue.h"
  */
+#include "Global.h"
 #include "Error.h"
 #include "Open.h"
 #include "Policy.h"
@@ -38,6 +39,8 @@
 LIBKERN_DEFINE_PATCHABLE(void*, tyopen, (const char *path,
                                          int flags))
 {
+    os_unfair_lock_lock(&TYLDGlobal->Lock.api);
+    
     /*
      * the APIGlue exists practically for error
      * report with tyerror().
@@ -47,7 +50,23 @@ LIBKERN_DEFINE_PATCHABLE(void*, tyopen, (const char *path,
      * for example.
      */
     TYLDErrorReset();
-    return TYLDOpen(path, flags);
+    
+    /*
+     * opens the mach object safely with
+     * temper protection using apples internal
+     * file descriptor guards.
+     */
+    TYLDFile *file = TYLDFileCreateWithPath(path);
+    if(file == NULL)
+    {
+        os_unfair_lock_unlock(&TYLDGlobal->Lock.api);
+        return NULL;
+    }
+    
+    void *handle = TYLDOpenHandle(file, flags);
+    TYLDFileDestroy(file);
+    os_unfair_lock_unlock(&TYLDGlobal->Lock.api);
+    return handle;
 }
 
 LIBKERN_DEFINE_PATCHABLE(int, typolicy, (int *policy,

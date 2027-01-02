@@ -22,4 +22,6 @@
 
 #pragma once
 
-void *TYLDOpen(const char *path, int flags);
+#include "File.h"
+
+void *TYLDOpenHandle(TYLDFile *file, int flags);

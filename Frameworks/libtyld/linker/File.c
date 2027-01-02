@@ -28,7 +28,7 @@
 #include <sys/mman.h>
 #include <mach-o/fat.h>
 #include "File.h"
-#include "validation.h"
+#include "Validation.h"
 
 #define MH_NECESSARY_FLAGS      (MH_NOUNDEFS | MH_DYLDLINK | MH_TWOLEVEL)
 
@@ -74,9 +74,11 @@ TYLDFile *TYLDFileCreateWithPath(const char *path)
         return NULL;
     }
     
+    strlcpy(file->path, path, sizeof(file->path));
+    
     /* now we open the file initially */
     arc4random_buf(&file->fileGuard, sizeof(file->fileGuard));
-    file->fileDescriptor = guarded_open_np(path, &file->fileGuard, GUARD_CLOSE | GUARD_DUP | GUARD_SOCKET_IPC | GUARD_FILEPORT | GUARD_WRITE, O_RDONLY | O_CLOEXEC);
+    file->fileDescriptor = guarded_open_np(file->path, &file->fileGuard, GUARD_CLOSE | GUARD_DUP | GUARD_SOCKET_IPC | GUARD_FILEPORT | GUARD_WRITE, O_RDONLY | O_CLOEXEC);
     if(file->fileDescriptor < 0)
     {
         goto out_free;

@@ -28,10 +28,11 @@
 #include <sys/stat.h>
 #include <Nyxian/LindChain/Private/sys/guarded.h>
 #include <mach-o/loader.h>
+#include <sys/param.h>
 
 typedef struct {
     /* the path of the file */
-    char *path;
+    char path[PATH_MAX];
     
     /*
      * guarded file descriptor
