@@ -31,7 +31,7 @@
 #include "../linker/Validation.h"
 #include "../linker/Image.h"
 #include "../linker/Mapper.h"
-#include "../linker/KMod.h"
+#include "../linker/kext/KMod.h"
 #include "../linker/resolve.h"
 #include "../linker/Fixup.h"
 #include "../linker/Export.h"

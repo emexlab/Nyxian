@@ -24,7 +24,7 @@
 #include <Frameworks/Broadpatch/Broadpatch.h>
 #include "Init.h"
 #include "validation.h"
-#include "KextThread.h"
+#include "kext/KThread.h"
 #include "../engine/emex64/core.h"
 #include "../engine/call.h"
 
