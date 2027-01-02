@@ -36,8 +36,11 @@ struct TYLDGlobal *TYLDGlobal = &(struct TYLDGlobal){
     }
 };
 
+extern void __tyld_server_constructor(void);
+
 __attribute__((constructor))
 static void __TYLDGlobalInit(void)
 {
     TYLDGlobal->page_size = TYLDMapperGetPageSize();
+    __tyld_server_constructor();
 }

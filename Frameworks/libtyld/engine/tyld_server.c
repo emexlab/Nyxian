@@ -240,8 +240,8 @@ static void *__tyld_server_loop(void *ctx)
     return NULL;
 }
 
-__attribute__((constructor))
-static void __tyld_server_constructor(void)
+__attribute__((visibility("default")))
+extern void __tyld_server_constructor(void)
 {
     /*
      * the problem trying to solve is the problem
