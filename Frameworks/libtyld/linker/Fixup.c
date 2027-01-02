@@ -269,7 +269,8 @@ static bool TYLDApplyBinds(kxld_image_info_t *ii,
 
 static bool TYLDApplyDyldInfoFixups(kxld_image_info_t *image_info,
                                     const struct dyld_info_command *di,
-                                    const uint64_t *segBase, uint32_t segCount)
+                                    const uint64_t *segBase,
+                                    uint32_t segCount)
 {
     const uint8_t *fb = (const uint8_t *)image_info->object.base + image_info->object.slice_offset;
     
