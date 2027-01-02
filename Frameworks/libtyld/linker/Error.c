@@ -65,45 +65,38 @@ LIBKERN_DEFINE_PATCHABLE(void, TYLDErrorPush,(const char *fmt,
                                               ...))
 {
     /* first we need the length it self */
-    size_t length = 0;
+    size_t needed = 0;
     
     /* getting the length */
     {
         va_list args;
         va_start(args, fmt);
-        length = (size_t)vsnprintf(NULL, 0, fmt, args) + 1;
+        needed = (size_t)vsnprintf(NULL, 0, fmt, args);
         va_end(args);
     }
     
     /* now we (re)allocate the error buffer */
-    size_t index = __tyld_error_state_machine.length;   /* string injection index */
-    size_t full_error_length = __tyld_error_state_machine.length + length;
-    char *error = realloc(__tyld_error_state_machine.error, full_error_length + 1);
+    size_t old_len = __tyld_error_state_machine.length;
+    size_t new_len = old_len + needed;
+    char *error = realloc(__tyld_error_state_machine.error, new_len + 1);
     assert(error != NULL);
-    __tyld_error_state_machine.length = full_error_length;
-    __tyld_error_state_machine.error = error;
     
     /* now we place it into the buffer */
     {
         va_list args;
         va_start(args, fmt);
-        if(index != 0)
-        {
-            index --;
-        }
-        vsnprintf(error + index, length, fmt, args);
+        vsnprintf(error + old_len, needed + 1, fmt, args);
         va_end(args);
     }
+    
+    __tyld_error_state_machine.length = new_len;
+    __tyld_error_state_machine.error = error;
     
     /* now we create the stack frame */
     TYLDErrorSegment *segment = calloc(1, sizeof(TYLDErrorSegment));
     assert(segment != NULL);
-    segment->index = index;
+    segment->index = old_len;
     segment->next = __tyld_error_state_machine.error_segment_stack;
-    if(__tyld_error_state_machine.error_segment_stack != NULL)
-    {
-        __tyld_error_state_machine.error_segment_stack->next = segment;
-    }
     __tyld_error_state_machine.error_segment_stack = segment;
     
     return;

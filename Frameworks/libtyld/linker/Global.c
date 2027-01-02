@@ -21,6 +21,7 @@
  */
 
 #include "Global.h"
+#include "Mapper.h"
 
 struct TYLDGlobal *TYLDGlobal = &(struct TYLDGlobal){
     .Lock = {
@@ -34,3 +35,9 @@ struct TYLDGlobal *TYLDGlobal = &(struct TYLDGlobal){
         .current = 0,
     }
 };
+
+__attribute__((constructor))
+static void __TYLDGlobalInit(void)
+{
+    TYLDGlobal->page_size = TYLDMapperGetPageSize();
+}

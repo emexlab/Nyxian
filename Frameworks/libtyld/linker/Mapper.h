@@ -40,6 +40,8 @@ typedef struct {
     uintptr_t end_address;
 } TYLDMapping;
 
+extern vm_size_t TYLDMapperGetPageSize(void);
+
 extern int TYLDMapperMMAPProtectionGetInitial(void);
 extern int TYLDMapperMMAPFlagsGetInitial(void);
 

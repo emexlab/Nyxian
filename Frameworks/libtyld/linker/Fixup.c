@@ -22,6 +22,7 @@
 
 #include "Fixup.h"
 #include "resolve.h"
+#include "Error.h"
 #include <Frameworks/Broadpatch/Broadpatch.h>
 #include <mach-o/fixup-chains.h>
 #include <dlfcn.h>
@@ -140,6 +141,12 @@ static bool TYLDApplyRebases(kxld_image_info_t *ii,
                 break;
             }
             default:
+                /* many linkers pad the opcode stream */
+                if(opcode == 0 || byte == 0)
+                {
+                    return true;
+                }
+                TYLDErrorPush( "(unknown rebase opcode 0x%02x, raw byte 0x%02x, stream offset 0x%llx)", opcode, byte, (unsigned long long)(p - start - 1));
                 return false;
         }
     }
@@ -290,7 +297,9 @@ static bool TYLDApplyDyldInfoFixups(kxld_image_info_t *image_info,
 }
 
 static bool TYLDApplyChainedFixups(kxld_image_info_t *image_info,
-                                   const struct linkedit_data_command *chainedFixupsCmd)
+                                   const struct linkedit_data_command *chainedFixupsCmd,
+                                   const uint64_t *segBase,
+                                   uint32_t segCount)
 {
     const uint8_t *fileBase = image_info->object.base;
     
@@ -298,7 +307,7 @@ static bool TYLDApplyChainedFixups(kxld_image_info_t *image_info,
     const struct dyld_chained_starts_in_image *starts = (const void *)((const uint8_t *)hdr + hdr->starts_offset);
     const struct dyld_chained_import *imports = (const void *)((const uint8_t *)hdr + hdr->imports_offset);
     const char *symbolPool = (const char *)((const uint8_t *)hdr + hdr->symbols_offset);
-    bool unresolvedAllowed = image_info->kernel_extension.mod->flags & KMOD_FLAG_ALLOW_UNRESOLVED;
+    bool unresolvedAllowed = image_info->kernel_extension.mod && image_info->kernel_extension.mod->flags & KMOD_FLAG_ALLOW_UNRESOLVED;
     
     for(uint32_t segIdx = 0; segIdx < starts->seg_count; segIdx++)
     {
@@ -322,7 +331,12 @@ static bool TYLDApplyChainedFixups(kxld_image_info_t *image_info,
                 continue;
             }
             
-            uintptr_t pageAddr = (uintptr_t)image_info->object.slide + seg->segment_offset + (uintptr_t)pageIdx * seg->page_size;
+            if(segIdx >= segCount)
+            {
+                return false;
+            }
+            
+            uintptr_t pageAddr = segBase[segIdx] + (uintptr_t)pageIdx * seg->page_size;
             uintptr_t cursor = pageAddr + start;
             for(;;)
             {
@@ -404,7 +418,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDApplyFixups, (kxld_image_info_t *image_info))
         ptr += lc->cmdsize;
     }
     
-    if(chainedFixupsCmd && !TYLDApplyChainedFixups(image_info, chainedFixupsCmd))
+    if(chainedFixupsCmd && !TYLDApplyChainedFixups(image_info, chainedFixupsCmd, segBase, segCount))
     {
         return false;
     }

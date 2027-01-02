@@ -24,8 +24,11 @@
 
 #include <stdint.h>
 #include <os/lock.h>
+#include <mach/vm_types.h>
 
 struct TYLDGlobal {
+    vm_size_t page_size;
+    
     struct {
         /*
          * this lock is the main global TYLD

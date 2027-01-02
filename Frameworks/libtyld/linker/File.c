@@ -25,10 +25,13 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <string.h>
+#include <errno.h>
+#include <assert.h>
 #include <sys/mman.h>
 #include <mach-o/fat.h>
 #include "File.h"
 #include "Validation.h"
+#include "Error.h"
 
 #define MH_NECESSARY_FLAGS      (MH_NOUNDEFS | MH_DYLDLINK | MH_TWOLEVEL)
 
@@ -64,6 +67,7 @@ TYLDFile *TYLDFileCreateWithPath(const char *path)
     if(stat(path, &st) != 0)
     {
         /* huh */
+        TYLDErrorPush("(failed to query information about file: '%s')", strerror(errno));
         return NULL;
     }
     
@@ -71,6 +75,7 @@ TYLDFile *TYLDFileCreateWithPath(const char *path)
     TYLDFile *file = calloc(1, sizeof(TYLDFile));
     if(file == NULL)
     {
+        TYLDErrorPush("(ran out of memory)");
         return NULL;
     }
     
@@ -81,6 +86,7 @@ TYLDFile *TYLDFileCreateWithPath(const char *path)
     file->fileDescriptor = guarded_open_np(file->path, &file->fileGuard, GUARD_CLOSE | GUARD_DUP | GUARD_SOCKET_IPC | GUARD_FILEPORT | GUARD_WRITE, O_RDONLY | O_CLOEXEC);
     if(file->fileDescriptor < 0)
     {
+        TYLDErrorPush("(failed to open file: '%s')", strerror(errno));
         goto out_free;
     }
     
@@ -91,6 +97,7 @@ TYLDFile *TYLDFileCreateWithPath(const char *path)
     struct stat ost;
     if(fstat(file->fileDescriptor, &ost) != 0)
     {
+        TYLDErrorPush("(failed to query information about opened file: '%s')", strerror(errno));
         goto out_close_file_descriptor;
     }
     
@@ -106,6 +113,7 @@ TYLDFile *TYLDFileCreateWithPath(const char *path)
        st.st_mtimespec.tv_sec != ost.st_mtimespec.tv_sec ||
        st.st_mtimespec.tv_nsec != ost.st_mtimespec.tv_nsec)
     {
+        TYLDErrorPush("(opened file differs from file that was attempted to open)");
         goto out_close_file_descriptor;
     }
     
@@ -122,6 +130,7 @@ TYLDFile *TYLDFileCreateWithPath(const char *path)
     file->map = mmap(NULL, file->size, PROT_READ, MAP_SHARED, file->fileDescriptor, 0);
     if(file->map == MAP_FAILED)
     {
+        TYLDErrorPush("(failed to map file: '%s')", strerror(errno));
         goto out_close_file_descriptor;
     }
     
@@ -149,6 +158,7 @@ TYLDFile *TYLDFileCreateWithPath(const char *path)
     
     if(file->header == NULL)
     {
+        TYLDErrorPush("(file is not a compatible mach-o)");
         /* incompatible */
         goto out_unmap_file;
     }
@@ -178,14 +188,12 @@ void TYLDFileDestroy(TYLDFile *file)
 
 bool TYLDFileIsValid(TYLDFile *file)
 {
-    if(file == NULL)
-    {
-        return false;
-    }
+    assert(file != NULL);
     
     struct stat ost;
     if(fstat(file->fileDescriptor, &ost) != 0)
     {
+        TYLDErrorPush("(failed to query information about opened file: '%s')", strerror(errno));
         return false;
     }
     
@@ -201,10 +209,84 @@ bool TYLDFileIsValid(TYLDFile *file)
        file->mtimespec.tv_nsec != ost.st_mtimespec.tv_sec ||
        file->mtimespec.tv_sec != ost.st_mtimespec.tv_nsec)
     {
+        TYLDErrorPush("(opened file differs from file previously opened)");
         return false;
     }
     
     return true;
+}
+
+const char *TYLDSupportedArchitecturesString = "arm64, arm64e, emex64";
+const char *TYLDArchitectureStringForCPUType(cpu_type_t type,
+                                             cpu_subtype_t subtype)
+{
+    switch(type)
+    {
+        case CPU_TYPE_ARM:
+            return "arm";
+        case CPU_TYPE_ARM64:
+            switch(subtype)
+            {
+                case CPU_SUBTYPE_ARM64E:
+                    return "arm64e";
+                default:
+                    return "arm64";
+            }
+            return "arm64";
+        case CPU_TYPE_ARM64_32:
+            return "arm64_32";
+        case CPU_TYPE_MC88000:
+            return "mc88000";
+        case CPU_TYPE_SPARC:
+            return "sparc";
+        case CPU_TYPE_I860:
+            return "i860";
+        case CPU_TYPE_POWERPC:
+            return "powerpc";
+        case CPU_TYPE_POWERPC64:
+            return "powerpc64";
+        case CPU_TYPE_EMEX64:
+            return "emex64";
+        default:
+            return "unknown";
+    }
+}
+
+const char *TYLDFiletypeStringForFiletyle(int type)
+{
+    switch(type)
+    {
+        case MH_OBJECT:
+            return "relocatable object";
+        case MH_EXECUTE:
+            return "executable";
+        case MH_FVMLIB:
+            return "fixed VM shared library";
+        case MH_CORE:
+            return "core";
+        case MH_PRELOAD:
+            return "preloaded executable";
+        case MH_DYLIB:
+            return "dynamic library";
+        case MH_DYLINKER:
+            return "dynamic link editor";
+        case MH_BUNDLE:
+            return "dynamic bundle";
+        case MH_DYLIB_STUB:
+            return "dynamic library stub";
+        case MH_DSYM:
+            return "debug companion";
+        case MH_KEXT_BUNDLE:
+            return "kext";
+        case MH_FILESET:
+            return "fileset";
+        case MH_GPU_EXECUTE:
+            return "gpu executable";
+        case MH_GPU_DYLIB:
+            return "gpu dynamic library";
+        default:
+            return "unknown";
+    }
 }
 
 bool TYLDFileValidateMachOStructure(TYLDFile *file)
@@ -212,13 +294,7 @@ bool TYLDFileValidateMachOStructure(TYLDFile *file)
     /* magic must be 64bit MachO */
     if(file->header->magic != MH_MAGIC_64)
     {
-        return false;
-    }
-    
-    /* must be a known cpu type */
-    if(file->header->cputype != CPU_TYPE_ARM64 &&
-       file->header->cputype != CPU_TYPE_EMEX64)
-    {
+        TYLDErrorPush("(file is not a compatible mach-o)");
         return false;
     }
     
@@ -228,6 +304,22 @@ bool TYLDFileValidateMachOStructure(TYLDFile *file)
        file->header->filetype != MH_BUNDLE &&
        file->header->filetype != MH_KEXT_BUNDLE)
     {
+        TYLDErrorPush(
+            "(mach-o file, but it is an incompatible filetype (have '%s', need %s, %s, %s or %s))",
+            TYLDFiletypeStringForFiletyle(file->header->filetype),
+            TYLDFiletypeStringForFiletyle(MH_EXECUTE),
+            TYLDFiletypeStringForFiletyle(MH_DYLIB),
+            TYLDFiletypeStringForFiletyle(MH_BUNDLE),
+            TYLDFiletypeStringForFiletyle(MH_KEXT_BUNDLE)
+        );
+        return false;
+    }
+    
+    /* must be a known cpu type */
+    if(file->header->cputype != CPU_TYPE_ARM64 &&
+       file->header->cputype != CPU_TYPE_EMEX64)
+    {
+        TYLDErrorPush("(mach-o file, but it is an incompatible architecture (have '%s', need '%s'))", TYLDArchitectureStringForCPUType(file->header->cputype, file->header->cpusubtype), TYLDSupportedArchitecturesString);
         return false;
     }
     
@@ -241,31 +333,37 @@ bool TYLDFileValidateMachOStructure(TYLDFile *file)
        (file->header->flags & MH_BANNED) ||
        (file->header->flags & ~MH_SUPPORTED_FLAGS))
     {
+        TYLDErrorPush("(%s, but it has incompatible, unsupported or banned flags)", TYLDFiletypeStringForFiletyle(file->header->filetype));
         return false;
     }
     
-    /* now validate */
-    switch(file->header->filetype)
+    /* now validate flags  */
     {
-        case MH_EXECUTE:
-            if(file->header->flags & MH_DYLIB_ONLY)
-            {
-                /* dylib only is here */
-                return false;
-            }
-            break;
-        case MH_DYLIB:
-        case MH_BUNDLE:
-        case MH_KEXT_BUNDLE:
-            if(file->header->flags & MH_EXECUTE_ONLY)
-            {
-                /* dylib only is here */
-                return false;
-            }
-            break;
-        default:
-            break;
+        switch(file->header->filetype)
+        {
+            case MH_EXECUTE:
+                if(file->header->flags & MH_DYLIB_ONLY)
+                {
+                    goto filetype_flags_error;
+                }
+                break;
+            case MH_DYLIB:
+            case MH_BUNDLE:
+            case MH_KEXT_BUNDLE:
+                if(file->header->flags & MH_EXECUTE_ONLY)
+                {
+                    goto filetype_flags_error;
+                }
+                break;
+            default:
+                break;
+        }
+        goto filetype_flags_ok;
+    filetype_flags_error:
+        TYLDErrorPush("(%s, but it has incompatible flags for it's object type)", TYLDFiletypeStringForFiletyle(file->header->filetype));
+        return false;
     }
+filetype_flags_ok:
     
     /*
      * each file type has a minimum amount
@@ -356,35 +454,65 @@ bool TYLDFileValidateMachOStructure(TYLDFile *file)
             *((uintptr_t*)&ptr) += (uint64_t)ptr->cmdsize;
         }
         
-        /* now we check */
-        switch(file->header->filetype)
+        /* now we check the results */
+        if(file->header->filetype == MH_EXECUTE)
         {
-            case MH_EXECUTE:
-                if(!command.segment.pagezero ||
-                   !command.segment.text ||
-                   !command.segment.linkedit ||
-                   !command.dylinker ||
-                   !command.main ||
-                   !command.load_dylib ||
-                   !command.symtab ||
-                   !command.dysymtab)
-                {
-                    return false;
-                }
-                break;
-            case MH_BUNDLE:
-            case MH_KEXT_BUNDLE:
-            case MH_DYLIB:
-                if(!command.segment.text ||
-                   !command.segment.linkedit ||
-                   !command.dylib ||
-                   command.segment.pagezero)    /* shouldn't have pagezero */
-                {
-                    return false;
-                }
-                break;
-            default:
-                break;
+            if(!command.segment.pagezero)
+            {
+                TYLDErrorPush("(%s, but it has no '%s' segment load command)", TYLDFiletypeStringForFiletyle(file->header->filetype), SEG_PAGEZERO);
+                return false;
+            }
+            if(!command.dylinker)
+            {
+                TYLDErrorPush("(%s, but it has no 'LC_LOAD_DYLINKER' load command)", TYLDFiletypeStringForFiletyle(file->header->filetype));
+                return false;
+            }
+            if(!command.main)
+            {
+                TYLDErrorPush("(%s, but it has no 'LC_MAIN' load command)", TYLDFiletypeStringForFiletyle(file->header->filetype));
+                return false;
+            }
+            if(!command.main)
+            {
+                TYLDErrorPush("(%s, but it has no 'LC_LOAD_DYLIB' load command)", TYLDFiletypeStringForFiletyle(file->header->filetype));
+                return false;
+            }
+            if(!command.symtab)
+            {
+                TYLDErrorPush("(%s, but it has no 'LC_SYMTAB' load command)", TYLDFiletypeStringForFiletyle(file->header->filetype));
+                return false;
+            }
+            if(!command.dysymtab)
+            {
+                TYLDErrorPush("(%s, but it has no 'LC_DYSYMTAB' load command)", TYLDFiletypeStringForFiletyle(file->header->filetype));
+                return false;
+            }
+        }
+        else /* MH_BUNDLE, MH_KEXT_BUNDLE, MH_DYLIB enforced by prior filetype check */
+        {
+            if(command.segment.pagezero)
+            {
+                TYLDErrorPush("(%s, but it has '%s' segment load command which is incompatible)", TYLDFiletypeStringForFiletyle(file->header->filetype), SEG_PAGEZERO);
+                return false;
+            }
+            if(!command.dylib)
+            {
+                TYLDErrorPush("(%s, but it has no 'LC_ID_DYLIB' load command)", TYLDFiletypeStringForFiletyle(file->header->filetype));
+                return false;
+            }
+        }
+        
+        
+        /* those segments are universal */
+        if(!command.segment.text)
+        {
+            TYLDErrorPush("(%s, but it has no '%s' segment load command)", TYLDFiletypeStringForFiletyle(file->header->filetype), SEG_TEXT);
+            return false;
+        }
+        if(!command.segment.linkedit)
+        {
+            TYLDErrorPush("(%s, but it has no '%s' segment load command)", TYLDFiletypeStringForFiletyle(file->header->filetype), SEG_LINKEDIT);
+            return false;
         }
     }
     

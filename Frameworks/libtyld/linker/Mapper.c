@@ -21,11 +21,20 @@
  */
 
 #include <errno.h>
+#include <assert.h>
+#include <sys/stat.h>
 #include <Frameworks/Broadpatch/Broadpatch.h>
 #include "Mapper.h"
 #include "Policy.h"
-#include <sys/stat.h>
-#include <assert.h>
+#include "Error.h"
+#include "Global.h"
+
+LIBKERN_DEFINE_PATCHABLE(vm_size_t, TYLDMapperGetPageSize, (void))
+{
+    vm_size_t page_size;
+    host_page_size(mach_host_self(), &page_size);
+    return page_size;
+}
 
 LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPProtectionGetInitial, (void))
 {
@@ -191,6 +200,7 @@ LIBKERN_DEFINE_PATCHABLE(void *, TYLDMapperMMAP, (void *address,
         if(fstat(file->fileDescriptor, &st) != 0 ||
            !S_ISREG(st.st_mode))
         {
+            errno = EBADF;
             return MAP_FAILED;
         }
     }
@@ -202,6 +212,7 @@ LIBKERN_DEFINE_PATCHABLE(void *, TYLDMapperMMAP, (void *address,
      */
     if((prot & (PROT_WRITE | PROT_EXEC)) == (PROT_WRITE | PROT_EXEC))
     {
+        errno = EPERM;
         return MAP_FAILED;
     }
     
@@ -209,8 +220,9 @@ LIBKERN_DEFINE_PATCHABLE(void *, TYLDMapperMMAP, (void *address,
      * don't allow a unaligned allocation ever
      * to happen.
      */
-    if(((uint64_t)address & ((uint64_t)vm_page_size - 1)) != 0)
+    if(((uint64_t)address & ((uint64_t)TYLDGlobal->page_size - 1)) != 0)
     {
+        errno = EPERM;
         return MAP_FAILED;
     }
     return mmap(address, length, prot, flags, file ? file->fileDescriptor : -1, offset);
@@ -267,8 +279,15 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (TYLDFile *file,
              * can apply the right security semantics
              * to each page.
              */
-            if((sc->vmaddr & ((uint64_t)vm_page_size - 1)) != 0)
+            if((sc->vmaddr & ((uint64_t)TYLDGlobal->page_size - 1)) != 0)
             {
+                TYLDErrorPush("(can't map segments into %dKB pages)", TYLDGlobal->page_size / 1024);
+                return false;
+            }
+            
+            if(sc->vmaddr < vmEnd)
+            {
+                TYLDErrorPush("(overlapping segments)");
                 return false;
             }
             
@@ -287,6 +306,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (TYLDFile *file,
     if(!mapping.is_mapped)
     {
         /* self explainatory */
+        TYLDErrorPush("(failed to allocate base image allocation)");
         return false;
     }
     image->object.base = (void*)mapping.start_address;
@@ -334,25 +354,26 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (TYLDFile *file,
                 void *r = TYLDMapperMMAP(addr, sc->filesize, prot, flags, file, fileOff);
                 if(r == MAP_FAILED)
                 {
+                    TYLDErrorPush("(failed to allocate segment '%s' (%p - %p): '%s')", sc->segname, addr, (void*)((uint64_t)addr + sc->filesize), strerror(errno));
                     return false;
                 }
             }
             
             /* the bss part */
-            size_t pageSize = vm_page_size;
             if(sc->vmsize > sc->filesize)
             {
                 /* I love tails >~< */
                 uintptr_t fileEnd = (uintptr_t)addr + sc->filesize;
-                uintptr_t bssStart = (fileEnd + pageSize - 1) & ~(pageSize - 1);
+                uintptr_t bssStart = (fileEnd + TYLDGlobal->page_size - 1) & ~(TYLDGlobal->page_size - 1);
                 uintptr_t bssEnd = (uintptr_t)addr + sc->vmsize;
-                bssEnd = (bssEnd + pageSize - 1) & ~(pageSize - 1);
+                bssEnd = (bssEnd + TYLDGlobal->page_size - 1) & ~(TYLDGlobal->page_size - 1);
                 
                 if(bssEnd > bssStart)
                 {
-                    void *r = TYLDMapperMMAP((void *)bssStart, bssEnd - bssStart, prot, MAP_PRIVATE | MAP_FIXED | MAP_ANON, file, 0);
+                    void *r = TYLDMapperMMAP((void *)bssStart, bssEnd - bssStart, prot, MAP_PRIVATE | MAP_FIXED, file, 0);
                     if(r == MAP_FAILED)
                     {
+                        TYLDErrorPush("(failed to allocate segment '%s' (%p - %p): '%s')", sc->segname, addr, (void*)((uint64_t)addr + sc->filesize), strerror(errno));
                         return false;
                     }
                 }

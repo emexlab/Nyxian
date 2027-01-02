@@ -36,6 +36,8 @@
 #include "ObjC.h"
 #include "Init.h"
 #include "InfoPopulate.h"
+#include "Error.h"
+#include "Panic.h"
 
 static os_unfair_lock g_tyld_lock = OS_UNFAIR_LOCK_INIT;
 
@@ -67,6 +69,7 @@ LIBKERN_DEFINE_PATCHABLE(void *, TYLDOpenHandle, (TYLDFile *file,
     kxld_image_info_t *image_info = NULL;
     if(kobject_allocate(&image_info, GET_KOBJECT_MAIN_EVENT_HANDLER(kxld_image)) != KERN_SUCCESS)
     {
+        TYLDErrorPush("(couldn't allocate internal object)");
         os_unfair_lock_unlock(&g_tyld_lock);
         return NULL;
     }
@@ -154,8 +157,7 @@ LIBKERN_DEFINE_PATCHABLE(void *, TYLDOpenHandle, (TYLDFile *file,
                     kern_return_t kr = KXGetRegisteredKextForIdentifier(image_info->kernel_extension.mod->dependencies[i].identifier, &depImageInfo);
                     if(kr != KERN_SUCCESS)
                     {
-                        fprintf(stderr, "failed to find previously resolvable dependency that was reference incremented.");
-                        __builtin_trap();
+                        TYLDPanic("failed to find previously resolvable dependency that was reference incremented.");
                     }
                     kobject_release(depImageInfo);
                 }

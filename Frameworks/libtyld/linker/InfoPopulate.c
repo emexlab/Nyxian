@@ -21,6 +21,7 @@
  */
 
 #include "InfoPopulate.h"
+#include "Error.h"
 
 bool TYLDInfoPopulate(TYLDFile *file,
                       kxld_image_info_t *image_info)
@@ -53,6 +54,7 @@ bool TYLDInfoPopulate(TYLDFile *file,
                      * offset would underflow the command
                      * size.
                      */
+                    TYLDErrorPush("(mach-o structure flawed)");
                     return false;
                 }
                 

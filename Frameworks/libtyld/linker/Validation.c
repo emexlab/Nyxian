@@ -25,6 +25,7 @@
 #include <Frameworks/Broadpatch/Broadpatch.h>
 #include "Validation.h"
 #include "Policy.h"
+#include "Error.h"
 #include "../engine/mask.h"
 
 struct linkedit_data_command* findSignatureCommand(struct mach_header_64* header)
@@ -72,6 +73,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectValidate, (TYLDFile *file,
     {
         if(image->execution_environment.policy & TYPOLICY_CS_STRICT)
         {
+            TYLDErrorPush("(couldn't validate code signature, no 'LC_CODE_SIGNATURE' load command)");
             errno = ENOEXEC;
             return false;
         }
@@ -91,6 +93,8 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectValidate, (TYLDFile *file,
     {
         if(image->execution_environment.policy & TYPOLICY_CS_STRICT)
         {
+            /* TODO: pass strings to code signature validation using fcntl, because XNU can tell us why */
+            TYLDErrorPush("(code signature invalid)");
             errno = EPERM;
             return false;
         }

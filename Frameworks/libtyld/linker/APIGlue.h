@@ -40,6 +40,9 @@
  */
 void *tyopen(const char *path, int flags);
 
+/* returns the current error string */
+char *tyerror(void);
+
 /*
  * when set_policy is false typolicy
  * will instead return the current policy

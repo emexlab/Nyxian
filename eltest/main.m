@@ -26,16 +26,6 @@
 
 int main(int argc, const char * argv[])
 {
-    char *error = dlerror();
-    printf("%s\n", error);
-
-    void *handle = dlopen("/Users/catelyn/Documents/GitHub/meow/emexOS/test/test", RTLD_LAZY);
-    error = dlerror();
-    printf("%s\n", error);
-    
-    error = dlerror();
-    printf("%s\n", error);
-    
     /* policy for fun */
     int policy = TYPOLICY_MAP_PRIVATE | TYPOLICY_LOCK;
     if(typolicy(&policy, true) != 0)
@@ -44,10 +34,14 @@ int main(int argc, const char * argv[])
         return EXIT_FAILURE;
     }
     
-    /* actually opening the mach object */
-    handle = tyopen("/Users/catelyn/Documents/GitHub/meow/emexOS/test/test", RTLD_LAZY);
+    /* native executable */
+    tyopen("/Users/catelyn/macostest/test", RTLD_LAZY);
+    
+    /* emex64 executable */
+    void *handle = tyopen("/Users/catelyn/Documents/GitHub/meow/emexOS/test/test", RTLD_LAZY);
     if(handle == NULL)
     {
+        fprintf(stderr, "%s\n", tyerror());
         return EXIT_FAILURE;
     }
     return EXIT_SUCCESS;

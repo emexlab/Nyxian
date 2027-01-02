@@ -65,20 +65,18 @@ LIBKERN_DEFINE_PATCHABLE(void*, tyopen, (const char *path,
          * opens the mach object safely with
          * temper protection using apples internal
          * file descriptor guards.
-         */
-        TYLDFile *file = TYLDFileCreateWithPath(path);
-        if(file == NULL)
-        {
-            TYLDErrorPush("(no such file)", path);
-            os_unfair_lock_unlock(&TYLDGlobal->Lock.api);
-            return NULL;
-        }
-        
-        /*
+         *
          * from now on TYLD manages what error reason it is
          * or isint, only if it is a handle it means it didn't
          * and that we have to.
          */
+        TYLDFile *file = TYLDFileCreateWithPath(path);
+        if(file == NULL)
+        {
+            os_unfair_lock_unlock(&TYLDGlobal->Lock.api);
+            return NULL;
+        }
+        
         handle = TYLDOpenHandle(file, flags);
         TYLDFileDestroy(file);
         
@@ -90,6 +88,11 @@ LIBKERN_DEFINE_PATCHABLE(void*, tyopen, (const char *path,
     
     os_unfair_lock_unlock(&TYLDGlobal->Lock.api);
     return NULL;
+}
+
+LIBKERN_DEFINE_PATCHABLE(char *, tyerror, (void))
+{
+    return TYLDErrorGet();
 }
 
 LIBKERN_DEFINE_PATCHABLE(int, typolicy, (int *policy,
