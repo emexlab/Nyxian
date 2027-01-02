@@ -370,7 +370,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (TYLDFile *file,
                 
                 if(bssEnd > bssStart)
                 {
-                    void *r = TYLDMapperMMAP((void *)bssStart, bssEnd - bssStart, prot, MAP_PRIVATE | MAP_FIXED, file, 0);
+                    void *r = TYLDMapperMMAP((void *)bssStart, bssEnd - bssStart, prot, MAP_PRIVATE | MAP_FIXED | MAP_ANON, NULL, 0);
                     if(r == MAP_FAILED)
                     {
                         TYLDErrorPush("(failed to allocate segment '%s' (%p - %p): '%s')", sc->segname, addr, (void*)((uint64_t)addr + sc->filesize), strerror(errno));
