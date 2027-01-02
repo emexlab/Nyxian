@@ -26,24 +26,8 @@
 #include "Validation.h"
 #include "Policy.h"
 #include "Error.h"
+#include "MachOTools.h"
 #include "../engine/mask.h"
-
-struct linkedit_data_command* findSignatureCommand(struct mach_header_64* header)
-{
-    uint8_t *imageHeaderPtr = (uint8_t*)header + sizeof(struct mach_header_64);
-    struct load_command *command = (struct load_command *)imageHeaderPtr;
-    struct linkedit_data_command* codeSignCommand = 0;
-    for(int i = 0; i < header->ncmds; i++)
-    {
-        if(command->cmd == LC_CODE_SIGNATURE)
-        {
-            codeSignCommand = (struct linkedit_data_command*)command;
-            break;
-        }
-        command = (struct load_command *)((void *)command + command->cmdsize);
-    }
-    return codeSignCommand;
-}
 
 LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectCPUTypeNeedsEmulator, (TYLDFile *file))
 {
@@ -64,7 +48,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectValidate, (TYLDFile *file,
 {
     /* trying to locate the link edit data command */
     off_t sliceOffset = (uint8_t*)file->header - (uint8_t*)file->map;
-    struct linkedit_data_command* linkEditDataCommand = findSignatureCommand(file->header);
+    struct linkedit_data_command *linkEditDataCommand = (struct linkedit_data_command*)TYLDMachOToolsFindLCCommand(file->header, LC_CODE_SIGNATURE);
     if(sliceOffset < 0 ||
        linkEditDataCommand == NULL ||
        linkEditDataCommand->datasize == 0 ||

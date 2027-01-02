@@ -162,7 +162,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachOExecutionKickstart, (kxld_image_info_t *
                 return false;
             }
             
-            return TYLDCallEntry(image_info->object.header->cputype, fn);
+            return TYLDCallEntry(image_info->object.header->cputype, fn) == 0;
         }
     }
     
