@@ -48,7 +48,7 @@ static inline struct segment_command_64 *TYLDMachOToolsFindSegmentCommand(struct
     for(int i = 0; i < header->ncmds; i++)
     {
         if(command->cmd == LC_SEGMENT_64 &&
-           strncmp(command->segname, type, sizeof(command->segname)))
+           strncmp(command->segname, type, sizeof(command->segname)) == 0)
         {
             return command;
         }

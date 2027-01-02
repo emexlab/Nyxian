@@ -23,6 +23,7 @@
 #include "Fixup.h"
 #include "resolve.h"
 #include "Error.h"
+#include "MachOTools.h"
 #include <Frameworks/Broadpatch/Broadpatch.h>
 #include <mach-o/fixup-chains.h>
 #include <dlfcn.h>
@@ -272,7 +273,8 @@ static bool TYLDApplyDyldInfoFixups(kxld_image_info_t *image_info,
                                     const uint64_t *segBase,
                                     uint32_t segCount)
 {
-    const uint8_t *fb = (const uint8_t *)image_info->object.base + image_info->object.slice_offset;
+    struct segment_command_64 *linkedit = (struct segment_command_64*)TYLDMachOToolsFindSegmentCommand(image_info->object.header, SEG_LINKEDIT);
+    const uint8_t *fb = (const uint8_t *)(image_info->object.slide + linkedit->vmaddr - linkedit->fileoff);
     
     if(di->rebase_size && !TYLDApplyRebases(image_info, fb + di->rebase_off, fb + di->rebase_off + di->rebase_size, segBase, segCount))
     {
