@@ -319,7 +319,7 @@ bool TYLDFileValidateMachOStructure(TYLDFile *file)
     if(file->header->cputype != CPU_TYPE_ARM64 &&
        file->header->cputype != CPU_TYPE_EMEX64)
     {
-        TYLDErrorPush("(mach-o file, but it is an incompatible architecture (have '%s', need '%s'))", TYLDArchitectureStringForCPUType(file->header->cputype, file->header->cpusubtype), TYLDSupportedArchitecturesString);
+        TYLDErrorPush("(%s, but it is an incompatible architecture (have '%s', need '%s'))", TYLDFiletypeStringForFiletyle(file->header->filetype), TYLDArchitectureStringForCPUType(file->header->cputype, file->header->cpusubtype), TYLDSupportedArchitecturesString);
         return false;
     }
     
@@ -464,27 +464,27 @@ filetype_flags_ok:
             }
             if(!command.dylinker)
             {
-                TYLDErrorPush("(%s, but it has no 'LC_LOAD_DYLINKER' load command)", TYLDFiletypeStringForFiletyle(file->header->filetype));
+                TYLDErrorPush("(%s, but it has no LC_LOAD_DYLINKER load command)", TYLDFiletypeStringForFiletyle(file->header->filetype));
                 return false;
             }
             if(!command.main)
             {
-                TYLDErrorPush("(%s, but it has no 'LC_MAIN' load command)", TYLDFiletypeStringForFiletyle(file->header->filetype));
+                TYLDErrorPush("(%s, but it has no LC_MAIN load command)", TYLDFiletypeStringForFiletyle(file->header->filetype));
                 return false;
             }
             if(!command.main)
             {
-                TYLDErrorPush("(%s, but it has no 'LC_LOAD_DYLIB' load command)", TYLDFiletypeStringForFiletyle(file->header->filetype));
+                TYLDErrorPush("(%s, but it has no LC_LOAD_DYLIB load command)", TYLDFiletypeStringForFiletyle(file->header->filetype));
                 return false;
             }
             if(!command.symtab)
             {
-                TYLDErrorPush("(%s, but it has no 'LC_SYMTAB' load command)", TYLDFiletypeStringForFiletyle(file->header->filetype));
+                TYLDErrorPush("(%s, but it has no LC_SYMTAB load command)", TYLDFiletypeStringForFiletyle(file->header->filetype));
                 return false;
             }
             if(!command.dysymtab)
             {
-                TYLDErrorPush("(%s, but it has no 'LC_DYSYMTAB' load command)", TYLDFiletypeStringForFiletyle(file->header->filetype));
+                TYLDErrorPush("(%s, but it has no LC_DYSYMTAB load command)", TYLDFiletypeStringForFiletyle(file->header->filetype));
                 return false;
             }
         }
@@ -497,7 +497,7 @@ filetype_flags_ok:
             }
             if(!command.dylib)
             {
-                TYLDErrorPush("(%s, but it has no 'LC_ID_DYLIB' load command)", TYLDFiletypeStringForFiletyle(file->header->filetype));
+                TYLDErrorPush("(%s, but it has no LC_ID_DYLIB load command)", TYLDFiletypeStringForFiletyle(file->header->filetype));
                 return false;
             }
         }
