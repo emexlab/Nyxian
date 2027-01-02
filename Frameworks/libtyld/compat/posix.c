@@ -49,7 +49,7 @@ static void *__e64aarch64_compat_pthread_thread(void *ctx)
             .value.ptr = (void*)compat_ctx->ctx,
         },
     };
-    frame.argc = 2;
+    frame.argc = 1;
     
     int ret = tyld_call(&frame);
     free(ctx);
