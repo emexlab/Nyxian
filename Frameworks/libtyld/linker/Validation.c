@@ -55,7 +55,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectValidate, (TYLDFile *file,
        linkEditDataCommand->dataoff > file->size ||
        linkEditDataCommand->datasize > file->size - linkEditDataCommand->dataoff)
     {
-        if(image->execution_environment.policy & TYPOLICY_CS_STRICT)
+        if(image->execution_environment.policy & TLPOLICY_CS_STRICT)
         {
             TYLDErrorPush("(couldn't validate code signature, no 'LC_CODE_SIGNATURE' load command)");
             errno = ENOEXEC;
@@ -75,7 +75,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectValidate, (TYLDFile *file,
     if(fcntl(file->fileDescriptor, F_ADDFILESIGS_RETURN, &siginfo) == -1 ||
        fcntl(file->fileDescriptor, F_CHECK_LV, &checkInfo) == -1)
     {
-        if(image->execution_environment.policy & TYPOLICY_CS_STRICT)
+        if(image->execution_environment.policy & TLPOLICY_CS_STRICT)
         {
             /* TODO: pass strings to code signature validation using fcntl, because XNU can tell us why */
             TYLDErrorPush("(code signature invalid)");

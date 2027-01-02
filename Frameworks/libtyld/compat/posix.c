@@ -41,7 +41,7 @@ static void *__e64aarch64_compat_pthread_thread(void *ctx)
     /* prepare arbitary frame */
     TYLDArbitaryFrame frame = { 0 };
     frame.target = compat_ctx->fn;
-    frame.args = (TYLDCallArgument[2]){
+    frame.args = (TYLDCallArgument[1]){
         {   /* ctx */
             .valueKind = kTYLDValuePointer,
             .align = 0,

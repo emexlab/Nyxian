@@ -153,7 +153,7 @@ LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPFlagsGetForProtection, (int prot,
      * mapping in place.
      */
     int flags = 0;
-    if(policy & TYPOLICY_MAP_PRIVATE)
+    if(policy & TLPOLICY_MAP_PRIVATE)
     {
         /*
          * RTLD_MAP_PRIVATE means that even the executable mappings

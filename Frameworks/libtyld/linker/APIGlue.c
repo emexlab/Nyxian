@@ -36,7 +36,7 @@
 #include "Policy.h"
 #include <Frameworks/Broadpatch/Broadpatch.h>
 
-LIBKERN_DEFINE_PATCHABLE(void*, tyopen, (const char *path,
+LIBKERN_DEFINE_PATCHABLE(void*, tlopen, (const char *path,
                                          int flags))
 {
     os_unfair_lock_lock(&TYLDGlobal->Lock.api);
@@ -90,12 +90,12 @@ LIBKERN_DEFINE_PATCHABLE(void*, tyopen, (const char *path,
     return NULL;
 }
 
-LIBKERN_DEFINE_PATCHABLE(char *, tyerror, (void))
+LIBKERN_DEFINE_PATCHABLE(char *, tlerror, (void))
 {
     return TYLDErrorGet();
 }
 
-LIBKERN_DEFINE_PATCHABLE(int, typolicy, (int *policy,
+LIBKERN_DEFINE_PATCHABLE(int, tlpolicy, (int *policy,
                                          bool set_policy))
 {
     /*

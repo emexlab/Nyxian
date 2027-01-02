@@ -25,7 +25,7 @@
 #include <stdbool.h>
 
 /* none policy */
-#define TYPOLICY_NONE           ((int)0x0000)
+#define TLPOLICY_NONE           ((int)0x0000)
 
 /*
  * this flag means the policy of TYLD
@@ -39,7 +39,7 @@
  * view this basically as a safety
  * messure.
  */
-#define TYPOLICY_LOCK           ((int)0x0001)
+#define TLPOLICY_LOCK           ((int)0x0001)
 
 /*
  * this flag means TYLD will map all
@@ -48,23 +48,22 @@
  * immutable ones not just data
  * ones.
  */
-#define TYPOLICY_MAP_PRIVATE    ((int)0x0002)
+#define TLPOLICY_MAP_PRIVATE    ((int)0x0002)
 
 /*
  * this means TYLD will always ask
  * XNU first if the code is signed.
  */
-#define TYPOLICY_CS_STRICT      ((int)0x0004)
+#define TLPOLICY_CS_STRICT      ((int)0x0004)
 
 /*
  * this means TYLD will always emulate
  * no matter what.
  */
-#define TYPOLICY_EMULATE_ONLY   ((int)0x0008)
+#define TLPOLICY_EMULATE_ONLY   ((int)0x0008)
 
 #ifndef TYLD_IS_API_GLUE
 int TYLDPolicyGetCurrent(void);
 bool TYLDPolicySetCurrent(int policy);
 int TYLDPolicyGetSupported(void);
 #endif /* TYLD_IS_API_GLUE */
-

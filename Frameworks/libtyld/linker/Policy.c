@@ -28,11 +28,11 @@
  * this macro may not be a constant since
  * policy flags may change in the future.
  */
-#define TYPOLICY_SUPPORTED      (TYPOLICY_LOCK | TYPOLICY_MAP_PRIVATE | TYPOLICY_CS_STRICT)
+#define TLPOLICY_SUPPORTED      (TLPOLICY_LOCK | TLPOLICY_MAP_PRIVATE | TLPOLICY_CS_STRICT)
 
 LIBKERN_DEFINE_PATCHABLE(int, TYLDPolicyGetCurrent, (void))
 {
-    int policy = TYPOLICY_NONE;
+    int policy = TLPOLICY_NONE;
     os_unfair_lock_lock(&TYLDGlobal->Lock.policy);
     policy = TYLDGlobal->Policy.current;
     os_unfair_lock_unlock(&TYLDGlobal->Lock.policy);
@@ -41,7 +41,7 @@ LIBKERN_DEFINE_PATCHABLE(int, TYLDPolicyGetCurrent, (void))
 
 LIBKERN_DEFINE_PATCHABLE(bool, TYLDPolicySetCurrent, (int policy))
 {
-    if(policy & ~TYPOLICY_SUPPORTED)
+    if(policy & ~TLPOLICY_SUPPORTED)
     {
         /*
          * caller tried to set other policy
@@ -52,7 +52,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDPolicySetCurrent, (int policy))
     }
     
     os_unfair_lock_lock(&TYLDGlobal->Lock.policy);
-    if(TYLDGlobal->Policy.current & TYPOLICY_LOCK)
+    if(TYLDGlobal->Policy.current & TLPOLICY_LOCK)
     {
         /*
          * caller tried to change policies while
@@ -70,5 +70,5 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDPolicySetCurrent, (int policy))
 
 LIBKERN_DEFINE_PATCHABLE(int, TYLDPolicyGetSupported, (void))
 {
-    return TYPOLICY_SUPPORTED;
+    return TLPOLICY_SUPPORTED;
 }

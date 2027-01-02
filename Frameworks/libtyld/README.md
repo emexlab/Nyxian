@@ -7,7 +7,7 @@ Currently arm64 and emex64 are supported, but only emex64 has a userspace emulat
 #### Linker
 - [x] Complete the revamp(meaning to drop that stupid `KX` prefixes).
 - [x] Add argv and argc passing by using a constructor in init.
-- [x] Diagnostics (and `tyerror`).
+- [x] Diagnostics (and `tlerror`).
 - [ ] Make a proper `symtab` API like we used in ELF dynamic linker with the correct semantics.
 - [ ] Add the posix compat API to the symtab.
 - [ ] Add proper Handles support.
@@ -15,9 +15,9 @@ Currently arm64 and emex64 are supported, but only emex64 has a userspace emulat
 - [ ] Finding dependencies based on `rpath` and `loader_path`.
 - [ ] Use DYLD to find other mach objects and fullfull the dependencies using DYLD info.
 - [ ] `RTLD_NOLOAD` support.
-- [ ] Add `tyclose`.
-- [ ] Add `tysym`.
-- [ ] Add `tyaddr`.
+- [ ] Add `tlclose`.
+- [ ] Add `tlsym`.
+- [ ] Add `tladdr`.
 - [ ] Mirror DYLD image API just supply our data to it, merging both into one basically.
 - [ ] Export tyapi as dyld api into the images loaded.
 - [ ] Separate the Kext stuff from the normal userspace Mach stuff.

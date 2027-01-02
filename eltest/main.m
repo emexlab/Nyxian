@@ -27,21 +27,21 @@
 int main(int argc, const char * argv[])
 {
     /* policy for fun */
-    int policy = TYPOLICY_MAP_PRIVATE | TYPOLICY_LOCK;
-    if(typolicy(&policy, true) != 0)
+    int policy = TLPOLICY_MAP_PRIVATE | TLPOLICY_LOCK;
+    if(tlpolicy(&policy, true) != 0)
     {
         perror("typolicy");
         return EXIT_FAILURE;
     }
     
     /* native executable */
-    tyopen("/Users/catelyn/macostest/test", RTLD_LAZY);
+    tlopen("/Users/catelyn/macostest/test", RTLD_LAZY);
     
     /* emex64 executable */
-    void *handle = tyopen("/Users/catelyn/Documents/GitHub/meow/emexOS/test/test", RTLD_LAZY);
+    void *handle = tlopen("/Users/catelyn/Documents/GitHub/meow/emexOS/test/test", RTLD_LAZY);
     if(handle == NULL)
     {
-        fprintf(stderr, "%s\n", tyerror());
+        fprintf(stderr, "%s\n", tlerror());
         return EXIT_FAILURE;
     }
     return EXIT_SUCCESS;

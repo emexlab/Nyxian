@@ -29,7 +29,7 @@ struct TYLDGlobal *TYLDGlobal = &(struct TYLDGlobal){
         .policy = OS_UNFAIR_LOCK_INIT,
     },
     .API = {
-        .executable_path = NULL,
+        .executable_path = { 0 },
     },
     .Policy = {
         .current = 0,

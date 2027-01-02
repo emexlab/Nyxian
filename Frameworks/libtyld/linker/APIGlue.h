@@ -38,10 +38,10 @@
  * system and returns a handle which
  * you can use inside the TYLD api.
  */
-void *tyopen(const char *path, int flags);
+void *tlopen(const char *path, int flags);
 
 /* returns the current error string */
-char *tyerror(void);
+char *tlerror(void);
 
 /*
  * when set_policy is false typolicy
@@ -51,10 +51,10 @@ char *tyerror(void);
  * when setting policy make sure it is a
  * supported policy.
  */
-int typolicy(int *policy, bool set_policy);
+int tlpolicy(int *policy, bool set_policy);
 
 /*
  * returns the current policy flags supported
  * this is so this code can be used dynamically.
  */
-int typolicy_supported(void);
+int tlpolicy_supported(void);
