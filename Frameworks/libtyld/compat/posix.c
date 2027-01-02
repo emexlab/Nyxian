@@ -73,6 +73,9 @@ int __tyld_pthread_create(pthread_t *pthread,
         return -1;
     }
     
+    /*
+     * TODO: as soon as TYLD has handles and the matching image DLInfo API thingy use it to find the image and then use the CPU_TYPE_* and encode the coresponding TYLD architecture mask into it
+     */
     compat_ctx->fn = (uintptr_t)fn;
     compat_ctx->ctx = (uintptr_t)ctx;
     
