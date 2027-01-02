@@ -121,6 +121,9 @@ typedef struct {
          * will prevent mapping it as executable.
          */
         bool use_emulator;
+        
+        /* last policy applied before object allocation */
+        int policy;
     } execution_environment;
     
     struct {

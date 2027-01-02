@@ -130,12 +130,9 @@ LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPProtectionFromVMProtection, (vm_prot
 }
 
 LIBKERN_DEFINE_PATCHABLE(int, TYLDMapperMMAPFlagsGetForProtection, (int prot,
+                                                                    int policy,
                                                                     int rtld_flags))
 {
-    /* need current policy */
-    int policy = TYPOLICY_NONE;
-    assert(typolicy(&policy, false) == 0);
-    
     /*
      * AMFI allows MAP_PRIVATE and MAP_SHARED on executable pages.
      * Also interesting note, I found out that AMFI on native
@@ -324,7 +321,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMapperMachObjectMap, (TYLDFile *file,
             {
                 prot &= ~PROT_EXEC;
             }
-            int flags = TYLDMapperMMAPFlagsGetForProtection(prot, rtld_flags);
+            int flags = TYLDMapperMMAPFlagsGetForProtection(prot, image->execution_environment.policy, rtld_flags);
             
             /* the everything part */
             if(sc->filesize > 0)

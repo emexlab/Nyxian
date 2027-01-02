@@ -22,6 +22,8 @@
 
 #include "Image.h"
 #include "resolve.h"
+#include "../api/typolicy.h"
+#include <assert.h>
 #include <os/lock.h>
 
 [[noreturn]] static inline void kpanic(const char *fmt, ...)
@@ -50,6 +52,7 @@ DEFINE_KOBJECT_MAIN_EVENT_HANDLER(kxld_image)
             kpanic("attempting to copy or snapshot a kxld image object is illegal");
         case KOBJECT_EVENT_INIT:
             image_info->kernel_extension.safe_to_unmap = true;
+            assert(typolicy(&image_info->execution_environment.policy, false) == 0);
             return 0;
         case KOBJECT_EVENT_DEINIT:
             if(image_info->kernel_extension.mod != NULL)

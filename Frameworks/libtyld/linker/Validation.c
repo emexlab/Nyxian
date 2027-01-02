@@ -61,10 +61,6 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectValidate, (TYLDFile *file,
                                                         int rtld_flags,
                                                         kxld_image_info_t *image))
 {
-    /* we need current policy used */
-    int policy = TYPOLICY_NONE;
-    assert(typolicy(&policy, false) == 0);
-    
     /* trying to locate the link edit data command */
     off_t sliceOffset = (uint8_t*)file->header - (uint8_t*)file->map;
     struct linkedit_data_command* linkEditDataCommand = findSignatureCommand(file->header);
@@ -74,7 +70,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectValidate, (TYLDFile *file,
        linkEditDataCommand->dataoff > file->size ||
        linkEditDataCommand->datasize > file->size - linkEditDataCommand->dataoff)
     {
-        if(policy & TYPOLICY_CS_STRICT)
+        if(image->execution_environment.policy & TYPOLICY_CS_STRICT)
         {
             errno = ENOEXEC;
             return false;
@@ -93,7 +89,7 @@ LIBKERN_DEFINE_PATCHABLE(bool, TYLDMachObjectValidate, (TYLDFile *file,
     if(fcntl(file->fileDescriptor, F_ADDFILESIGS_RETURN, &siginfo) == -1 ||
        fcntl(file->fileDescriptor, F_CHECK_LV, &checkInfo) == -1)
     {
-        if(policy & TYPOLICY_CS_STRICT)
+        if(image->execution_environment.policy & TYPOLICY_CS_STRICT)
         {
             errno = EPERM;
             return false;

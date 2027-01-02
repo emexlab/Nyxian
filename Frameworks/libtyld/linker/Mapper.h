@@ -46,7 +46,7 @@ extern int TYLDMapperMMAPFlagsGetInitial(void);
 extern TYLDMapping TYLDMapperGetInitialMapping(int filetype, int flags, uintptr_t start_address, uintptr_t end_address);
 
 extern int TYLDMapperMMAPProtectionFromVMProtection(vm_prot_t vm_prot);
-extern int TYLDMapperMMAPFlagsGetForProtection(int prot, int rtld_flags);
+extern int TYLDMapperMMAPFlagsGetForProtection(int prot, int policy, int rtld_flags);
 
 extern void *TYLDMapperMMAP(void *address, size_t length, int prot, int flags, TYLDFile *file, off_t offset);
 extern int TYLDMapperMPotect(void *address, size_t length, int prot);
